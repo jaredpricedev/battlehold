@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Blade to blade</title>
+<meta name="claude:search" content="A playable fight test for a medieval castle and army game. Recruits, veterans and legends each fight in their own way, and a gifted recruit stands out by how he moves. Watch a muster, duels, 5 against 5, archers and crossbowmen behind stakes, one legend against many recruits, 20 against 20, or 500 men outside a castle.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Grenze+Gotisch:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--teal:light-dark(#1d5263,#12333f);--deep:light-dark(#143d4b,#0b242d);--stone:light-dark(#f3ead2,#efe4c8);--soft:light-dark(#c9dad6,#a9c2c2);--saf:#e9a93a;--ink:#1b1512}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}[hidden]{display:none!important}
+body{margin:0;background:var(--teal);color:var(--stone);font:17px/1.45 "Alegreya Sans",Optima,Candara,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+h1,h2{font-family:"Grenze Gotisch","Alegreya Sans",serif;font-weight:600;line-height:1;margin:0}h1{font-size:clamp(26px,3vw,40px)}h2{font-size:31px}p{margin:0}
+button,select,summary{font:700 16px/1 "Alegreya Sans",Optima,sans-serif;min-height:44px;padding:0 14px;border:0;border-radius:4px;background:var(--deep);color:var(--stone);cursor:pointer}
+button:hover,summary:hover{background:light-dark(#0f303b,#174050)}button[aria-pressed=true],button.go{background:var(--saf);color:var(--ink)}button.go:hover{background:#f3bb58}
+:focus-visible{outline:3px solid var(--saf);outline-offset:2px}
+.set{display:flex;gap:3px;flex-wrap:wrap}
+header{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between;padding:11px max(14px,2vw)}
+#st{position:relative;flex:1 1 auto;min-height:440px;overflow:hidden;background:#d9c998}
+#st canvas{position:absolute;inset:0;width:100%;height:100%;display:block}#ov{pointer-events:none}#cv{touch-action:none;cursor:grab}#cv:active{cursor:grabbing}
+#bar{position:absolute;left:12px;right:12px;bottom:14px;display:flex;flex-wrap:wrap;gap:8px 10px;justify-content:center;pointer-events:none}#bar>*{pointer-events:auto}
+#who,#solo{position:absolute;left:14px;top:14px}#solo{max-width:min(460px,52vw)}#who summary{display:flex;align-items:center;width:max-content;list-style:none}#who summary::-webkit-details-marker{display:none}
+#who form{margin-top:4px;background:var(--deep);border-radius:4px;padding:12px;display:grid;grid-template-columns:auto 1fr 1fr;gap:6px 8px;align-items:center;width:min(400px,calc(100vw - 28px))}#who form b{font-size:16px}#who select{background:var(--teal);width:100%}
+#say{position:absolute;right:14px;top:14px;width:min(330px,44vw);margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;pointer-events:none}#say li{background:color-mix(in srgb,var(--deep) 86%,transparent);padding:6px 11px;border-radius:4px;font-size:16px;line-height:1.3}#say li:nth-child(n+4){opacity:.6}#say li.big{background:var(--saf);color:var(--ink);font-weight:700}
+#card{position:absolute;left:14px;top:14px;width:min(340px,calc(100vw - 28px));background:var(--stone);color:var(--ink);border-radius:4px;padding:16px 18px 18px;display:grid;gap:9px}
+#card dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:16px;line-height:1.35}#card dt{font-weight:700;color:#1d5263}#card dd{margin:0}#card .sg{font-style:italic;border-top:1px solid #1b151233;padding-top:9px}#card .row{display:flex;gap:8px;flex-wrap:wrap}#card button:not(.go){background:#1b15121a;color:var(--ink)}#card .gift{background:var(--saf);margin:0 -18px;padding:8px 18px;font-weight:700}
+#wake{position:absolute;left:0;right:0;bottom:20%;text-align:center;pointer-events:none;opacity:0;transition:opacity .35s;color:#1b1512;padding:0 16px}#wake.on{opacity:1}#wake b{display:block;font:700 clamp(44px,7.4vw,96px)/.95 "Grenze Gotisch","Alegreya Sans",serif}#wake span{display:inline-block;margin-top:8px;background:var(--saf);padding:6px 16px;font-size:clamp(18px,2vw,24px);font-weight:700;border-radius:3px}
+#load{position:absolute;inset:0;display:grid;place-content:center;gap:10px;text-align:center;background:var(--deep);font-size:19px;padding:20px}#load i{display:block;width:min(260px,60vw);height:8px;background:var(--teal);border-radius:4px;overflow:hidden;margin:auto}#load b{display:block;height:100%;width:0;background:var(--saf)}
+#hint{padding:8px max(14px,2vw);color:var(--soft);font-size:16px}
+#card{max-height:calc(100% - 92px);overflow:auto}
+@media(max-width:760px){button,select,summary{padding:0 9px;font-size:15px}header{padding:8px 12px 10px;gap:6px}h1{font-size:25px}#st{min-height:400px}
+#bar{bottom:8px;gap:6px;left:8px;right:8px}#bar #again{order:-1}#solo,#who{left:8px;top:8px;max-width:calc(100% - 16px)}
+#say{top:auto;bottom:114px;left:8px;right:8px;width:auto}#say li{font-size:15px;padding:4px 9px}#say li:nth-child(n+3){display:none}
+#card{left:8px;right:8px;width:auto;top:auto;bottom:112px;max-height:44%;padding:12px 14px;gap:7px}#card h2{font-size:26px}#card dl{font-size:15px}#hint{font-size:15px;padding:6px 12px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header><h1>Blade to blade</h1><div class="set" id="mode" role="group" aria-label="What to watch"><button data-v="muster" aria-pressed="false">Muster</button><button data-v="duel" aria-pressed="false">Duel</button><button data-v="legends" aria-pressed="false">Legend duel</button><button data-v="band" aria-pressed="true">5 against 5</button><button data-v="shoot" aria-pressed="false">Archers</button><button data-v="alone" aria-pressed="false">One against many</button><button data-v="skirmish" aria-pressed="false">20 against 20</button><button data-v="battle" aria-pressed="false">500 men</button></div></header>
+<main id="st"><canvas id="cv" tabindex="0" aria-label="The field, seen from above. Drag to move the view, or select a man to read about him."></canvas><canvas id="ov" aria-hidden="true"></canvas>
+<details id="who"><summary>Choose the fighters</summary><form id="fm"></form></details>
+<div class="set" id="solo" role="group" aria-label="Who stands alone" hidden><button data-v="legend" aria-pressed="true">Legend</button><button data-v="gifted" aria-pressed="false">Gifted recruit</button><button data-v="veteran" aria-pressed="false">Veteran</button><button data-v="recruit" aria-pressed="false">Recruit</button></div>
+<section id="card" aria-live="polite" hidden></section><ul id="say"></ul><div id="wake" role="status"></div>
+<div id="bar"><button id="arrows">Loose arrows</button><button id="slow" aria-pressed="false">Slow motion</button><div class="set" role="group" aria-label="Camera"><button id="tl">Turn left</button><button id="tr">Turn right</button><button id="zo" aria-label="Zoom out">−</button><button id="zi" aria-label="Zoom in">+</button></div><button id="again">Start again</button></div>
+<div id="load" role="status"><span id="lt">Getting the men ready</span><i><b id="lb"></b></i></div></main>
+<p id="hint"></p>
+<script src="paint.js"></script><script src="body.js"></script><script src="lore.js"></script><script src="lore2.js"></script><script src="fight.js"></script><script src="moves2.js"></script><script src="ranks.js"></script><script src="ranks_green.js"></script><script src="ranks_master.js"></script><script src="ranks_gift.js"></script><script src="band.js"></script><script src="ranged.js"></script><script src="ranged2.js"></script><script src="gait.js"></script><script src="weight.js"></script><script src="defense.js"></script><script src="clash.js"></script><script src="fx.js"></script><script src="react.js"></script><script src="brain.js"></script><script src="impact.js"></script><script src="scrape.js"></script><script src="press.js"></script><script src="life.js"></script><script src="draw.js"></script><script src="main.js"></script>
+</body></html>
