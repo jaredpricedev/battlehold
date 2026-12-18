@@ -235,7 +235,7 @@ function tick(dt,men,S){
   if(S.ph<2){opening(dt,S,all,L);separate(all,dt,t);return}
   const c0=L0.length,c1=L1.length;
   /* cap on a target = 1 extra if he is the last of his side, else 2 */
-  for(const m of all)m.bd.cap=(m.t?c1:c0)===1?(Ranks.master(m)?3:1):2;
+  for(const m of all)m.bd.cap=(F.crowdCap&&F.crowdCap(m,c0,c1))||((m.t?c1:c0)===1?(Ranks.master(m)?3:1):2);/* CROWD PATCH */
   for(const m of all){const b=m.bd;if(m.duel)b.att++;else if(b.role==='flank'&&b.tg&&!b.tg.dead){const g=b.tg.bd;if(g.ex<2)g.xl[g.ex]=m;g.ex++;g.att++}else if(b.tg&&!b.tg.dead&&b.role!=='rescue'&&b.role!=='fall'&&b.role!=='rest')b.tg.bd.pur++}
   /* last man */
   for(let tm=0;tm<2;tm++){const n=L[tm].length,o=L[1-tm].length;if(n===1&&o>=2&&!S.lm[tm]){S.lm[tm]=1;const m=L[tm][0];m.q.agg*=1.15;m.q.def+=.03;say(S,`${m.name} is the last man standing.`,6)}}

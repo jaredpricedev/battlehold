@@ -28,12 +28,14 @@ The scenes are a muster, duels, a legend duel, 5 against 5, archers, one against
 | `web/lore.js`, `web/lore2.js` | Names, gifts and traits |
 | `web/moves2.js` | Extra blows |
 | `web/ranks*.js` | How recruits, veterans, legends and gifted men fight differently |
-| `web/band.js`, `web/press.js` | Group fighting: lines, flanks, rotation, pressure |
+| `web/band.js`, `web/press.js`, `web/crowd.js` | Group fighting: lines, flanks, rotation, pressure; neighbour grid, avoidance, melee slots |
 | `web/ranged.js`, `web/ranged2.js` | Archers and crossbowmen |
 | `web/gait.js`, `web/weight.js`, `web/life.js` | Walking, stance, footwork, weight behind blows, a living body |
 | `web/defense.js`, `web/clash.js`, `web/impact.js`, `web/scrape.js` | Blocks and parries, master duels, blade physics after contact, scraping sparks |
 | `web/brain.js` | Duel thinking: reading wind-ups, feints, habits, ripostes, captions |
-| `web/react.js` | Staggers, knockdowns, deaths, wounds |
+| `web/react.js`, `web/poise.js` | Staggers, knockdowns, deaths, wounds; poise and frame data (`Fight.FRAMES`) |
+| `web/cloth.js` | Verlet cloaks, tunic skirts, tabards and banners, drawn through the painted shader |
+| `web/marks.js` | Persistent ground marks (decal buffer) and dropped weapons and shields |
 | `web/fx.js` | Impact effects on the overlay |
 | `tools/` | Headless tests and film tools (see below) |
 | `tools/models/` | The mesh builder that made `men.json` and `world.json` |

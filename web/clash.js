@@ -182,7 +182,7 @@ function bindPose(m,dur,C,lean){const g={hip:[0,.04,.85],lean,twist:.18,hr:[.12,
 EX.bind=function*(S){const{a,b,d}=S;const p=lead(S);if(!p)return;const[x,y]=p;yield*near(S,engage(S),1.5,1.1);
   const r=blow(S,x,y,{ln:'H',quick:0,how:R()<.9?'parry':null,mul:.2});if(!r)return;yield r.t;if(r.how==='hit'||r.how==='dodge'){yield .5;return}accent(S,r,1);
   const dur=rr(...S.C.bindT),BC=[(a.x+b.x)/2,(a.y+b.y)/2,1.42*km(S)];S.ok=1;bindPose(a,dur+.2,BC,.20);bindPose(b,dur+.2,BC,.20);if(R()<.5)note('The blades bind.');
-  S.fix=1;S.wantT=1.32*km(S);S.wv=2.2;S.spin=Clash.only.spin??(R()<.5?1:-1)*rr(.45,.9)*(S.tr===3?1:.6);const c0=[(a.x+b.x)/2,(a.y+b.y)/2],sa=init(a)*a.bk*a.k,sb=init(b)*b.bk*b.k,gain=(sa-sb)/(sa+sb);let ph=R()*6,dr=0;
+  S.fix=1;S.wantT=1.32*km(S);S.wv=2.2;S.spin=Clash.only.spin??(R()<.5?1:-1)*rr(.45,.9)*(S.tr===3?1:.6);const c0=[(a.x+b.x)/2,(a.y+b.y)/2],sa=init(a)*(a.bk*a.k)**.7,sb=init(b)*(b.bk*b.k)**.7,bw=R()<sa/(sa+sb)?a:b,gain=(bw===a?1:-1)*max(.12,abs(sa-sb)/(sa+sb));S.bindW=d.bindW=bw;/*bind winner: decided once, shown by impact.js, used by breakBind*/let ph=R()*6,dr=0;
   S.tick=dt=>{ph+=dt;dr+=gain*dt*.35;const push=sin(ph*2.4)*.10+sin(ph*.9)*.06+dr;d.cx=c0[0]+cos(d.ang)*push;d.cy=c0[1]+sin(d.ang)*push;BC[0]=(a.x+b.x)/2;BC[1]=(a.y+b.y)/2;BC[2]=(1.40+.06*sin(ph*4.3))*km(S);
     if(R()<dt*7)F.sparks(BC,d.ang+PI/2,2);if(R()<dt*5)for(const m of[a,b])F.jolt(m,{0:rr(-.25,.25),2:rr(-.4,.4)})};
   yield dur*.55;if(hurtNow(a)||hurtNow(b))return;
@@ -193,7 +193,7 @@ function* corps(S,BC){const{a,b,d}=S;S.cor=1;S.fix=0;S.tick=null;S.spin=0;S.want
   let ph=0;S.ok=1;S.tick=dt=>{ph+=dt;BC[0]=(a.x+b.x)/2;BC[1]=(a.y+b.y)/2;BC[2]=mix(BC[2],1.36*km(S),min(1,dt*4));if(R()<dt*8)for(const m of[a,b])F.jolt(m,{0:rr(-.35,.35),2:rr(-.6,.6),5:rr(-.2,.2)});if(R()<dt*3)F.sparks(BC,d.ang+PI/2,1)};
   yield dur;S.tick=null;S.ok=0;spring(S);yield .7}
 const mix=(x,y,t)=>x+(y-x)*t;
-function* breakBind(S){const{a,b}=S,sa=init(a)*(a.bk*a.k)**.7,sb=init(b)*(b.bk*b.k)**.7,w=R()<sa/(sa+sb)?a:b,l=other(S,w),dir=at2(l.y-w.y,l.x-w.x);
+function* breakBind(S){const{a,b}=S,sa=init(a)*(a.bk*a.k)**.7,sb=init(b)*(b.bk*b.k)**.7,w=S.bindW&&!S.bindW.dead?S.bindW:R()<sa/(sa+sb)?a:b,l=other(S,w),dir=at2(l.y-w.y,l.x-w.x);S.bindW=null;if(S.d)S.d.bindW=null;
   const z={shove:1,kick:1,elbow:kk(w)==='two'||shieldy(w)?0:1,pommel:kk(w)==='spear'?0:1,spin:1,bash:shieldy(w)?2:0},k=Clash.only.brk||pick(z);let T=.24;
   if(k==='spin'){const s=R()<.5?1:-1;play(l,'c_spinout',[[.12,{hip:[0,0,.84],lean:.12,twist:-.35,hr:[.52,.10,1.22],wd:[.85,.3,.3]},1],[.36,{hip:[0,0,.88],lean:.04,twist:.2,hr:[.48,.12,1.30],wd:[.6,.4,.6]},0],[.62,{},0]],{mine:1,whirl:s*TAU,wt:.46});F.shove(l,dir+s*.9,.95);S.wantT=engage(S)+.8;S.wv=2;yield .75;return}
   if(k==='kick')play(w,'c_kick',[[.12,{lean:-.06,twist:.15,hip:[0,-.04,.94],hr:[.42,.05,1.35],wd:[.3,.3,.9]},1],[.24,{lean:-.34,twist:-.10,hip:[0,.10,.95],hl:[-.4,.2,1.2]},2],[.42,{lean:-.10,hip:[0,.06,.93]},0],[.7,{},0]],{mine:1,kick:.92,Ti:.24,face:dir});
