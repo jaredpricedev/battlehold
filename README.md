@@ -5,7 +5,7 @@ A medieval castle-and-army game in a made-up world with no magic. It mixes three
 2. **Total War:** the scale of battles, and generals you grow attached to.
 3. **Mount & Blade:** you start with nothing and rise to be a legend.
 
-This repository holds the **fight prototype**. It runs in the browser: plain JavaScript with no framework and no build step, and its own WebGL2 renderer draws the hand-painted men. Motion is computed live every frame. Each pose is 30 numbers, and two-joint IK places hands, feet and blades, so two blades can be steered to meet at an exact contact point.
+This repository holds the **fight prototype** and the **first playable campaign slice**. It runs in the browser: plain JavaScript with no framework and no build step, and its own WebGL2 renderer draws the hand-painted men. Motion is computed live every frame. Each pose is 30 numbers, and two-joint IK places hands, feet and blades, so two blades can be steered to meet at an exact contact point.
 
 ## Run it
 
@@ -16,6 +16,17 @@ This repository holds the **fight prototype**. It runs in the browser: plain Jav
 2. Open <http://localhost:8000>.
 
 The scenes are a muster, duels, a legend duel, 5 against 5, archers, one against many, 20 against 20, and 500 men outside a castle.
+
+The campaign is at <http://localhost:8000/campaign.html>, or use the "Play the campaign" button. It includes:
+1. Picking a background.
+2. Riding a hand-painted map.
+3. Recruiting in villages and hiring sellswords in towns.
+4. Weekly wages.
+5. Bounty contracts.
+6. Bandits and rival companies.
+7. Every fight played out in the fight engine with your own named men.
+
+The game is saved in the browser.
 
 ## Layout
 
@@ -37,6 +48,12 @@ The scenes are a muster, duels, a legend duel, 5 against 5, archers, one against
 | `web/cloth.js` | Verlet cloaks, tunic skirts, tabards and banners, drawn through the painted shader |
 | `web/marks.js` | Persistent ground marks (decal buffer) and dropped weapons and shields |
 | `web/fx.js` | Impact effects on the overlay |
+| `web/campaign.html`, `web/camp_state.js` | Campaign page and the shared rules: coin, wages, renown, trust, men, death and succession, saving |
+| `web/camp_world.js` | The painted map: world generation, travel, time, encounters |
+| `web/camp_towns.js` | The interface: start screen, top bar, roster, chronicle, village, town, castle and camp screens |
+| `web/camp_ai.js` | Bandits, raids, contracts, rival companies, strength and auto-resolve |
+| `web/camp_battle.js` | Encounter dialog and the campaign battle in the fight engine |
+| `web/camp_glue.js`, `web/camp_boot.js` | Adapters between the campaign files, and start-up |
 | `tools/` | Headless tests and film tools (see below) |
 | `tools/models/` | The mesh builder that made `men.json` and `world.json` |
 | `docs/helper-briefs/` | Engine notes: pose numbers, hooks, rules for adding a file |
