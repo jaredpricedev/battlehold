@@ -79,6 +79,7 @@ function draw(){size();const sx=cam.shake*rr(-.05,.05),sy=cam.shake*rr(-.05,.05)
   for(const m of F.men){m.row=-1;if(!vis(m.x,m.y,m.z>1?6:0)||n>=Paint.MAXM)continue;if(m.see){const dx=m.x-V.x,dy=m.y-V.y;if(dx*Sn+dy*C<-2.4&&Math.abs(dx*C-dy*Sn)<V.w/V.ppm*.5)continue}Draw.man(m,n++,near)}
   const lod=near?'_near':'_far',an='arrow'+lod,bn='arrow_bolt'+lod;for(const a of F.arrows)Paint.put(a.k==='bolt'?bn:an,a.p[0]+a.v[0]*a.t,a.p[1]+a.v[1]*a.t,a.p[2]+a.v[2]*a.t-4.9*a.t*a.t,0,a.v[0],a.v[1],a.v[2]-9.8*a.t,0);
   for(const s of F.stuck){if(s.m){if(s.m.row<0)continue;const p=Body.world(s.m,s.b,...s.p),d=Body.turnD(s.m,s.b,s.d);Paint.put(s.k==='bolt'?bn:an,p[0],p[1],p[2],0,d[0],d[1],d[2],s.s)}else Paint.put(s.k==='bolt'?bn:an,s.p[0],s.p[1],s.p[2],0,s.d[0],s.d[1],s.d[2],s.s)}
+  if(self.Marks)n=Marks.draw(n,near,vis);/*marks patch: flush stamps, add dropped gear*/
   for(const b of F.blots)Paint.put('blot',b[0],b[1],b[2],b[3],0,b[4],0,0);
   Paint.put('castle',0,0,0,1,0,.3,0,0);for(const p of PR)if(vis(p[1],p[2],8))Paint.put(p[0],p[1],p[2],p[3],p[4],0,p[5],0,0);for(const t of TENT)if(vis(t[1],t[2],5))Paint.put('tent',t[1],t[2],t[1],1,t[0],.4,1,0);
   if(mode==='battle')for(let t=0;t<2;t++)for(let c=0;c<5;c++)Paint.put('flag',slotX(c,3.5)+.6,slotY(t,c,6)+(t?-.6:.6),.785,1,t,c*.17+t*.4,0,0);if(mode==='shoot')for(const q of S.stakes)Paint.put('stake',q[0],q[1],q[2],1,0,.4,0,0);if(mode==='skirmish'||mode==='band'){Paint.put('flag',C0[0]-9,C0[1]+10,.785,1,0,.2,0,0);Paint.put('flag',C0[0]+9,C0[1]-12,.785,1,1,.7,0,0)}

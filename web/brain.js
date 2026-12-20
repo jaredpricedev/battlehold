@@ -73,7 +73,7 @@ const STORY={
 /* ---------- hooks: the attacker ---------- */
 const ob=PLUG.begin;PLUG.begin=(a,d,o)=>{if(ob)ob(a,d,o);if(!a.duel||a.duel!==d.duel||!live())return;const b=meet(a,d);
   if(!o.force&&!o.name&&!o.feint&&!o.how&&a.skill>.45&&!shieldy(a)&&kindOf(a)!=='spear'&&kindOf(a)!=='two'){const pf=(.06+.14*a.skill)*pers(a).fe*(1+.3*b.fbite-.35*b.frec);if(R()<pf)o.feint=one(kindOf(a)==='axe'?['over','right']:['over','right','back'])}
-  if(F.T-b.parriedAt<.9&&(o.quick||o.flurry)&&!o.feint&&F.T-(b.ripAt||-9)>2.5){o.rip=1;b.ripAt=F.T;st('ripostes');cap(a,'ripostes',2,.05,'g')}
+  if(F.T-b.parriedAt<.9&&(o.quick||o.flurry)&&!o.feint&&F.T-(b.ripAt||-9)>2.5){o.rip=1;b.ripAt=F.T;st('ripostes');if(F.T-(b.ripCap||-99)>7){b.ripCap=F.T;cap(a,'ripostes',2,.05,'g')}}
   if(o.feint&&A[o.feint]){st('feints');cap(a,`feints ${label(A[o.feint])}`,2,.05,'a')}};
 const ol=PLUG.like;PLUG.like=(a,q,d)=>{let w=ol?ol(a,q,d):1;if(!d||!a.duel||a.duel!==d.duel)return w;const b=bm(a),bd=bm(d);if(b.foe===d){w/=1+.5*(b.par[q.n]||0)}if(bd.foe===a){w/=1+.22*(bd.fam[q.n]||0)}if(q.n===b.last2)w*=.6;return w};
 PLUG.brainW=(x,n)=>{if(!x.duel)return 1;const y=x.duel.a===x?x.duel.b:x.duel.a,b=bm(x),by=bm(y);let w=1;if(b.foe===y)w/=1+.5*(b.par[n]||0);if(by.foe===x)w/=1+.22*(by.fam[n]||0);if(n===b.last2)w*=.5;return w};
@@ -132,7 +132,7 @@ function* baitEx(S){const{a,b}=S,ia=a.skill*(.4+.6*a.stam)*(.6+.8*pers(a).ba)+R(
   const nm=pickBlow(y,x,line==='head'?'head':'body');if(!nm)return;cap(y,'takes the bait',2,0,'r');st('baitTaken');
   const voidIt=R()<.5,t1=F.attack(y,x,{name:nm,how:voidIt?'dodge':'parry',quick:1,force:1});if(typeof t1!=='number')return;
   if(voidIt){bm(x).pend={a:y,T:F.T,k:'void',void:true,q2:null,late:0,graze:0};st('voids')}
-  S.ok=1;yield t1+.08;if(x.dead||y.dead)return;cap(x,'ripostes',2,0,'g');st('ripostes');bm(x).ripAt=F.T;const hitIt=R()<.72,n2=pickBlow(x,y,null);if(!n2){S.ok=0;return}const t2=F.attack(x,y,{name:n2,quick:1,force:1,how:hitIt?'hit':'parry'});if(typeof t2!=='number'){S.ok=0;return}
+  S.ok=1;yield t1+.08;if(x.dead||y.dead)return;{const bx=bm(x);if(F.T-(bx.ripCap||-99)>7){bx.ripCap=F.T;cap(x,'ripostes',2,0,'g')}}st('ripostes');bm(x).ripAt=F.T;const hitIt=R()<.72,n2=pickBlow(x,y,null);if(!n2){S.ok=0;return}const t2=F.attack(x,y,{name:n2,quick:1,force:1,how:hitIt?'hit':'parry'});if(typeof t2!=='number'){S.ok=0;return}
   if(hitIt)noteLog(`${x.name} baits ${y.name} and punishes it.`);yield t2+.3;S.ok=0}
 if(globalThis.Clash&&Clash.EX)Clash.EX.bait=baitEx;
 /* ---------- the captions on the overlay ---------- */
