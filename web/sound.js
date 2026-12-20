@@ -200,6 +200,55 @@ const SYN={
   grunt:vo('grunt'),pain:vo('pain'),death:vo('death'),roar:vo('roar'),cheer:vo('cheer'),
   /* a few men at once */
   crowdch:()=>{const s=1.3,o=mk(s);for(let j=0;j<7;j++){const k=pk(['cheer','cheer','roar']),x=VOC[k]();lay(o,x,ur(.4,1),ur(0,.35))}return fin(lpf(o,4500),.9,.005,.05)}};
+/* ---- r9 sound9: every weapon sounds like itself ---- */
+/* a weapon through the air: how long (s0..s1), the band it sweeps (fl..fh, Q), where the peak sits (pp); o: hi flick, low push of air (lf its low-pass), rough gating, a, d envelope powers */
+const swingW=(s0,s1,fl,fh,Q,pp,o={})=>()=>{const s=ur(s0,s1),x=pink(s),n=x.length,bell=u=>u<pp?u/pp:max(0,(1-u)/(1-pp)),sh=(u,a,d)=>u<pp?pow(u/pp,a):pow(max(0,(1-u)/(1-pp)),d);
+  for(let i=0;i<n;i++)x[i]*=sh(i/n,o.a||2.2,o.d||1.6);sweep(x,'bp',t=>{const b=bell(t/s);return fl+(fh-fl)*b*b},Q);if(o.rough)tear(x,.004,.014,o.rough);const out=norm(x);
+  if(o.hi){const w=noise(s);for(let i=0;i<n;i++)w[i]*=sh(i/n,3,2);sweep(w,'bp',t=>fh*1.3*(.6+.4*bell(t/s)),12);lay(out,w,o.hi)}
+  if(o.low){const w=lpf(pink(s),o.lf||200);for(let i=0;i<n;i++)w[i]*=sh(i/n,2,1.4);lay(out,w,o.low)}
+  return fin(out,.85,.002,.02)};
+/* the wet of a blow: a sweep of noise that falls (or rises) */
+const wet=(len,a,f0,f1,tc,Q,g)=>{const w=noise(len);env(w,a,len*.3);sweep(w,'bp',t=>f1+(f0-f1)*exp(-t/tc),Q);return w};
+Object.assign(SYN,{
+  sw_knife:swingW(.11,.16,1700,5200,3,.55,{hi:.2,a:2.5,d:2}),
+  sw_sword:swingW(.19,.26,650,3200,2.6,.6,{hi:.15}),
+  sw_long:swingW(.32,.42,380,2200,2.2,.6,{hi:.1,low:.18,lf:300}),
+  sw_falch:swingW(.24,.32,330,1700,1.8,.62,{low:.3,lf:240}),
+  sw_great:swingW(.5,.65,110,900,1.3,.55,{low:.9,lf:150,a:2}),
+  sw_axe:swingW(.19,.26,240,1250,1.5,.62,{low:.5,lf:200,d:2}),
+  sw_pole:swingW(.28,.38,260,1500,1.6,.6,{low:.4,lf:220,hi:.1}),
+  sw_mace:swingW(.15,.2,220,950,1.2,.65,{low:.6,lf:180,d:2.4}),
+  sw_maul:swingW(.6,.78,85,520,1,.7,{low:1,lf:110,a:2.4,d:1.3}),
+  sw_spear:swingW(.12,.17,1600,4600,.9,.45,{hi:.3,a:2,d:2.2}),
+  sw_club:swingW(.22,.3,190,1100,1.1,.6,{low:.4,lf:220,rough:.3}),
+  /* hits by how the wound looks */
+  hslash:()=>{const s=.45,o=mk(s);lay(o,thump(.12,ur(150,180),ur(70,85),.025),.45);lay(o,lpf(burst(.05,.01,0,SR/2),1500),.3);lay(o,tear(burst(.16,.04,2200,10000,.002),.001,.003,.45),.6);
+    lay(o,wet(.2,.006,2400,500,.05,4),.5,.004);for(let j=0,n=2+(rnd()*3|0);j<n;j++)lay(o,lpf(bpf(burst(.012,.002,0,SR/2),ur(1500,3500),3),4000),ur(.03,.07),ur(.08,.3));return fin(o,.92)},
+  hchop:()=>{const s=.55,o=mk(s);lay(o,thump(.22,ur(120,150),ur(48,60),.05),.95);lay(o,lpf(burst(.08,.015,0,SR/2),1200),.5);lay(o,pings(.12,5+(rnd()*4|0),.07,700,3200,.002,.006,.9,.003),.5);
+    lay(o,tear(burst(.1,.03,1500,8000,.002),.001,.003,.4),.3);lay(o,wet(.25,.015,1300,300,.08,4.5),.4,.01);return fin(o,.92)},
+  hpunct:()=>{const s=.45,o=mk(s);lay(o,thump(.18,ur(105,125),ur(48,58),.04),.85);lay(o,lpf(burst(.05,.01,0,SR/2),800),.4);lay(o,bpf(burst(.03,.01,0,SR/2),ur(2000,3000),1.2),.2);
+    lay(o,wet(.25,.012,1000,250,.09,5),.7,.008);lay(o,grains(.15,6,.08,500,1500,.006,1,2),.2,.05);return fin(o,.92)},
+  pullout:()=>{const s=.32,o=mk(s),w=noise(.22);env(w,.03,.07);sweep(w,'bp',t=>350+900*min(1,t/.15),4.5);tear(w,.004,.012,.3);lay(o,w,.7);lay(o,lpf(burst(.05,.015,0,SR/2),500),.3,.01);return fin(o,.8,.004,.03)},
+  htear:()=>{const s=.4,o=mk(s);lay(o,tear(burst(.2,.06,1200,8000,.002),.0008,.004,.15),.9);lay(o,tear(burst(.14,.05,300,1500,.002),.002,.008,.2),.4,.01);lay(o,thump(.1,ur(130,160),ur(65,80),.025),.45);
+    lay(o,wet(.15,.01,1100,350,.06,4),.3,.03);return fin(o,.9)},
+  hbruise:()=>{const s=.38,o=mk(s);lay(o,thump(.22,ur(95,115),ur(42,50),.06,.002,.3),1);lay(o,lpf(burst(.08,.03,0,SR/2),450),.5);lay(o,lpf(burst(.03,.008,0,SR/2),1800),.15);return fin(o,.92)},
+  hsmash:()=>{const s=.7,o=mk(s);lay(o,burst(.005,.0009,500,9000),.4);lay(o,thump(.4,ur(80,95),ur(32,38),.1,.002,.4),1);lay(o,lpf(burst(.18,.05,0,SR/2),520),.7);
+    lay(o,pings(.15,4+(rnd()*4|0),.06,500,2600,.003,.01,1),.5,.002);lay(o,wet(.2,.02,800,250,.07,3),.15,.03);return fin(o,.95)},
+  mailthud:()=>{const s=.3,o=mk(s);lay(o,pings(s,28+(rnd()*20|0),.05,2800,9000,.004,.014,2),.55);lay(o,thump(.15,ur(110,130),ur(55,65),.04),.8);lay(o,lpf(burst(.06,.02,0,SR/2),600),.4);return fin(o,.88)},
+  dent:()=>{const s=.5,o=mk(s);lay(o,burst(.008,.0012,500,9000),.35);lay(o,thump(.14,ur(140,160),ur(70,85),.03),.7);lay(o,plateM(s,ur(220,340),PLATE.slice(0,5),.05,.14),.8);return fin(o,.9)},
+  helmring:()=>{const s=1.2,o=mk(s);lay(o,burst(.008,.001,700,13000),.35);lay(o,thump(.15,ur(150,180),ur(80,95),.03),.7);lay(o,plateM(s,ur(500,760),HELM,.5,.9),1);return fin(o,.9)},
+  helmdent:()=>{const s=.8,o=mk(s);lay(o,burst(.01,.002,500,10000),.5);lay(o,thump(.18,ur(130,150),ur(65,80),.035),.7);lay(o,plateM(s,ur(300,460),HELM,.1,.25),.75);lay(o,pings(.2,14,.12,1500,6000,.002,.006,1.2,.01),.4);return fin(o,.92)},
+  /* wood on wood: shafts and clubs */
+  clack:()=>{const s=.4,o=mk(s);lay(o,burst(.008,.0012,600,8000),.55);const w=mk(.25),f0=ur(300,560);for(const r of[1,2.3,4.1,6.2])mode(w,0,f0*r*ur(.97,1.03),1/pow(r,.5),ur(.02,.05)/(1+r*.3));lay(o,w,1);lay(o,thump(.1,230,140,.015),.4);return fin(o,.9)},
+  /* events */
+  bonecrack:()=>{const s=.4,o=mk(s);lay(o,burst(.004,.0007,600,9000),.7);lay(o,pings(.14,5+(rnd()*4|0),.05,800,4500,.002,.007,.9),.9);lay(o,thump(.14,ur(120,140),ur(60,70),.035),.5);lay(o,lpf(burst(.1,.03,0,SR/2),500),.3,.02);return fin(o,.92)},
+  shove:()=>{const s=.4,o=mk(s);lay(o,thump(.3,ur(85,100),ur(40,48),.06),.8);lay(o,lpf(burst(.14,.04,0,SR/2),1100),.5);lay(o,grains(.3,16,.12,400,2200,.003,1.5),.3,.004);const w=lpf(pink(.25),900);env(w,.02,.08);lay(o,w,.3);return fin(o,.9)},
+  shsplit:()=>{const s=.65,o=mk(s);lay(o,burst(.005,.0008,500,9000),.6);const cr=bpf(noise(.35),ur(700,1100),1.8);tear(cr,.003,.014,.05);env(cr,.002,.12);lay(o,cr,.5,.004);
+    lay(o,pings(.25,16+(rnd()*10|0),.15,1000,5000,.001,.004,1.6,.003),.6);lay(o,thump(.2,ur(140,160),ur(70,85),.04),.5);const w=mk(.3);for(const r of[1,1.5,2.2])mode(w,0,ur(190,330)*r,1/r,.15);lay(o,w,.3,.01);return fin(o,.93)},
+  hook:()=>{const s=.55,o=mk(s);lay(o,hpf(grains(.35,30,.25,800,3500,.004,1.2),600),.5);lay(o,burst(.01,.002,700,7000),.35,.02);const w=mk(.25),f0=ur(380,520);for(const r of[1,2.7,5.1])mode(w,0,f0*r,1/r,.06);lay(o,w,.6,.27);lay(o,thump(.12,140,80,.025),.6,.27);return fin(o,.9)},
+  trip:()=>{const s=.5,o=mk(s),w=noise(.25);env(w,.03,.08);sweep(w,'bp',t=>600+1200*min(1,t/.2),1.2);lay(o,w,.35);lay(o,thump(.2,ur(100,120),ur(48,58),.04),.9,.08);lay(o,lpf(burst(.08,.03,0,SR/2),700),.4,.08);const c=lpf(pink(.3),1500);env(c,.05,.1);lay(o,c,.25,.1);return fin(o,.9)},
+  cleave:()=>{const s=.8,o=mk(s);lay(o,SYN.swingh(),.8);lay(o,thump(.25,ur(95,110),ur(45,55),.06),.5,.12);return fin(o,.88)},
+  pin:()=>{const s=.7,o=mk(s);lay(o,thump(.25,ur(95,110),ur(42,50),.07),1);lay(o,wet(.3,.02,1000,260,.1,5),.5,.012);lay(o,lpf(burst(.1,.03,0,SR/2),600),.4);lay(o,buzz(.45,ur(60,85),.15),.28,.03);return fin(o,.92)}});
 /* the beds: stereo loops (wrapped, so they loop without a seam) */
 function wrapAdd(L,R,x,t0,g,pan){const n=L.length,n0=round(t0*SR),gl=g*cos((pan+1)*PI/4),gr=g*sin((pan+1)*PI/4);for(let i=0;i<x.length;i++){const j=(n0+i)%n;L[j]+=x[i]*gl;R[j]+=x[i]*gr}}
 function cyc(x,fn){const n=x.length,y=new Float32Array(2*n);y.set(x);y.set(x,n);fn(y);x.set(y.subarray(n));return x}
@@ -234,8 +283,17 @@ for(const[n,v,lvl,cat,fold,vr,pr]of[
   ['clatm',3,.45,'gear',0,.06,2],['clatw',2,.4,'gear',0,.06,1],['wbreak',2,1,'hit',1,.04,5],['snap',2,.85,'hit',.6,.05,4],
   ['grunt',6,.17,'voice',0,0,2],['pain',6,.21,'voice',0,0,3],['death',4,.2,'voice',0,0,3],['roar',3,.26,'voice',0,0,3],['cheer',4,.16,'voice',0,0,2],['crowdch',2,.4,'voice',0,.04,3]
 ])DEF[n]={n:v,lvl,cat,fold,vr,pr};
+/*r9 sound9: weapon sounds (level, kind, fold, pitch spread, priority)*/
+for(const[n,v,lvl,cat,fold,vr,pr]of[
+  ['sw_knife',2,.3,'whoosh',0,.07,1],['sw_sword',3,.34,'whoosh',0,.07,1],['sw_long',2,.38,'whoosh',0,.06,1],['sw_falch',2,.4,'whoosh',0,.06,1],['sw_great',2,.42,'whoosh',0,.05,1],['sw_axe',3,.4,'whoosh',0,.06,1],
+  ['sw_pole',2,.4,'whoosh',0,.06,1],['sw_mace',3,.38,'whoosh',0,.06,1],['sw_maul',2,.42,'whoosh',0,.05,1],['sw_spear',3,.3,'whoosh',0,.07,1],['sw_club',3,.38,'whoosh',0,.07,1],
+  ['hslash',3,.8,'hit',.8,.06,4],['hchop',3,.9,'hit',.9,.06,4],['hpunct',3,.8,'hit',.7,.06,4],['pullout',2,.35,'hit',.2,.06,2],['htear',3,.8,'hit',.8,.06,4],['hbruise',3,.85,'hit',.8,.06,4],['hsmash',3,.95,'hit',1,.05,5],
+  ['mailthud',2,.5,'hit',.2,.05,2],['dent',2,.65,'hit',.3,.05,3],['helmring',2,.75,'hit',.4,.05,3],['helmdent',2,.75,'hit',.4,.05,3],['clack',3,.75,'clash',.8,.06,3],
+  ['bonecrack',3,.8,'ev',.6,.05,4],['shove',3,.7,'ev',.5,.06,3],['shsplit',2,.9,'ev',1,.05,4],['hook',2,.6,'ev',.5,.05,3],['trip',2,.6,'ev',.4,.06,3],['cleave',2,.45,'ev',0,.05,2],['pin',2,.8,'ev',.7,.05,4]
+])DEF[n]={n:v,lvl,cat,fold,vr,pr};
+
 /* the order they are made in after the first click: the common ones first */
-const ORDER=['clash1','shield','cut','step','swing','clash2','clash0','run','stab','crush','jingle','fall0','fall1','fall2','swingh','thrust','shield2','boss','scrape','mailhit','platehit','bow','xbow','awhoosh','aflesh','ashield','aground','clank','wparry','crunch','kick','helmhit','clink','land','kneel','dodge','grind','buckler','shaxe','clatm','clatw','wbreak','snap','latch','xspan','bowdraw','grunt','pain','death','roar','cheer','crowdch'];
+const ORDER=['clash1','shield','cut','step','swing','clash2','clash0','run','stab','crush','sw_sword','sw_axe','sw_spear','sw_mace','hslash','hchop','hpunct','hbruise','hsmash','clack','sw_long','sw_club','sw_knife','sw_falch','sw_great','sw_pole','sw_maul','htear','pullout','mailthud','dent','helmring','helmdent','bonecrack','shove','shsplit','hook','trip','cleave','pin','jingle','fall0','fall1','fall2','swingh','thrust','shield2','boss','scrape','mailhit','platehit','bow','xbow','awhoosh','aflesh','ashield','aground','clank','wparry','crunch','kick','helmhit','clink','land','kneel','dodge','grind','buckler','shaxe','clatm','clatw','wbreak','snap','latch','xspan','bowdraw','grunt','pain','death','roar','cheer','crowdch'];
 const CACHE={};
 /* one variant as samples (cached per rate) */
 function gen(n,i,sr){const c=CACHE[sr]||(CACHE[sr]={}),k=n+'#'+i;if(c[k])return c[k];SR=sr;let h=7;for(const ch of n)h=(h*31+ch.charCodeAt(0))|0;rnd=mulb(h*977+i*7919+11);
@@ -298,7 +356,7 @@ const REF=6;
 function place(V,x,y,z){const C=cos(V.yaw),Sn=sin(V.yaw),dx=x-V.x,dy=y-V.y,sx=dx*C-dy*Sn,gy=dx*Sn+dy*C,hw=V.w/V.ppm*.5,hh=V.h/V.ppm*.5/max(.25,sin(V.pitch)),hl=.7*sqrt(hw*hh)+1.5,d=sqrt(sx*sx+gy*gy+hl*hl+(z||0)*(z||0)*.2);
   let g=pow(min(1,REF/d),.85);const ex=max(0,abs(sx)-hw)/hw+max(0,abs(gy)-hh)/hh;if(ex>0)g*=exp(-1.3*ex);
   return{g,pan:clamp(sx/(hw*1.15),-1,1)*.8,lp:clamp(20000*exp(-(d-4)/45),700,20000),send:clamp(.08+d/90,.08,.55),d,dg:sqrt(sx*sx+gy*gy)}}
-const BUD={clash:[26,8],hit:[22,6],foot:[16,5],jingle:[9,3],whoosh:[14,4],arrow:[16,6],fall:[8,3],voice:[2.2,2],gear:[8,3]};
+const BUD={clash:[26,8],hit:[22,6],foot:[16,5],jingle:[9,3],whoosh:[14,4],arrow:[16,6],fall:[8,3],voice:[2.2,2],gear:[8,3],ev:[8,4]};
 function take(c){const b=BUD[c];if(!b)return true;const t=now();let k=S.tok[c];if(!k)k=S.tok[c]={n:b[1],t};k.n=min(b[1],k.n+(t-k.t)*b[0]*S.kz);k.t=t;if(k.n<1)return false;k.n-=1;return true}
 /* o: g gain, rate, dl delay (s), v variant, lp scale */
 function emit(n,x,y,z,o={}){const V=S.V,d=DEF[n];if(!V||!d)return 0;const P=place(V,x,y,z);let g=P.g*(o.g??1)*d.lvl;
@@ -331,9 +389,19 @@ function clashS(a,d,q,how,C,push){if(!S.V||!C)return;const ck=pairK(a,d);const i
   /* blade, haft or off hand */
   const ma=mat(a,q.off),md=how==='off'?mat(d,1):mat(d,0);
   if(q.tap){lc('clash0',C,{g:q.n==='beat'?.75:q.n==='press'?.4:.55,ck,rate:rr(1,1.15)});if(q.n==='press')lc('scrape',C,{g:.4});return}
+  if(G.Arms&&G.Arms.on&&clashR9(a,d,q,how,C,e,hv,ck,ma,md))return;/*r9 sound9: by weapon pair*/
   if(md==='wood'||ma==='wood'){lc('wparry',C,{g:e,ck});return}
   if(ma==='blunt'||md==='blunt'||ma==='head'){lc('clank',C,{g:e,ck,rate:ma==='blunt'?.9:1});return}
   lc(hv||e>1.05?'clash2':'clash1',C,{g:e,ck,rate:(F.W[a.w]&&F.W[a.w].kind==='two')?rr(.85,.92):1})}
+/*r9 sound9: weapon on weapon, by the pair. Returns true when it made the sound.*/
+const LIGHT={w_knife:1.18,o_knife:1.18,w_sword:1.08,o_falch:1,w_falch:.98,w_long:1,w_great:.86};
+function clashR9(a,d,q,how,C,e,hv,ck,ma,md){const wa=q.off?a.sh:a.w,wd=how==='off'?d.sh:d.w;
+  if(ma==='wood'&&md==='wood'){lc('clack',C,{g:e,ck,rate:wa==='w_club'||wd==='w_club'?.88:1.05});return true}
+  if(ma==='wood'||md==='wood'){const o=ma==='wood'?md:ma;if(o==='steel')return false;lc('clack',C,{g:e,ck,rate:.92});lc('clank',C,{g:e*.5,ck,rate:.9,dl:.004});return true}
+  if(ma==='steel'&&md==='steel'){const r=((LIGHT[wa]||1)+(LIGHT[wd]||1))/2;lc(hv||e>1.05||r<.93?'clash2':'clash1',C,{g:e,ck,rate:r});return true}
+  /* a heavy head on a blade: it clanks, the blade rings under it. Head on head: two dull knocks. */
+  if(ma==='steel'||md==='steel'){const hd=ma==='steel'?md:ma;lc('clank',C,{g:e,ck,rate:hd==='blunt'?.88:1});lc('clash0',C,{g:.3,ck,rate:.8,dl:.003});return true}
+  lc('clank',C,{g:e*1.05,ck,rate:.85});lc('clank',C,{g:e*.4,ck,rate:.72,dl:.014});return true}
 /* a blow on the body: the wound lane has decided the kind (it may turn a cut into a crush on mail) and whether a part came off */
 const oW=PLUG.wound;PLUG.wound=(a,d,q,C,dir,dmg)=>{if(!live())return oW?oW(a,d,q,C,dir,dmg):undefined;const w0=inW;inW={d,w:null,sev:0};let r;try{r=oW?oW(a,d,q,C,dir,dmg):undefined}finally{const I=inW;inW=w0;try{woundS(a,d,q||{},C,dmg||0,I)}catch(e){S.err=e}}return r};
 function woundS(a,d,q,C,dmg,I){if(!S.V)return;const P=C||[d.x,d.y,1.2],w=I.w,k=w?w.k:(F.W[a.w]?{blade:'cut',two:a.w==='w_maul'?'crush':'cut',axe:a.w==='w_axe'?'cut':'crush',spear:'stab'}[F.W[a.w].kind]:'crush')||'crush';
@@ -342,9 +410,33 @@ function woundS(a,d,q,C,dmg,I){if(!S.V)return;const P=C||[d.x,d.y,1.2],w=I.w,k=w
   const s=w?w.s:clamp(dmg/2,.2,1),g=clamp(.55+.5*s,.5,1.15);
   if(I.sev){lc('crunch',P,{g:1.1});lc(k==='crush'?'crush':'cut',P,{g:.8});return}
   /* gore off: dry blows, no wet */
-  if(F.gore===0)lc(k==='crush'?'crush':'kick',P,{g:g*.9});else lc(k==='stab'?'stab':k==='crush'?'crush':'cut',P,{g});
   const head=w&&w.j===2,helm=d.look&&d.look.helm&&d.look.helm!=='none'&&d.look.helm!=='m_hood';
+  const A9=G.Arms,lb=A9&&A9.on&&d.lb&&d.lb.T===F.T&&d.lb.a===a?d.lb:null;
+  if(lb&&F.gore!==0){hitR9(a,d,lb,P,g,head&&helm,w);return}
+  if(F.gore===0)lc(k==='crush'?'crush':'kick',P,{g:g*.9});else lc(k==='stab'?'stab':k==='crush'?'crush':'cut',P,{g});
   if(head&&helm)lc('helmhit',P,{g:g*(k==='crush'?1:.7)});else if(d.st===2)lc('platehit',P,{g:g*.7});else if(d.st===1)lc('mailhit',P,{g:g*.8})}
+/*r9 sound9: a blow by how the wound looks (lb.v), the armour it met (lb.ar, d.st) and the weapon*/
+const FLV={slash:'hslash',chop:'hchop',puncture:'hpunct',tear:'htear',bruise:'hbruise',smash:'hsmash'},WRT={w_maul:.88,w_mace:.95,w_great:.92,w_pole:.96,w_falch:.96,w_knife:1.1,o_knife:1.1,w_sword:1.03};
+function hitR9(a,d,lb,P,g,hm,w){const v=lb.v,n=FLV[v]||'hbruise',dull=v==='bruise'||v==='smash',ar=lb.ar==null?1:lb.ar,armd=d.st>=1&&ar<.97,rt=WRT[lb.w]||1;
+  lc(n,P,{g:g*(armd?(dull?.8:.9):1),rate:rt});
+  if(v==='puncture'&&!lb.lethal)lc('pullout',P,{g:g*.6,dl:rr(.16,.26)});
+  if(!armd)return;const ag=clamp(.6+(1-ar)*1.2,.6,1.1);
+  if(hm)lc(dull?'helmring':'helmhit',P,{g:g*ag*(dull?.85:.7)});else if(d.st===2)lc(dull?'dent':'platehit',P,{g:g*ag*.7});else lc(dull?'mailthud':'mailhit',P,{g:g*ag*.8})}
+/*r9 sound9: the weapon lanes' events (Arms.ev) each get a sound; nothing when Arms.on is 0*/
+function hearR9(n,o){const A=G.Arms;if(!A||!A.on||!live()||!S.V)return;const m=o.m,a=o.a;
+  switch(n){
+    case'knock':if(m){at(m,'shove',{g:clamp(.55+.3*(o.force||1),.5,1)});if(m.st>=1)at(m,m.st===2?'clink':'jingle',{g:.6,dl:.02});voice(m,'grunt',.5,{dl:.03})}break;
+    case'down':if(m){at(m,'kneel',{g:.9,dl:.1});voice(m,'pain',.6,{dl:.08})}break;
+    case'bone':if(m){at(m,'bonecrack',{g:1});voice(m,'pain',.8,{dl:.05})}break;
+    case'helm':if(m)emit('helmdent',m.x,m.y,1.7,{g:1});break;
+    case'split':if(m)at(m,'shsplit',{g:1});break;
+    case'hook':if(m)at(m,'hook',{g:1});break;
+    case'trip':if(m){at(m,'trip',{g:1});voice(m,'grunt',.6,{dl:.12})}break;
+    case'cleave':if(a)at(a,'cleave',{g:.9});if(o.ms)for(let i=0;i<o.ms.length&&i<3;i++)at(o.ms[i],'hchop',{g:.8,dl:.025+.03*i});break;
+    case'pin':if(m){at(m,'pin',{g:1});voice(m,'pain',.6,{dl:.06})}break;
+    case'halfsword':if(a)at(a,'scrape',{g:.3,rate:.8});break;
+    case'mordhau':if(a)at(a,'clank',{g:.6,rate:.95});break}}
+if(G.Arms&&G.Arms.hear)G.Arms.hear.push(hearR9);
 const oWd=H.wounded;H.wounded=(m,w)=>{if(oWd)oWd(m,w);if(inW&&inW.d===m&&!inW.w)inW.w=w};
 const oSv=H.sever;H.sever=(m,j,dir,a,q,C)=>{if(oSv)oSv(m,j,dir,a,q,C);if(!live())return;if(inW&&inW.d===m){inW.sev=j;return}try{if(S.V){lc('crunch',C||[m.x,m.y,1],{g:1})}}catch(e){S.err=e}};
 const oWr=H.wrecked;H.wrecked=(k,m,a)=>{if(oWr)oWr(k,m,a);if(!live()||!S.V||!m)return;try{if(k==='shield')at(m,'wbreak',{g:1.1});else if(k==='haft')at(m,'snap',{g:1});else if(k==='helm'){at(m,'helmhit',{g:1.1});S.drops.push([F.T+rr(.45,.7),m.x+rr(-.8,.8),m.y+rr(-.8,.8),'clatm'])}}catch(e){S.err=e}};
@@ -373,7 +465,7 @@ function tick(dt,men,T){const V=S.V=view();if(!V)return;S.seen=now();S.rk=(F.cin
       if(st){const vx=m.vx||0,vy=m.vy||0,sp=sqrt(vx*vx+vy*vy),run=g?g.run:sp>2.4,gg=(.45+.55*min(1,sp/1.8))*(m.bk||1)*(m.k||1);steps.push([gg,m,run,sp])}}
     /* clips */
     if(c!==s.c){s.c=c;s.sw=0;s.ph=0;s.bang=null;if(c)onClip(m,c,s)}
-    if(c){if(!s.sw&&c.Ti<1e8&&F.A[c.name]&&!c.kick){const q=F.A[c.name],th=!!(q.tip&&!c.swing),hv=c.heavy||heavyW(m),ld=th?.09:hv?.25:.16;if(q.shield||q.body){s.sw=1}else if(c.t>c.Ti+.05)s.sw=1;else if(c.t>=c.Ti-ld){s.sw=1;at(m,th?'thrust':hv?'swingh':'swing',{g:c.gold?1.1:.85+.2*R()});if(!m.shoots)voice(m,'grunt',hv?.3:.07)}}
+    if(c){if(!s.sw&&c.Ti<1e8&&F.A[c.name]&&!c.kick){const q=F.A[c.name],th=!!(q.tip&&!c.swing),hv=c.heavy||heavyW(m),ld=th?.09:hv?.25:.16;if(q.shield||q.body){s.sw=1}else if(c.t>c.Ti+.05)s.sw=1;else if(c.t>=c.Ti-ld){s.sw=1;at(m,swName(m,q,th,hv),{g:c.gold?1.1:.85+.2*R()});if(!m.shoots)voice(m,'grunt',hv?.3:.07)}}
       if(s.bang){while(s.bang.length&&c.t>=s.bang[0]){s.bang.shift();at(m,'shield',{g:.5,rate:rr(1,1.1)})}}
       if(c.ph){if(c.name==='xload'){if(!(s.ph&1)&&c.t>=c.ph.bend){s.ph|=1;at(m,'xspan',{g:.9})}if(!(s.ph&2)&&c.t>=c.ph.click){s.ph|=2;at(m,'latch',{g:.9})}}
         else if(c.name==='bowshot'&&!(s.ph&1)&&c.t>=c.ph.raise){s.ph|=1;at(m,'bowdraw',{g:.9})}}
@@ -402,6 +494,10 @@ function tick(dt,men,T){const V=S.V=view();if(!V)return;S.seen=now();S.rk=(F.cin
   /* the bed, ten times a second */
   S.I=I;S.Id=Id;if(tn-S.bt>=.1){S.bt=tn;S.foldR=S.foldR*exp(-.1/1.4)+S.fold;S.fold=0;const cr=pow(clamp((I-8)/50,0,1),.8)*.9+clamp(S.foldR/8,0,.3),cl=pow(clamp((Id-5)/35,0,1),.8)*.85+clamp(S.foldR/5,0,.5),du=F.cine<1?.5:1,wi=.6-.35*cr;
     const v=[tn,cr*du,min(1,cl)*du,wi,F.cine<1?2500:9000];if(S.brec)S.brec.push(v);else if(S.E)S.E.bedSet(...v)}}
+/*r9 sound9: which swing sound a weapon makes*/
+const SWN={w_knife:'sw_knife',o_knife:'sw_knife',w_sword:'sw_sword',w_long:'sw_long',w_falch:'sw_falch',w_great:'sw_great',w_axe:'sw_axe',w_pole:'sw_pole',w_mace:'sw_mace',w_maul:'sw_maul',w_club:'sw_club'};
+function swName(m,q,th,hv){const A=G.Arms,old=th?'thrust':hv?'swingh':'swing';if(!A||!A.on)return old;const w=q.off?m.sh:m.w;
+  if(th)return w==='w_spear'?'sw_spear':w==='w_knife'||w==='o_knife'?'sw_knife':old;return SWN[w]||old}
 function onClip(m,c,s){const n=c.name;
   if(n==='cheer'){if(c.keys&&c.keys.length===6&&F.shieldy(m))s.bang=BANGT.slice();else if(R()<.55)S.chq.push([now(),m]);return}
   if(n==='roar'){voice(m,'roar',.9);return}

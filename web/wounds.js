@@ -34,7 +34,7 @@ const BL=[],ML=[],LG=[];
 const HELM={none:0,m_hood:.2,m_fur:.2,m_cap:1,m_kettle:1.1,m_crest:1.7,m_tail:1.7,m_wolf:1.5,m_great:2};
 function armAt(m,j){if(j===2){const h=m.look&&m.look.helm;return!h?0:HELM[h]??1}const s=m.st|0;return j<=1?[0,1,2][s]:[0,.75,1.7][s]}
 const EDGE={w_sword:.5,w_long:.6,w_falch:.65,w_axe:1,w_great:.9,w_pole:.85,w_knife:.12,o_falch:.4,o_knife:.08},BLUNT={w_mace:1,w_club:1,w_maul:1};
-function blowOf(a,q){if(q.kick||q.body||q.shield||q.butt)return{k:'crush',w:'',e:0};const w=q.off?a.sh:a.w;if(q.tip)return{k:'stab',w,e:0};
+function blowOf(a,q){if(self.Arms&&Arms.on){const z=Arms.blow(a,q);if(z)return z}/*lead r9*/if(q.kick||q.body||q.shield||q.butt)return{k:'crush',w:'',e:0};const w=q.off?a.sh:a.w;if(q.tip)return{k:'stab',w,e:0};
   if(BLUNT[w]||w==='w_spear'||!EDGE[w])return{k:'crush',w,e:0};return{k:'cut',w,e:EDGE[w]}}
 /* ---------------------------------------------------------------- where it lands */
 const SEG=[[3,4,.062],[4,13,.052],[5,6,.062],[6,14,.052],[7,8,.08],[8,9,.062],[10,11,.08],[11,12,.062]];
@@ -65,9 +65,9 @@ const KB={cut:.011,stab:.013,crush:.002,arrow:.008},PLB={0:1.1,1:1,2:.9,3:.8,4:.
 const upd=m=>{m.bleed=(m.wbl||0)+(m.wbs||0)};
 function bleedOn(m){if(!m.wbo){m.wbo=1;BL.push(m)}upd(m)}
 /* ---------------------------------------------------------------- the contract calls */
-F.addWound=(m,j,lp,s=.5,k='cut',a=null,dir3=[0,0,-1])=>{if(!m)return null;m.wnd=m.wnd||[];const bp=B.toBind(m.st|0,j,lp),w={j,lp,bp,dir:dir3,s,k,t:F.T,a};
+F.addWound=(m,j,lp,s=.5,k='cut',a=null,dir3=[0,0,-1],x=null)=>{if(!m)return null;m.wnd=m.wnd||[];const bp=B.toBind(m.st|0,j,lp),w={j,lp,bp,dir:dir3,s,k,t:F.T,a,v:x&&x.v||({cut:'slash',stab:'puncture',crush:'bruise',arrow:'puncture'})[k]||'slash'};/*lead r9: w.v*/
   m.wnd.push(w);if(m.wnd.length>8)m.wnd.shift();m.gore=Math.min(1,(m.gore||0)+.12*s);ST.wounds++;ST.byKind[k]=(ST.byKind[k]||0)+1;
-  if(!m.dead){const v=Math.pow(s,1.6)*(KB[k]||.006)*(PLB[j]||1)*(isNeck(j,lp)?2:1)*(m.max||2.5)*K.bleed;if(v>0){m.wbl=(m.wbl||0)+v;bleedOn(m)}if(a)m.wA=a}
+  if(!m.dead){const v=Math.pow(s,1.6)*(KB[k]||.006)*(PLB[j]||1)*(isNeck(j,lp)?2:1)*(m.max||2.5)*K.bleed*(x&&x.bl||1);if(v>0){m.wbl=(m.wbl||0)+v;bleedOn(m)}if(a)m.wA=a}
   H.wounded?.(m,w);return w};
 let quiet=0;
 F.sever=(m,j,dir=0,a=null,q=null,C=null)=>{if(!m||!KIDS[j]||F.gore<2)return false;let b=0;for(const k of KIDS[j])b|=1<<k;if(((m.lost||0)&b)===b)return false;
@@ -129,17 +129,17 @@ F.DEATHS.push({n:'w_expire',w:(l,s,q,a,d)=>d.maim?1e6:0,keys:(s,d)=>expireKeys(d
 /* ---------------------------------------------------------------- a blow lands */
 let NW=0;const wq=m=>m.wq||(NW++,m.wq={arm:0,sh:0,leg:0,dz:0});
 const JC={3:.65,4:1,5:.65,6:1,7:.45,8:.75,10:.45,11:.75},MJ={0:'gut',1:'gut',3:'arm',4:'arm',5:'arm',6:'arm',7:'leg',8:'leg',9:'leg',10:'leg',11:'leg',12:'leg'};
-const bigOf=(a,q,dmg)=>{const w=a.w,kw=W[w]&&W[w].kind;return!!(q.heavy||kw==='two'||w==='w_axe'||dmg>=2.1||a.clip&&a.clip.cFin)};
+const bigOf=(a,q,dmg)=>{const w=a.w,kw=W[w]&&W[w].kind;return!!(q.heavy||q.big||self.Arms&&Arms.on&&Arms.of(a)?.big||/*lead r9*/kw==='two'||w==='w_axe'||dmg>=2.1||a.clip&&a.clip.cFin)};
 /* only edges cut, and only big blows (heavy, crit, two-handed, axe, or the killing blow) against little armour; a killing blow finds the gaps */
 function cutChance(a,d,q,b,j,dmg,ar,lethal){if(b.k!=='cut'||!JC[j])return 0;const st=a.st|0,big=lethal||bigOf(a,q,dmg),nb=big?1:dmg>=1.3?[0,.2,.35][st]:0;if(!nb)return 0;
   const af=ar<.4?1:ar<1.2?(lethal?.6:.35):(lethal?.4:.07),rk=[.5,1,1.3][st]*(a.awake?1.25:1),pw=clamp((dmg/[1,.74,.6][d.st|0]-.6)/1.1,0,1.5);
-  return clamp(1.45*K.cut*b.e*JC[j]*af*rk*pw*(lethal?(st===2?3.2:2):1)*nb,0,.85)}
-function headChance(a,d,q,b,j,dmg){if(b.k!=='cut'||!(j===2||q.h==='head'&&(j===1||j===3||j===5)))return 0;const kw=W[a.w]&&W[a.w].kind;
-  if(!(kw==='two'||a.w==='w_axe'||q.heavy&&b.e>=.5||dmg>=2.4&&b.e>=.5))return 0;const h=armAt(d,2),af=h<.4?1:h<1.3?.3:.08;
+  return clamp(1.45*K.cut*b.e*JC[j]*af*rk*pw*(lethal?(st===2?3.2:2):1)*nb*(b.sv??1)/*lead r9*/,0,.85)}
+function headChance(a,d,q,b,j,dmg){if(b.k!=='cut'||!(j===2||q.h==='head'&&(j===1||j===3||j===5)))return 0;const kw=W[a.w]&&W[a.w].kind;if(b.hd===0&&self.Arms&&Arms.on)return 0;/*lead r9*/
+  if(!(kw==='two'||a.w==='w_axe'||b.hd||q.heavy&&b.e>=.5||dmg>=2.4&&b.e>=.5))return 0;const h=armAt(d,2),af=h<.4?1:h<1.3?.3:.08;
   return clamp(.30*K.head*b.e*af*[.6,1,1.6][a.st|0],0,.6)}
 function blow(a,d,q,C,dir,dmg){if(!d||d.dead||!q||!a)return;const b=blowOf(a,q);
   if(q.kick||q.body||q.shield&&!q.rim||q.dirt){if(q.n==='headbutt'||q.rim){const z=wq(d);z.dz=Math.max(z.dz,F.T+.5)}return}
-  const v=travel(a,q,dir),loc=(C&&!q.tip&&q.ed&&(q.ed[0]||q.ed[2])&&onPath(d,C,v))||(C&&where(d,C))||guess(d,q),j=loc.j,lp=loc.lp,ar=armAt(d,j),lethal=d.hp-dmg<=0,T=F.T;
+  const v=travel(a,q,dir),loc=(C&&!q.tip&&q.ed&&(q.ed[0]||q.ed[2])&&onPath(d,C,v))||(C&&where(d,C))||guess(d,q),j=loc.j,lp=loc.lp,ar=armAt(d,j),lethal=d.hp-dmg<=0,T=F.T;d.lb={a,q,b,w:b.w,k:b.k,v:b.v,j,lp,ar,dmg,lethal,T,how:'wound'};/*lead r9: the last blow, for the weapon lanes*/
   if(d.maim){F.addWound(d,j,lp,clamp(dmg/2,.3,1),b.k,a,bindDir(d,j,v));return}
   const gifted=d.gift&&!d.awake||d.awake&&d.gift==='rise'&&!d.risen,canMaim=F.gore>=1&&!gifted&&F.mode!=='sim0';
   /* a head comes off: a killing blow from a heavy edge to the head or neck */
@@ -153,9 +153,10 @@ function blow(a,d,q,C,dir,dmg){if(!d||d.dead||!q||!a)return;const b=blowOf(a,q);
     const z=wq(d);F.addWound(d,j,lp,1,'cut',a,bindDir(d,j,v));if(lethal&&canMaim){d.hp=dmg+.3*(d.max||2.5);F.maim(d,MJ[j]||'dying',a,{j})}
     else if(j>=7)F.maim(d,'leg',a,{j});else if(j===5||j===6)z.arm+=1.2;else{z.sh+=1.5;shieldGo(d,1)}return}
   /* armour turns cuts into crushes, plate turns points */
-  let k=b.k;const crit=dmg>=2.1;if(k==='cut'&&ar>0){const pc2=(ar>=1.6?.85:ar>=.9?.55:.3*ar)*(crit?.45:1)*(bigOf(a,q,dmg)?.75:1);if(r()<pc2)k='crush'}
-  else if(k==='stab'&&ar>=1.6&&!crit&&r()<.45)k='crush';
-  const s=lethal?1:clamp(.12+dmg/((d.max||2.5)*.7),.1,1),w=F.addWound(d,j,lp,s,k,a,bindDir(d,j,v));
+  let k=b.k;const crit=dmg>=2.1;if(k==='cut'&&ar>0){const pc2=(ar>=1.6?.85:ar>=.9?.55:.3*ar)*(crit?.45:1)*(bigOf(a,q,dmg)?.75:1)*(b.turn??1);if(r()<pc2)k='crush'}
+  else if(k==='stab'&&ar>=1.6&&!crit&&r()<.45*(b.turn??1))k='crush';
+  const wv=k===b.k?b.v:'bruise';d.lb.k=k;d.lb.v=wv;/*lead r9: a turned edge leaves a bruise*/
+  const s=lethal?1:clamp(.12+dmg/((d.max||2.5)*.7),.1,1),w=F.addWound(d,j,lp,s,k,a,bindDir(d,j,v),{v:wv,bl:b.bl});d.lb.s=s;d.lb.wnd=w;
   if(a&&(k==='cut'||k==='stab'))a.gore=Math.min(1,(a.gore||0)+.035*s);
   effects(d,j,s,k,ar,dmg,q);
   /* some killing blows put him down alive */

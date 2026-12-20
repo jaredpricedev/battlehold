@@ -25,10 +25,11 @@ const V={blade:VB,
  dual:[...VB,['offcut','M','l','r'],['cross','M','c','c'],['lift','H','c','u'],['pincer','T','c','c']],
  two:[['cleave','H','u','c'],['sweep','M','r','l'],['c_twoback','M','l','r'],['hook','L','r','l'],['thrust','T','r','c'],['ochs','T','u','c'],['mhalf','T','c','c'],['c_upcut','M','r','u']],
  spear:[['thrust','T','r','c'],['shigh','H','r','c'],['slow','L','r','c'],['drop','T','u','c'],['c_spearcut','H','l','r'],['twirl','L','r','l'],['passata','T','r','c']]};
-const okMove=(x,n)=>{const q=A[n];if(!q)return false;if(q.k&&!q.k.includes(kindOf(x)))return false;if(q.sh&&!shieldy(x))return false;if(q.rank===2&&!master(x))return false;if(q.rank===0)return false;if(q.skill&&x.skill<q.skill)return false;if(q.gift&&!(x.gift===q.gift&&x.awake))return false;return true};
+Clash.V=V;/*lead r9: weapon lanes push their own lines*/
+const okMove=(x,n)=>{const q=A[n];if(!q)return false;if(q.k&&!q.k.includes(kindOf(x)))return false;if(q.wpn&&(!self.Arms||!Arms.on||!q.wpn.includes(x.w)))return false;/*lead r9: weapon-only moves exist only while the styles are on*/if(q.sh&&!shieldy(x))return false;if(q.rank===2&&!master(x))return false;if(q.rank===0)return false;if(q.skill&&x.skill<q.skill)return false;if(q.gift&&!(x.gift===q.gift&&x.awake))return false;return true};
 const me=m=>m.myClash||(m.myClash={to:'c',last:''});
 function choose(x,o={}){const L=V[kindOf(x)]||VB,my=me(x),z={};for(const e of L){if(!okMove(x,e[0]))continue;if(o.ln&&e[1]!==o.ln&&e[2]!==o.ln)continue;if(o.no&&o.no.includes(e[0]))continue;
-  let w=(e[2]===my.to||my.to==='c'||e[2]==='c'?3:1)*(e[0]===my.last?.15:1)*(A[e[0]].turn?.35:1)*(PLUG.brainW?PLUG.brainW(x,e[0]):1);/*brain hook*/if(A[e[0]].heavy&&!o.acc)w*=.6;z[e[0]]=w}
+  let w=(e[2]===my.to||my.to==='c'||e[2]==='c'?3:1)*(e[0]===my.last?.15:1)*(A[e[0]].turn?.35:1)*(PLUG.brainW?PLUG.brainW(x,e[0]):1)*(self.Arms?Arms.like(x,e[0]):1);/*brain hook; lead r9: weapon*/if(A[e[0]].heavy&&!o.acc)w*=.6;z[e[0]]=w}
   let n=Object.keys(z).length?pick(z):null;if(!n&&o.ln)return choose(x,{...o,ln:null});
   if(o.acc&&x.gift&&x.awake&&R()<.35){const g=Object.keys(A).filter(k=>A[k].gift===x.gift&&okMove(x,k));if(g.length)n=one(g)}return n}
 const lineOf=n=>{for(const k in V)for(const e of V[k])if(e[0]===n)return e;return null};
@@ -235,7 +236,7 @@ function feintClip(x,n){const q=A[n];if(!q||!q.wind)return .2;play(x,'c_feint',[
 function twitch(y,s){play(y,'c_twitch',[[.10,{hr:[.34-.16*s,.26,1.30],wd:[-.18*s,.20,.96],lean:-.04,hip:[0,-.03,.90]},1],[.32,{},0]],{soft:1,mine:1,rate:30})}
 EX.feint=function*(S){const p=lead(S);if(!p)return;const[x,y]=p;yield*near(S,engage(S),1.5,1.1);
   const f1=choose(x,{}),e1=lineOf(f1);let t=feintClip(x,f1);yield .08;twitch(y,e1&&e1[2]==='l'?-1:1);yield t-.06;
-  const f2=one(V[kk(x)]||VB)[0],r=blow(S,x,y,{feint:A[f2]&&A[f2].wind?f2:null,ln:e1&&e1[1]==='H'?'L':'H',quick:1,mul:1,bonus:.10,acc:1});if(!r)return;yield r.t;if(r.how==='hit'){yield .5;return}accent(S,r,1);
+  const f2=one((V[kk(x)]||VB).filter(e=>!A[e[0]]||!A[e[0]].wpn||self.Arms&&Arms.on&&A[e[0]].wpn.includes(x.w)))[0]/*lead r9: no other weapon's feint*/,r=blow(S,x,y,{feint:A[f2]&&A[f2].wind?f2:null,ln:e1&&e1[1]==='H'?'L':'H',quick:1,mul:1,bonus:.10,acc:1});if(!r)return;yield r.t;if(r.how==='hit'){yield .5;return}accent(S,r,1);
   for(let i=0,k=ri([1,3]),[u,v]=[y,x];i<k;i++,[u,v]=[v,u]){yield gapT(.4,0);const q=blow(S,u,v,{quick:1,fl:1,mul:.3,mute:i>0});if(!q)return;yield q.t;if(q.how==='hit'){yield .5;return}}}
 /* he turns his back on purpose; the cut at his back meets his blade laid over his shoulder; he comes the rest of the way round cutting */
 function backParry(y,x,t,s){const c0=x.clip,C=c0&&c0.con&&c0.con.C;if(!C)return false;const away=at2(x.y-y.y,x.x-y.x)+PI,hi=A[c0.name]&&A[c0.name].h==='head',
