@@ -336,9 +336,9 @@ function Engine(ctx,o={}){const E={ctx,bank:{},bed:{},voices:[],jobs:[],ready:fa
   return E}
 
 /* =================================================================== state, settings */
-const S={on:true,vol:.7,seen:0,rest:0,kz:1,rind:1e9,I:0,Id:0,E:null,ctx:null,err:null,rec:null,brec:null,vt:0,V:null,rk:1,bt:-9,fold:0,foldR:0,tok:{},uis:[],
+const S={on:false/*lead r9: off unless the player turns it on*/,vol:.7,seen:0,rest:0,kz:1,rind:1e9,I:0,Id:0,E:null,ctx:null,err:null,rec:null,brec:null,vt:0,V:null,rk:1,bt:-9,fold:0,foldR:0,tok:{},uis:[],
   stat:{play:0,cull:0,fold:0,over:0,ms:0,steps:0,by:{}},chq:[],drops:[],aSeen:null,aArr:null,sSeen:null,sArr:null,iSeen:null,iArr:null};
-try{const a=PAGE&&localStorage.getItem('battlehold.sound'),b=PAGE&&localStorage.getItem('battlehold.vol');if(a!==null&&a!==false)S.on=a!=='0';if(b!==null&&b!==false&&isFinite(+b))S.vol=clamp(+b,0,1)}catch(e){}
+try{const a=PAGE&&localStorage.getItem('battlehold.sound2'),b=PAGE&&localStorage.getItem('battlehold.vol');if(a!==null&&a!==false)S.on=a!=='0';if(b!==null&&b!==false&&isFinite(+b))S.vol=clamp(+b,0,1)}catch(e){}
 let mr=mulb(90210);const R=()=>mr(),rr=(a,b)=>a+(b-a)*R();/* own random numbers for every mixing choice */
 const curve=v=>2*v*v;/* the slider is in loudness steps; .7 is about unity */
 function start(){if(!AC||!S.on)return;try{if(!S.ctx){S.ctx=new AC({latencyHint:'interactive'});S.E=Engine(S.ctx,{vol:curve(S.vol)});pump()}if(S.ctx.state!=='running')S.ctx.resume()}catch(e){S.err=e}}
@@ -506,7 +506,7 @@ function onClip(m,c,s){const n=c.name;
   if(c.weak&&!c.down)voice(m,'pain',.3,{dl:.04});else if(c.down)voice(m,'pain',.5)}
 
 /* =================================================================== page controls */
-function setOn(v){S.on=!!v;try{localStorage.setItem('battlehold.sound',S.on?'1':'0')}catch(e){}if(S.on)start();else if(S.ctx)S.ctx.suspend();for(const u of S.uis)u()}
+function setOn(v){S.on=!!v;try{localStorage.setItem('battlehold.sound2',S.on?'1':'0')}catch(e){}if(S.on)start();else if(S.ctx)S.ctx.suspend();for(const u of S.uis)u()}
 function setVol(v){S.vol=clamp(+v,0,1);try{localStorage.setItem('battlehold.vol',String(S.vol))}catch(e){}if(S.E)S.E.vol(curve(S.vol));for(const u of S.uis)u()}
 function controls(){const d=document.createElement('div');d.className='set snd';d.setAttribute('role','group');d.setAttribute('aria-label','Sound');
   const b=document.createElement('button');b.type='button';b.textContent='Sound';const r=document.createElement('input');r.type='range';r.min='0';r.max='100';r.step='5';r.setAttribute('aria-label','Volume');
