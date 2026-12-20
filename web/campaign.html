@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Battlehold</title>
+<meta name="claude:search" content="Battlehold campaign: start as a nobody with a few men, ride the map, recruit in villages, pay weekly wages, take bandit contracts, and fight every battle up close.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Grenze+Gotisch:wght@500;600;700&display=swap">
+<style>
+/* shared look for every camp_*.js file: use these variables and classes; each file injects its own extra CSS */
+:root{color-scheme:light dark;--teal:#1d5263;--deep:#143d4b;--stone:#f3ead2;--soft:#c9dad6;--saf:#e9a93a;--ink:#1b1512;--blood:#8c2a1c;--paper:#efe4c8;--line:#1b151233}
+*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0}[hidden]{display:none!important}
+body{background:var(--teal);color:var(--stone);font:17px/1.45 "Alegreya Sans",Optima,Candara,sans-serif;overflow:hidden}
+h1,h2,h3{font-family:"Grenze Gotisch","Alegreya Sans",serif;font-weight:600;line-height:1.05;margin:0}
+button,select{font:700 16px/1 "Alegreya Sans",Optima,sans-serif;min-height:44px;padding:0 14px;border:0;border-radius:4px;background:var(--deep);color:var(--stone);cursor:pointer}
+button:hover{background:#0f303b}button.go,button[aria-pressed=true]{background:var(--saf);color:var(--ink)}button.go:hover{background:#f3bb58}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--saf);outline-offset:2px}
+.card{background:var(--paper);color:var(--ink);border-radius:4px;padding:16px 18px}
+/* three layers, each owned by one file: the map (camp_world.js), the battle (camp_battle.js), the interface (camp_towns.js) */
+#world,#battle,#ui{position:fixed;inset:0}
+#ui{pointer-events:none}#ui>*{pointer-events:auto}
+</style>
+</head><body>
+<div id="world"></div>
+<div id="battle" hidden></div>
+<div id="ui"></div>
+<script src="paint.js"></script><script src="body.js"></script><script src="lore.js"></script><script src="lore2.js"></script><script src="fight.js"></script><script src="moves2.js"></script><script src="ranks.js"></script><script src="ranks_green.js"></script><script src="ranks_master.js"></script><script src="ranks_gift.js"></script><script src="band.js"></script><script src="ranged.js"></script><script src="ranged2.js"></script><script src="gait.js"></script><script src="weight.js"></script><script src="defense.js"></script><script src="clash.js"></script><script src="fx.js"></script><script src="react.js"></script><script src="brain.js"></script><script src="impact.js"></script><script src="scrape.js"></script><script src="press.js"></script><script src="crowd.js"></script><script src="cloth.js"></script><script src="poise.js"></script><script src="marks.js"></script><script src="life.js"></script><script src="draw.js"></script>
+<script src="camp_state.js"></script><script src="camp_world.js"></script><script src="camp_ai.js"></script><script src="camp_battle.js"></script><script src="camp_towns.js"></script><script src="camp_glue.js"></script><script src="camp_boot.js"></script>
+</body></html>
