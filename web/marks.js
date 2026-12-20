@@ -103,6 +103,8 @@ function give(m,name,b,T){if(!name||!BB[name])return;const k=m.k||1,M=m.M,o=b*12
   const d=rnd()*6.283,l=rg(.15,.7),x=h0[0]+Math.cos(d)*l,y=h0[1]+Math.sin(d)*l,r=rest(name,k,x,y),L=m.look||{},code=(L.pat||0)+8*(L.shd||0)+(L.war?64:0);
   const it={n:name,b,t0:T,dur:.28+Math.max(0,h0[2])*.12,s:[hx,hy,hz,h0],e:[r.ax[0],r.ax[1],r.ax[2],r.o],k,x,y,seed:m.seed||0,code,t:m.t,hue:m.hue||0,fin:null};
   items.push(it);if(items.length>MAXI)items.shift()}
+/* lead: drop a living man's weapon (w) and/or shield (s) now, e.g. when the hand that holds it is cut off */
+function dropGear(m,w=1,s=1){const T=F.T;if(B)try{B.solve(m,-1,null)}catch(e){}if(w&&m.w&&!m.dropW){if(on&&B)give(m,m.w,m.w==='w_bow'?13:14,T);m.dropW=1}if(s&&m.sh&&!m.dropS){if(on&&B)give(m,m.sh,/^(sh_|o_)/.test(m.sh)||m.sh==='w_bow'?13:14,T);m.dropS=1}}
 function drop(m,k,T){k.dr=1;if(!B)return;try{B.solve(m,-1,null)}catch(e){return}
   if(m.w&&!m.dropW){give(m,m.w,m.w==='w_bow'?13:14,T);m.dropW=1}
   if(m.sh&&!m.dropS){give(m,m.sh,/^(sh_|o_)/.test(m.sh)||m.sh==='w_bow'?13:14,T);m.dropS=1}}
@@ -136,5 +138,5 @@ function clear(){nq=0;clr=true;dirty=true;items.length=0}
 function stats(x0,y0,x1,y1){/* mean and share over .05 of each channel in a world rectangle (a test helper, reads the buffer back) */
   flush();const px0=Math.round((x0-X0)*PPM),py0=Math.round((y0-Y0)*PPM),w=Math.round((x1-x0)*PPM),h=Math.round((y1-y0)*PPM),d=new Uint8Array(w*h*4);gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.readPixels(px0,py0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,d);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
   const m=[0,0,0,0],c=[0,0,0,0],n=w*h;for(let i=0;i<n;i++)for(let k=0;k<4;k++){const v=d[i*4+k]/255;m[k]+=v;if(v>.3)c[k]++}return{mean:m.map(v=>+(v/n).toFixed(3)),over:c.map(v=>+(v/n).toFixed(3))}}
-return{get prof(){return prof},set prof(v){prof=!!v;cost=steps=0},get costMs(){return steps?cost/steps:0},stats,draw,bind,flush,clear,stamp,GR,VTD,get items(){return items},get queued(){return nq},get on(){return on},set on(v){on=!!v},get size(){return[TW,TH]},rect:[X0,Y0,WM,HM]}})();
+return{get prof(){return prof},set prof(v){prof=!!v;cost=steps=0},get costMs(){return steps?cost/steps:0},stats,draw,bind,flush,clear,stamp,dropGear,GR,VTD,get items(){return items},get queued(){return nq},get on(){return on},set on(v){on=!!v},get size(){return[TW,TH]},rect:[X0,Y0,WM,HM]}})();
 self.Marks=Marks;

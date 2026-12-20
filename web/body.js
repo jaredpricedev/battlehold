@@ -37,4 +37,6 @@ function solve(m,row,out){const f=frames(m.P,m.st,m.fl,m.fr,m.cl,m.sw||1,m.lh||0
 const world=(m,b,x,y,z)=>{const M=m.M,o=b*12;return[M[o]*x+M[o+3]*y+M[o+6]*z+M[o+9],M[o+1]*x+M[o+4]*y+M[o+7]*z+M[o+10],M[o+2]*x+M[o+5]*y+M[o+8]*z+M[o+11]]};
 const local=(m,b,p,dir)=>{const M=m.M,o=b*12,q=1/(dir?(m.k||1):(m.k||1)**2),x=(p[0]-(dir?0:M[o+9]))*q,y=(p[1]-(dir?0:M[o+10]))*q,z=(p[2]-(dir?0:M[o+11]))*q;return[M[o]*x+M[o+1]*y+M[o+2]*z,M[o+3]*x+M[o+4]*y+M[o+5]*z,M[o+6]*x+M[o+7]*y+M[o+8]*z]};
 const turnD=(m,b,v)=>{const M=m.M,o=b*12;return[M[o]*v[0]+M[o+3]*v[1]+M[o+6]*v[2],M[o+1]*v[0]+M[o+4]*v[1]+M[o+7]*v[2],M[o+2]*v[0]+M[o+5]*v[1]+M[o+8]*v[2]]};
-return{N,HX,HY,HZ,LEAN,ROLL,TWIST,HYAW,HPIT,HL,HR,WD,SN,ED,PL,PR,solve,world,local,turnD}})();
+/* a point in joint b's own space (as local() gives it) to the bind-pose model space of build st, where the mesh vertices live (paint.js vO) */
+const toBind=(st,b,l)=>{const B=BI[st],o=b*12;return[B[o]*l[0]+B[o+3]*l[1]+B[o+6]*l[2]+B[o+9],B[o+1]*l[0]+B[o+4]*l[1]+B[o+7]*l[2]+B[o+10],B[o+2]*l[0]+B[o+5]*l[1]+B[o+8]*l[2]+B[o+11]]};
+return{N,HX,HY,HZ,LEAN,ROLL,TWIST,HYAW,HPIT,HL,HR,WD,SN,ED,PL,PR,solve,world,local,turnD,BI,toBind}})();

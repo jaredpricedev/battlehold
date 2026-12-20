@@ -1,6 +1,7 @@
 {
 const $=i=>document.getElementById(i),F=Fight,{R,rr,one,W}=F,cv=$('cv'),ov=$('ov'),ox=ov.getContext('2d'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const V={yaw:-Math.PI/4,pitch:.42,x:0,y:0,z:.9,ppm:100,w:2,h:2,ss:1,dpr:1,ink:0,foc:0},cam={yaw:-Math.PI/4,pitch:.42,z:150,x:0,y:0,orbit:!calm,follow:true,shake:0,punch:0};let mode='band',S={},mine=null;
+Fight.view=V;/* lead: the camera, for files that need to know what is on screen */
 const full=m=>m.name+(m.epi?' '+m.epi:''),armed=m=>m.shoots?Ranged.equip(m,m.shoots):m,join=(m,o)=>armed(F.man({...m,...o})),rise=m=>{const r=F.promote(m);if(r){dress(m);if(m.shoots)Ranged.suit(m)}return r};
 /* extra gear by rank: each man draws a few pieces that suit him */
 const EX={0:{none:5,x_sash:2,x_scarf:2,x_roll:1.5,x_belt:1.5,x_bracer:1},1:{x_brig:2,x_lam:2,x_tabard:1.6,x_belt:2.2,x_pauld1:1.4,x_bracer:1.8,x_greave:1.4,x_roll:1,x_scarf:1.2,x_sash:1.2},2:{x_plate:2,x_tabard:1.2,x_scale:1.6,x_trophy:2.4,x_belt:1.6,x_greave:1.6,x_pauld2:1.2,x_bracer:1.2}},CHEST=['x_brig','x_lam','x_plate','x_tabard'],OVER=['x_scale','x_pauld1','x_pauld2'];

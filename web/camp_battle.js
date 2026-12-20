@@ -123,17 +123,21 @@ function tick(B,dt){const F=Fx();B.t+=dt;
 Battle.retreat=(B,why)=>{B=B||Battle.cur;if(!B||B.phase!=='fight'||B.retreatAt>=0)return;B.myBroke=1;B.retreatAt=B.t+3.6;B.note(why||'You sound the retreat.');for(const m of B.mine)if(!m.dead)flee(B,m,R()*.9)};
 
 /* =============================================================== results ============ */
+/* which limb a lost-joints mask took, in words, or '' */
+const lostPart=l=>l&(1<<5|1<<6)?'sword arm':l&(1<<3|1<<4)?'shield arm':l&(1<<10|1<<11)?'right leg':l&(1<<7|1<<8)?'left leg':'';
 function finish(B){const S=C.S,F=Fx(),out=B.outcome,won=out==='won',fled=out==='fled',party=B.party;
   const pl=B.near=nearPlace(party),deadFoe=B.foes.filter(m=>m.dead),killsTotal=B.mine.reduce((s,m)=>s+(m.kills||0),0);
   const fieldLoss=B.mine.length?B.mine.filter(m=>m.dead).length/B.mine.length:0;
   const men=[],fell=[],crawled=[],hurt=[],woke=[];
-  for(const m of B.mine){const rec=m.recd;let alive=!m.dead,days=0,cause;
-    if(!alive&&won&&!rec.me&&R()<Battle.mercy[rec.roll.st||0]){alive=true;days=5+Math.round(R()*5);crawled.push(rec)}
+  const maimedOut=[];/* lead, battle damage: a lost head is final; a man who lives through losing a limb leaves the company */
+  for(const m of B.mine){const rec=m.recd;let alive=!m.dead,days=0,cause;const lost=m.lost||0,noHead=lost&4;if(noHead)alive=false;
+    if(!alive&&won&&!noHead&&!rec.me&&R()<Battle.mercy[rec.roll.st||0]){alive=true;days=5+Math.round(R()*5);crawled.push(rec)}
     else if(!alive){cause=`cut down fighting ${party.name||'the enemy'}`+(B.near?' near '+B.near.place.name:'')}
     if(alive&&!days){const f=m.hp/m.max;if(f<.5)days=Math.max(2,Math.min(10,Math.round(2+(1-f)*8)))}
     const x={id:rec.id,alive,kills:m.kills||0,wounded:alive?days:0,cause};
     if(alive&&m.awake&&m.gift&&!rec.roll.awake)x.woke=1;
     if(alive&&m.hp/m.max<.45&&R()<.5)x.scars=1;
+    if(alive&&lostPart(lost)){x.wounded=Math.max(x.wounded,10);if(rec.me){rec.roll.lost=(rec.roll.lost||0)|lost}else maimedOut.push([rec,lostPart(lost)])}
     if(x.woke)woke.push(rec);if(!alive)fell.push(rec);else if(days&&!crawled.includes(rec))hurt.push(rec);men.push(x)}
   /* the ones who stayed behind the line: they bleed a little with the field */
   for(const x of B.reserve){const rec=x.rec;let alive=true,w=0;if(!fled&&R()<.12+.5*fieldLoss*.3)w=2+(R()*4|0);if(!won&&!fled&&R()<fieldLoss*.2)alive=false;if(!alive)fell.push(rec);men.push({id:rec.id,alive,kills:0,wounded:w,cause:'lost in the rout'})}
@@ -144,6 +148,7 @@ function finish(B){const S=C.S,F=Fx(),out=B.outcome,won=out==='won',fled=out==='
   const c0=S.coin,r0=S.renown,res={won,fled,foe:party.kind==='rival'?'the rival company':party.kind==='patrol'?'the patrol':'the bandits',foeStanding:fled?0:stand,witnesses,men,loot,place:pl?pl.place.name:undefined};
   if(fled)res.foeStanding=0;
   C.afterBattle(res);
+  for(const[rec,part]of maimedOut){if(rec.dead)continue;rec.dead=true;rec.gone='maimed';rec.left=C.day();C.note(`${rec.roll.name} lived, but lost his ${part}. He leaves the company.`,1)}if(maimedOut.length)C.emit('roster');
   let robbed=0;if(!won&&!fled&&S.coin>0){robbed=Math.round(S.coin*(.2+R()*.2));C.addCoin(-robbed,'robbed');C.note(`${cap(party.name||'The enemy')} strip the dead and take ${robbed} coins.`,1)}
   /* what is left of them */
   if(won){}else{const keep=party.men.filter((r,i)=>B.foes.some(m=>m.pidx===i&&!m.dead)||(B.foeReserve||[]).some(x=>x.idx===i));party.men=keep;if(!party.men.length)party.men=[];hold(party,fled?5:12)}
@@ -284,7 +289,7 @@ function ensureAssets(){if(assets||!hasDOM)return assets;assets=(async()=>{const
   Draw.load(men);for(const n in ex)Paint.addMesh(n,ex[n]);for(const n in wo)Paint.addMesh(n,wo[n]);Paint.texImg('g',g);Paint.texImg('p',p,true);
   let s=9;const r=()=>(s=(s*16807)%2147483647)/2147483647,tf=[];for(let i=0;i<9000;i++){const x=r()*136-68+C0[0],y=r()*134-92+C0[1]+27;tf.push(x,y,.10+r()*.16,r())}Paint.tufts(new Float32Array(tf));
   gl={cv:u.cv,ov:u.ov,ox:u.ov.getContext('2d'),V:{yaw:-PI/4,pitch:.5,x:0,y:0,z:.5,ppm:100,w:2,h:2,ss:1,dpr:1,ink:0,foc:0,max:(devicePixelRatio||1)>=1.75?1:1.5},cam:{yaw:-PI/4,pitch:.5,z:50,x:C0[0],y:C0[1],orbit:false,mode:'fight',shake:0,punch:0,zu:0},ink:null,PR:[],avg:16,frames:0};
-  gl.V.ss=gl.V.max>1?1.25:1;return true})();assets.catch(e=>{console.warn('camp_battle: renderer unavailable ('+e.message+'); fights will be settled without the picture.')});return assets}
+  gl.V.ss=gl.V.max>1?1.25:1;Fx().view=gl.V;/* lead: the camera, for files that need to know what is on screen */return true})();assets.catch(e=>{console.warn('camp_battle: renderer unavailable ('+e.message+'); fights will be settled without the picture.')});return assets}
 /* start loading a few seconds after the game starts, so the first encounter does not wait */
 if(hasDOM){const pre=()=>setTimeout(()=>{try{ensureAssets()}catch(e){}},2500);for(const e of['new','load'])C.on(e,pre)}
 
