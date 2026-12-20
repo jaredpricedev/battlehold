@@ -26,7 +26,7 @@ const wrBy=new Map(),pend=[],pendSnap=[];
 const S=m=>{let w=m.wr;if(!w){w=m.wr={sd:0,cr:0,nm:0,ad:0,sh:m.sh,w0:m.w,stub:0,helm:null,done:0};wrBy.set(m.seed,m)}return w};
 /* ---------------------------------------------------------------- logic: damage to gear */
 const KIND=a=>W[a.w]?W[a.w].kind:'';
-const hard=(a,q)=>{const k=KIND(a),n=a.w;let p=k==='axe'?(n==='w_axe'?1.7:n==='w_mace'||n==='w_club'?1.15:1.3):k==='two'?(n==='w_maul'?1.35:1.65):k==='spear'?.5:k==='blade'?1:.6;if(q.heavy)p*=1.5;if(q.kick||q.shield||q.body)p*=.35;if(q.dmg>1)p*=1+(q.dmg-1)*.3;p*=1+(a.q&&a.q.crush||0)*.8;return p};
+const hard=(a,q)=>{const k=KIND(a),n=a.w;let p=k==='axe'?(n==='w_axe'?1.7:n==='w_mace'||n==='w_club'?1.15:1.3):k==='two'?(n==='w_maul'?1.35:1.65):k==='spear'?.5:k==='blade'?1:.6;if(q.heavy)p*=1.5;if(q.kick||q.shield||q.body)p*=.35;if(q.dmg>1)p*=1+(q.dmg-1)*.3;p*=1+(a.q&&a.q.crush||0)*.8;return self.Arms?Arms.shd(a,q,p):p/*lead r9*/};
 function onClash(a,d,q,how,C,dir,push){if(!a||!d||!q)return;
   if(how==='shield'&&shieldy(d)){const w=S(d),sh=SHD[d.sh]||SHD.sh_plank;if(!w.sh)w.sh=d.sh;w.sh=d.sh;
     const dm=.55*hard(a,q)*rg(.75,1.3)/sh.dur;w.sd+=dm;
