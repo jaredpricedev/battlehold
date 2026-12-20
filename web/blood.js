@@ -38,7 +38,7 @@ vec3 Bld(vec3 c,int M,vec3 o,float seed){if(uMode!=0)return c;int r=int(vA.x+.5)
   float m=max(blob,drip*.95);float al2=steel?.0:(skin?.92:1.);
   if(steel){float bead=step(.60,nz)*step(dd,rad*1.4);c=mix(c,oc,bead*.8);}
   else{c=mix(c,oc*.50,max(blob-inn,0.)*al2);c=mix(c,oc,max(inn,drip*.95)*al2);c=mix(c,ic,core*al2*.85);c=mix(c,vec3(.95,.55,.45),step(.84,ns(o*70.+float(i)))*blob*fr*.45*step(dd,rad*.8));}}
- float g=tB.x;if(g>.01){float n1=ns(o*22.+seed*9.),n2=ns(o*78.+seed*3.),sp=max(step(1.-g*.46,n1)*.85,step(1.-g*.22,n2));sp*=steel?.45:1.;c=mix(c,vec3(.50,.055,.05)*(.8+.4*n2),clamp(sp,0.,1.)*.88);}
+ float g=min(tB.x,.6);/*lead: capped, and smears rather than dots*/if(g>.01){float n1=ns(o*vec3(18.,18.,7.)+seed*9.),n2=ns(o*vec3(64.,64.,16.)+seed*3.),sp=max(step(1.-g*.42,n1)*.85,step(1.-g*.14,n2)*.8);sp*=steel?.45:1.;c=mix(c,vec3(.50,.055,.05)*(.8+.4*n2),clamp(sp,0.,1.)*.88);}
  if(tA.z>.01&&abs(o.x)>.40&&o.z>.80){float n=ns(o*vec3(42.)+seed*4.);c=mix(c,vec3(.52,.055,.05),step(1.-tA.z*.85,n)*.9);}
  if(tA.w>.01&&o.z<.58){float n=ns(o*vec3(36.)+seed*6.);c=mix(c,vec3(.36,.05,.05),step(1.-tA.w*.75,n)*.9);}
  return c;}`;

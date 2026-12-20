@@ -337,7 +337,7 @@ function over(B){const F=Fx(),{V,cam,ox:g}=gl,d=V.dpr,k=cam.z;g.setTransform(d,0
   if(self.FX&&FX.draw)FX.draw(g,pr,k,V,'band')}
 
 /* ---- the camera ---- */
-function camera(B,dt){const F=Fx(),{cam,V}=gl;cam.shake*=Math.exp(-dt*9);cam.punch*=Math.exp(-dt*7);
+function camera(B,dt){const F=Fx(),{cam,V}=gl;self.FX2&&FX2.cam0(cam);/*fx2*/cam.shake*=Math.exp(-dt*9);cam.punch*=Math.exp(-dt*7);
   if(goalYaw!=null){cam.yaw+=(goalYaw-cam.yaw)*(1-Math.exp(-dt*7));if(Math.abs(goalYaw-cam.yaw)<.002)goalYaw=null}
   const act=B.all.filter(m=>!m.dead&&!m.flee&&!m.gone);const L=act.length?act:B.all.filter(m=>!m.gone);let x,y,rad=8;
   if(L.length){x=y=0;for(const m of L){x+=m.x;y+=m.y}x/=L.length;y/=L.length;const ds=L.map(m=>Math.hypot(m.x-x,m.y-y)).sort((p,q)=>p-q);rad=Math.max(rad,ds[Math.min(ds.length-1,Math.floor(ds.length*.85))]*1.15)}else{x=cam.x;y=cam.y}
@@ -346,7 +346,7 @@ function camera(B,dt){const F=Fx(),{cam,V}=gl;cam.shake*=Math.exp(-dt*9);cam.pun
   if(mode==='me'){x=B.me.x;y=B.me.y;zt=clamp(Math.min(w/16,h/9.5),40,95)}
   if(gl.ink&&gl.ink.m&&!gl.ink.m.dead){x=gl.ink.m.x;y=gl.ink.m.y}
   if(mode!=='free'||gl.ink){const k=1-Math.exp(-dt*(gl.ink?6:2.2));cam.x+=(x-cam.x)*k;cam.y+=(y-cam.y)*k}
-  if(!cam.zu)cam.z+=(zt-cam.z)*(1-Math.exp(-dt*1.4))}
+  if(!cam.zu)cam.z+=(zt-cam.z)*(1-Math.exp(-dt*1.4));self.FX2&&FX2.cam1(cam,dt,'band',V)/*fx2*/}
 function inkStep(dt){const k=gl.ink;if(!k){gl.V.ink=0;return}const F=Fx();k.t+=dt;gl.V.ink=k.t<.12?k.t/.12:k.t<1.7?1:Math.max(0,1-(k.t-1.7)/.7);F.hold=k.t<1.55?.05:0;if(k.t>1.6)ui.wake.classList.remove('on');if(k.t>2.4){gl.ink=null;gl.V.ink=0}}
 
 /* ---- the loop ---- */
