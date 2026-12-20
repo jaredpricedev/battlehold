@@ -27,7 +27,11 @@ layout(location=0)out vec4 oC;layout(location=1)out vec4 oX;
 float seg(vec3 p,vec3 a,vec3 b){vec3 q=p-a,d=b-a;return length(q-d*clamp(dot(q,d)/dot(d,d),0.,1.));}
 float mark(vec2 p,int team){float m=0.;if(team==0){float a=abs(p.x);if(a<.019&&p.y>-.22&&p.y<.24)m=1.;for(int i=0;i<3;i++){float v=-.15+.12*float(i),l=.20-.045*float(i),x=(p.y-v)*.95;if(p.y>v&&p.y<v+l&&abs(a-x)<.023)m=1.;}}
  else{float r=length(p),an=fract(atan(p.y,p.x)/.785398+16.5)-.5;if(abs(r-.175)<.023||(r<.29&&r>.10&&abs(an)*.785*r<.020))m=1.;}return m;}
+/*BL0*/
 void main(){vec3 n=normalize(vN);int team=uMode==0?int(vB.x+.5):uMode==1?int(vB.x+.5):0;int M=vM;float seed=uMode==0?vA.y:vB.y;
+ /*wreck patch: the dents number also carries cracks (16s), bites (64s) and armour dents (512s); b2 carries a shield's half sizes*/
+ float dv=vB.w,dB=mod(dv,16.),dC=floor(mod(dv/16.,4.)),dN=floor(mod(dv/64.,8.)),dA=floor(dv/512.),sx=floor(vB.z/100.)/100.,sy=mod(vB.z,100.)/100.;
+ if(uMode==0&&dN>.5){for(int i=0;i<3;i++){if(mod(floor(dN/exp2(float(i))),2.)<.5)continue;float a=h1(seed*7.+float(i)*3.1)*6.2832;vec2 ce=vec2(cos(a)*sx,sin(a)*sy)*.97;float r=.085+.06*h1(seed*3.+float(i)*1.7);if(length(vQ.xy-ce)<r*(.75+.5*ns(vO*42.+seed*5.)))discard;}}
  vec3 c=uPal[(M==30?1:M)+team*32];float fine=smoothstep(60.,200.,uPx);float dirt=0.;float spec=0.;vec3 o=vO;float f1=20.,f2=62.;float line=1.;
  if(uMode==0){
   if(M==30||M==1){c*=mix(.62,1.06,fract(seed*7.31));if(M==30){vec3 q=vQ;c=mix(c,c*vec3(1.12,.80,.74),.5*smoothstep(.05,.0,length(vec3(abs(q.x),q.yz)-vec3(.05,.085,-.03))));
@@ -46,10 +50,13 @@ void main(){vec3 n=normalize(vN);int team=uMode==0?int(vB.x+.5):uMode==1?int(vB.
   if(M==10){if(vQ.z<-.2)c=uPal[6]*(.75+.35*ns(vec3(vQ.x*60.,vQ.y*5.,2.)));else{vec2 z=vQ.xy;vec3 al=team==0?vec3(.925,.886,.784):vec3(.13,.11,.118);float k=0.;
    if(shd==0)k=mark(z,team);if(shd==1)k=step(0.,z.x);if(shd==2)k=abs(step(0.,z.x)-step(.04,z.y));if(shd==3)k=max(step(abs(z.y+.95*abs(z.x)-.12),.048),step(abs(z.y+.95*abs(z.x)+.06),.048));if(shd==4)k=step(.5,fract(z.x*5.+.25));if(shd==5)k=step(.5,fract(atan(z.y-.02,z.x)*8./6.28318))*step(.11,length(z));if(shd==6)k=step(min(abs(z.x-z.y*.8),abs(z.x+z.y*.8)),.045);if(shd==7)k=max(step(abs(length(z)-.20),.030),step(length(z),.11));
    c=mix(c*(.88+.24*ns(vec3(z*9.,seed*9.))),al,k);
-    for(int i=0;i<9;i++){if(float(i)>=vB.w)break;float a=h1(seed*31.+float(i)),b=h1(seed*17.+float(i)*2.3),t=h1(seed+float(i)*5.1)*3.14;vec2 d=vQ.xy-vec2(a*.5-.25,b*.56-.28);float al=d.x*cos(t)+d.y*sin(t),ac=-d.x*sin(t)+d.y*cos(t);float L=.06+.09*a;if(abs(al)<L)c=mix(c,vec3(.75,.60,.40),smoothstep(.009,.004,abs(ac)+abs(al)/L*.004));}}}
+    for(int i=0;i<9;i++){if(float(i)>=dB)break;float a=h1(seed*31.+float(i)),b=h1(seed*17.+float(i)*2.3),t=h1(seed+float(i)*5.1)*3.14;vec2 d=vQ.xy-vec2(a*.5-.25,b*.56-.28);float al=d.x*cos(t)+d.y*sin(t),ac=-d.x*sin(t)+d.y*cos(t);float L=.06+.09*a;if(abs(al)<L)c=mix(c,vec3(.75,.60,.40),smoothstep(.009,.004,abs(ac)+abs(al)/L*.004));}}}
+  if(M==10&&dC>.5&&vQ.z>=-.2){for(int i=0;i<3;i++){if(float(i)>=dC)break;float a=h1(seed*13.+float(i)*2.9)*6.2832;vec2 d0=vec2(cos(a),sin(a)),nn=vec2(-d0.y,d0.x),p0=d0*vec2(sx,sy)*.97;float l1=.20+.14*h1(seed+float(i)*4.1),l2=.12+.14*h1(seed*2.+float(i)*1.3);vec2 p1=p0-d0*l1+nn*(h1(seed*5.+float(i))-.5)*.14,p2=p1-d0*l2+nn*(h1(seed*9.+float(i))-.5)*.2,p3=p1+nn*(h1(seed*4.+float(i))-.5)*.2-d0*.02;vec3 q3=vec3(vQ.xy,0.);float dd=min(min(seg(q3,vec3(p0,0.),vec3(p1,0.)),seg(q3,vec3(p1,0.),vec3(p2,0.))),seg(q3,vec3(p1,0.),vec3(p3,0.)));c=mix(c,vec3(.93,.85,.68),.55*smoothstep(.026,.014,dd));c=mix(c,vec3(.07,.05,.045),smoothstep(.0125,.006,dd));}}
+  if(uMode==0&&dA>.5&&(M==7||M==8||M==9)){vec3 g=vO*11.+seed*13.;vec3 ce=floor(g),f=fract(g)-.5;if(h3(ce+seed*7.)<min(.7,dA*.085)){vec3 off=(vec3(h3(ce+1.7),h3(ce+3.1),h3(ce+5.3))-.5)*.5;float dd=length(f-off);float dn=smoothstep(.30,.12,dd);c=mix(c,c*.50,dn);c+=vec3(.22,.21,.19)*smoothstep(.38,.30,dd)*(1.-smoothstep(.30,.22,dd));}}
   if(M==9)c*=1.-fine*.30*(1.-smoothstep(.04,.26,abs(length(fract(vQ.xy*95.+vec2(.5*mod(floor(vQ.y*95.),2.),0.))-.5)-.34)));
   if(M==15){float r=length(vQ.xy);c=vQ.z>1.5&&false?vec3(.78,.82,.85):r<.0078?vec3(.12,.09,.09):vec3(.90,.86,.80);}
   if(M==16)c*=.78+.3*abs(sin(vO.z*70.));
+  /*BL1*/
   if(M==7||M==8||M==13)spec=1.;
   dirt=smoothstep(.75,.0,vW.z+.25*ns(vO*9.))*.42;
  }else if(uMode==1){f1=8.;f2=26.;vec3 a=abs(vON);vec2 uv=a.x>a.y?vec2(o.y,o.z):vec2(o.x,o.z);
@@ -120,7 +127,8 @@ function size(w,h,ss){w=Math.max(2,w|0);h=Math.max(2,h|0);if(fb.w===w&&fb.h===h&
   fb.f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb.f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,fb.c,0);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT1,gl.TEXTURE_2D,fb.x,0);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,fb.d,0);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1])}
 let grd,tuf;
 function init(cv){gl=cv.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:false});if(!gl)return false;
-  prog.m=pr(VM,FM);prog.ms=pr(VM,FS);prog.g=pr(VG,self.Marks?FG.replace('/*MK0*/',Marks.GR).replace('/*MK1*/','if(uMkOn>.5)c=Mk(c,vW.xy);'):FG);prog.t=pr(self.Marks?VT.replace('/*MKV*/',Marks.VTD).replace('/*MKH*/','h*=MkT(iA.xy);'):VT,FT);/*marks patch: decal buffer sampled by ground and tufts*/prog.p=pr(VQ,FP);
+  prog.m=pr(VM,self.Blood&&Blood.FS?FM.replace('/*BL0*/',Blood.FS).replace('/*BL1*/','c=Bld(c,M,vO,seed);'):FM);/*blood patch: wound texture + blood in the man shader*/prog.ms=pr(VM,FS);prog.g=pr(VG,self.Marks?FG.replace('/*MK0*/',Marks.GR).replace('/*MK1*/','if(uMkOn>.5)c=Mk(c,vW.xy);'):FG);prog.t=pr(self.Marks?VT.replace('/*MKV*/',Marks.VTD).replace('/*MKH*/','h*=MkT(iA.xy);'):VT,FT);/*marks patch: decal buffer sampled by ground and tufts*/prog.p=pr(VQ,FP);
+  if(self.Blood&&Blood.FS){tex.w=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex.w);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,Blood.WW,MAXM,0,gl.RGBA,gl.FLOAT,null);for(const k of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST)}/*blood patch*/
   tex.b=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex.b);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,48,MAXM,0,gl.RGBA,gl.FLOAT,null);for(const k of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);
   ms=2048;tex.s=rt(ms,ms,gl.DEPTH_COMPONENT24,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT);fb.s=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb.s);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,tex.s,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
   grd={a:gl.createVertexArray()};gl.bindVertexArray(grd.a);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-110,-135,110,-135,-110,85,110,85]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
@@ -136,6 +144,7 @@ const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
 function frame(V,nMen,t){size(V.w,V.h,V.ss);const C=Math.cos(V.yaw),S=Math.sin(V.yaw),se=Math.sin(V.pitch),ce=Math.cos(V.pitch),K=V.ppm*V.ss;
   for(const n in mesh){const m=mesh[n];if(!m.c)continue;gl.bindBuffer(gl.ARRAY_BUFFER,m.inst);gl.bufferData(gl.ARRAY_BUFFER,m.data.subarray(0,m.c*8),gl.DYNAMIC_DRAW)}
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex.b);if(nMen)gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,48,nMen,gl.RGBA,gl.FLOAT,bones.subarray(0,nMen*192));
+  if(tex.w&&Blood.rows&&nMen){gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,tex.w);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,Blood.WW,nMen,gl.RGBA,gl.FLOAT,Blood.rows.subarray(0,nMen*Blood.WW*4));gl.activeTexture(gl.TEXTURE0)}/*blood patch*/
   /* sun's view */
   const R=Math.min(62,Math.max(W/K,H/K/se)*.56+2.5),ux=nrm(cross([0,0,1],sun)),uy=cross(sun,ux);const tx=2*R/ms,c0=[V.x,V.y,0],a=Math.round((c0[0]*ux[0]+c0[1]*ux[1])/tx)*tx,b=Math.round((c0[0]*uy[0]+c0[1]*uy[1]+c0[2]*uy[2])/tx)*tx,dz=70;
   const Lm=new Float32Array([ux[0]/R,uy[0]/R,-sun[0]/dz,0,ux[1]/R,uy[1]/R,-sun[1]/dz,0,ux[2]/R,uy[2]/R,-sun[2]/dz,0,-a/R,-b/R,(c0[0]*sun[0]+c0[1]*sun[1])/dz,1]);
@@ -143,7 +152,7 @@ function frame(V,nMen,t){size(V.w,V.h,V.ss);const C=Math.cos(V.yaw),S=Math.sin(V
   gl.bindFramebuffer(gl.FRAMEBUFFER,fb.s);gl.viewport(0,0,ms,ms);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,2);com(prog.ms,true);drawAll(prog.ms,t);gl.disable(gl.POLYGON_OFFSET_FILL);
   gl.bindFramebuffer(gl.FRAMEBUFFER,fb.f);gl.viewport(0,0,W,H);gl.clearColor(.92,.87,.74,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tex.s);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,tex.g);
   pal[189]=S*ce*-1;pal[190]=-C*ce;pal[191]=se;
-  com(prog.m,false);gl.uniform3fv(prog.m.u.uPal,pal);drawAll(prog.m,t);
+  com(prog.m,false);gl.uniform3fv(prog.m.u.uPal,pal);if(tex.w&&prog.m.u.uWd)gl.uniform1i(prog.m.u.uWd,4);/*blood patch*/drawAll(prog.m,t);
   com(prog.g,false);gl.uniform1i(prog.g.u.uG,2);if(self.Marks)Marks.bind(gl,prog.g.u,K);/*marks patch*/gl.bindVertexArray(grd.a);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
   if(tuf.c&&V.ppm>16){com(prog.t,false);if(self.Marks)Marks.bind(gl,prog.t.u,K);/*marks patch*/gl.bindVertexArray(tuf.a);gl.drawArraysInstanced(gl.TRIANGLES,0,tuf.n,tuf.c)}
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,V.w,V.h);gl.disable(gl.DEPTH_TEST);gl.useProgram(prog.p.p);const u=prog.p.u;[['uC',fb.c],['uX',fb.x],['uD',fb.d],['uPa',tex.p]].forEach(([n,x],i)=>{gl.activeTexture(gl.TEXTURE3+i);gl.bindTexture(gl.TEXTURE_2D,x);gl.uniform1i(u[n],3+i)});gl.uniform2f(u.uR,W,H);gl.uniform1f(u.uPx,K);gl.uniform1f(u.uRange,260);gl.uniform1f(u.uDpr,V.dpr*V.ss);gl.uniform2f(u.uOff,0,0);gl.uniform1f(u.uInk,V.ink||0);gl.uniform1f(u.uFoc,(((V.foc||0)*.731+.13)%1)*.8+.1);gl.bindVertexArray(grd.a);gl.drawArrays(gl.TRIANGLES,0,3);
