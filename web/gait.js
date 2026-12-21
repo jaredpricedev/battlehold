@@ -11,7 +11,8 @@ const green=m=>m.st===0&&!m.gift&&!m.shoots,master=m=>m.st===2||!!m.awake;
 const rd=g=>(g.s=g.s*16807%2147483647)/2147483647;
 const AG={dancer:1,duelist:.85,twin:.6,brawler:.35,reaper:.25,wall:.25,drill:.3};
 function init(m){let s=(m.ph*9973|0)%2147483000+11;const g=m.myGait={s,ok:0,run:0,rt:0,sv:0,sp:0,vf:0,rf:0,fg:0,fw:0,dh:0,hx:0,ro:0,tw:0,ln:0,ld:0,ldT:0,ldN:2,ph:m.ph,aw:0,
-  lt:[-9,-9],lf:[.06,.06],o:[0,0,0,0,0,0],hx2:[0,0],hy2:[0,0],yw:[0,0],bx:[0,0],by:[0,0],ste:[0,0],su:[1,1],lg:null,si:null,dust:0,wv:1,lead:0,stop:0,still:0,fr:0,rs:0,bn:0,cap:9,vx:m.vx,vy:m.vy,ac:.8+m.ph%1*.45,lm:0,bad:1,dip:0,fsw:0};
+  lt:[-9,-9],lf:[.06,.06],o:[0,0,0,0,0,0],hx2:[0,0],hy2:[0,0],yw:[0,0],bx:[0,0],by:[0,0],ste:[0,0],su:[1,1],lg:null,si:null,dust:0,wv:1,lead:0,stop:0,still:0,fr:0,rs:0,bn:0,cap:9,vx:m.vx,vy:m.vy,ac:.8+m.ph%1*.45,lm:0,bad:1,dip:0,fsw:0,
+  /* set later, named here so that every man's record has one shape; NaN keeps the number fields numbers */hp:NaN,hq:NaN,hs:NaN,hc:NaN,den:NaN,lnA:0,ic:0,sk:0,tb:null,rr:0,wf:1,lf2:1,ag:0,rk:1,shl:1,two:1,wp:1,gr:0,ma:0,stl:'',stn:0,sti:0,stp:0,ldP:undefined};
   g.wv=green(m)?(rd(g)<.35?.72:rd(g)<.5?1.18:1):1;g.ldN=1+rd(g)*3;return g}
 const fm=(m,g)=>m.fight?1:0;
 /* where foot i wants to rest, relative to the body (lateral, forward) */
@@ -42,11 +43,11 @@ PLUG.feet=(m,dt)=>{
   {const v2=m.vx*m.vx+m.vy*m.vy;if((!c||c.soft)&&!m.duel&&v2>.2&&v2>g.vx*g.vx+g.vy*g.vy){const ax=m.vx-g.vx,ay=m.vy-g.vy,a=hyp(ax,ay),mx=(m.routed?7:4.6)*g.ac*dt;if(a>mx){const q=1-mx/a;m.vx-=ax*q;m.vy-=ay*q;m.x-=ax*q*dt;m.y-=ay*q*dt}}
   g.vx=m.vx;g.vy=m.vy}
   /* turning: the engine swings the body round in about a tenth of a second; hold that to a believable turn rate so the feet can pivot */
-  if(g.hp===undefined)g.hp=m.h;
+  if(g.hp!==g.hp)g.hp=m.h;
   if(!c||c.soft){const dh=ang(m.h-g.hp),mx=(m.fight?6:hyp(m.vx,m.vy)>.3?4.6:3.8)*dt;if(dh>mx)m.h=g.hp+mx;else if(dh<-mx)m.h=g.hp-mx}
   g.hp=m.h;
   /* a man standing still with settled feet needs a check only now and then */
-  if((!c||c.soft)&&m.feet[0].u>=1&&m.feet[1].u>=1&&m.vx*m.vx+m.vy*m.vy<4e-4&&!m.kx&&!m.ky&&g.hs!==undefined&&Math.abs(m.h-g.hq)<.004&&g.sk>0){g.sk--;g.ok=1;g.sv=0;g.vf=0;g.run=0;g.rt=0;return true}
+  if((!c||c.soft)&&m.feet[0].u>=1&&m.feet[1].u>=1&&m.vx*m.vx+m.vy*m.vy<4e-4&&!m.kx&&!m.ky&&g.hs===g.hs&&Math.abs(m.h-g.hq)<.004&&g.sk>0){g.sk--;g.ok=1;g.sv=0;g.vf=0;g.run=0;g.rt=0;return true}
   g.sk=5;g.hq=m.h;
   const f=m.feet,k=m.k||1,T=F.T,wx=m.vx+(m.kx||0),wy=m.vy+(m.ky||0),spd=hyp(wx,wy),s=spd/k,hs=sin(m.h),hc=cos(m.h);
   if(--g.ic<=0||!g.tb)info(m,g);
