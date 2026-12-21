@@ -29,6 +29,7 @@ const KIND=a=>W[a.w]?W[a.w].kind:'';
 F.shields=SHD;
 F.syncWear=m=>{
   const w=S(m);w.sd=1-m.shieldHP;
+  if(m.shieldHP>0&&shieldy(m)){w.done=0;w.sh=m.sh}/* a new board after the old one split */
   w.cr=w.sd>.78?3:w.sd>.55?2:w.sd>.30?1:0;
   w.nm=(w.sd>.86?4:0)|(w.sd>.66?2:0)|(w.sd>.46?1:0);
 };
@@ -202,5 +203,5 @@ if(GL){
     return n}
 }
 /* ---------------------------------------------------------------- for the film scripts and the other lanes */
-F.wreck={get pieces(){return pieces},get pins(){return pins},breakShield:(m,dir=0,C=null)=>{if(m&&shieldy(m)){S(m);loseShield(m,dir,C,null,false)}},snap:(m,C=null,dir=0)=>snapHaft({d:m,a:null,C,dir}),knock:(m,dir=0)=>loseHelm({d:m,a:null,C:null,dir}),hurtShield:(m,v)=>{if(!shieldy(m))return;F.wear(m,v*(SHD[m.sh]?.dur||1));F.syncWear(m);if(!m.shieldHP)loseShield(m,m.h,null,null,false)},dent:(m,v)=>{const w=S(m);w.ad=Math.min(9,w.ad+v)},STUBS,state:m=>m.wr||null};
+F.wreck={get pieces(){return pieces},get pins(){return pins},breakShield:(m,dir=0,C=null)=>{if(m&&shieldy(m)){S(m).sh=m.sh;loseShield(m,dir,C,null,false)}},snap:(m,C=null,dir=0)=>snapHaft({d:m,a:null,C,dir}),knock:(m,dir=0)=>loseHelm({d:m,a:null,C:null,dir}),hurtShield:(m,v)=>{if(!shieldy(m))return;F.wear(m,v*(SHD[m.sh]?.dur||1));F.syncWear(m);m.wr.sh=m.sh;if(!m.shieldHP)loseShield(m,m.h,null,null,false)},dent:(m,v)=>{const w=S(m);w.ad=Math.min(9,w.ad+v)},STUBS,state:m=>m.wr||null};
 })();

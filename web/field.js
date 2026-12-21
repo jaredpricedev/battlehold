@@ -34,7 +34,9 @@
      const dy=m.y-r.y;
      if(Math.abs(dy)<1.4)m.braced=true;
      if(Math.abs(dy)>.63)continue;
-     m.y=r.y+(dy<0?-.63:.63);
+     const dx=m.x-r.x,side=1.14-Math.abs(dx);
+    if(side<.63-Math.abs(dy)){m.x+=dx<0?-side:side;continue}/* he came round the end: slide him back along it, never across */
+    m.y=r.y+(dy<0?-.63:.63);
      if(Math.abs(m.vy)>2.5&&!(m.staked>F.T)){
        m.staked=F.T+2;
        F.hurt(m,'legs',.38,dy<0?-Math.PI/2:Math.PI/2,null,null,null);
@@ -47,7 +49,18 @@
      }
    }
  }
- F.field={install,intercept,tick,reset(){rails=[]},draw(){
+ // Where to run so as to cross the line at y: straight on if nothing is in the way, else the nearest end of a rail.
+ function way(m,dir){
+   let ahead=false,best=m.x,d=1e9;
+   for(const r of rails)if(r.hp>0&&(r.y-m.y)*dir>0&&(r.y-m.y)*dir<4&&Math.abs(m.x-r.x)<1.3)ahead=true;
+   if(!ahead)return m.x;
+   for(const r of rails)if(r.hp>0)for(const x of [r.x-1.45,r.x+1.45]){
+     if(rails.some(o=>o.hp>0&&Math.abs(o.x-x)<1.3)||Math.abs(x-m.x)>=d)continue;
+     d=Math.abs(x-m.x);best=x;
+   }
+   return best;
+ }
+ F.field={install,way,intercept,tick,reset(){rails=[]},draw(){
    for(const r of rails)if(r.hp>0)Paint.put('stake',r.x,r.y,Math.PI,Math.min(1,.68+r.hp*.08),0,.4,0,0);
  }};
 })();
