@@ -29,7 +29,9 @@ function patience(d,T){let k=mid(d,'rest');if(T.phrases<2)k*=.7+.6*mid(d,'feel')
   const s=min(d.a.stam,d.b.stam);if(s<.5)k*=1+(.5-s)*1.6;
   /* the fresher man does not wait for an opening to close */
   const oa=opening(d.a),ob=opening(d.b);if(abs(oa-ob)>.25)k*=.62;
-  if(last(d.a)||last(d.b))k*=.55;return k*rr(.75,1.3)}
+  if(last(d.a)||last(d.b))k*=.55;
+  /* the longer it has gone on without an end, the less either of them stands and looks */
+  const S=d.myClash;if(S&&S.L)k*=clamp(1.75-S.t/S.L,.4,1);return k*rr(.75,1.3)}
 /* which way they circle: the better man goes round toward the arm that is hurt. + is toward the other man's left */
 function side(d,T){const w=opening(d.a)>opening(d.b)?d.a:d.b,q=w.wq;if(q&&q.arm>.2)T.spin=-1;else if(q&&q.sh>.5||w.hadSh&&!w.sh)T.spin=1;else if(R()<.45)T.spin*=-1}
 function stand(d,T){if(T.said||!(last(d.a)||last(d.b)))return;T.said=1;ST.lastStand++;cap(last(d.a)?d.a:d.b,'throws everything into it','a')}

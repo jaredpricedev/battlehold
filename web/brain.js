@@ -13,7 +13,7 @@
    The engine's own pacing is kept: in clash.js the chance that a blow lands stays what the pace controller says, scaled by how well this read went. */
 (()=>{
 const F=Fight,{PLUG,A,R,rr,one,pick,clamp,gap,play,kindOf,shieldy,busy}=F,Rk=typeof Ranks!=='undefined'?Ranks:null,master=m=>Rk?Rk.master(m):m.st===2||!!m.awake,green=m=>Rk?Rk.green(m):m.st===0&&!m.gift;
-const Brain=globalThis.Brain={stat:{},cfg:{pref:.25,graze:.4,grazeP:.6,grazeM:.45,hitMul:{3:2.6,2:1.1,1:.9},tell:.35,pt:.07},reset(){for(const k in Brain.stat)delete Brain.stat[k]},cap:null};
+const Brain=globalThis.Brain={stat:{},cfg:{pref:.25,graze:.4,grazeP:.6,grazeM:.45,hitMul:{3:2.6,2:1.35,1:.95},tell:.35,pt:.07},reset(){for(const k in Brain.stat)delete Brain.stat[k]},cap:null};
 const st=k=>{Brain.stat[k]=(Brain.stat[k]||0)+1};
 const live=()=>F.mode==='duel'||F.mode==='alone';
 /* ---------- personalities: by style (and a little by gift) ---------- */

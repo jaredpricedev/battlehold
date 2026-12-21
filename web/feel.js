@@ -79,8 +79,20 @@ function camOn(cam,dt){
   for(let i=0;i<n;i++){P.s+=((to-P.v)*r*r-2*r*P.s)*h;P.v+=P.s*h}if(P.v<1e-4&&!to)P.v=P.s=0;
   if(P.v>0)cam.punch=Math.max(cam.punch,P.v)}
 if(self.FX2&&FX2.cam1){const c0=FX2.cam0,c1=FX2.cam1;FX2.cam0=cam=>{camOff(cam);c0(cam)};FX2.cam1=(cam,dt,mode,V)=>{c1(cam,dt,mode,V);camOn(cam,dt)}}
-PLUG.use('kill','feel',30,o=>(a,d)=>{if(o)o(a,d);if(view()&&F.mode==='duel')push(.08,1)});
-if(self.Arms)Arms.hear.push((n,o)=>{if(n==='shatter'&&view()&&o.d&&onView(o.d.x,o.d.y,.6)&&F.mode==='duel')push(.06,.5)});
+/* ---------- moments: a kill, a shield split, a weapon struck away ---------- */
+/* The two men it concerns hang on the contact for a few frames, blade still in it, while everyone round them fights on. Slowing the whole field
+   for one of ten pairs made the other nine stutter, so the engine cuts those stops to nothing in a crowd, and the blow that mattered passed unseen */
+const STILL=[];
+function still(m,s){if(!m||!view())return;for(const q of STILL)if(q.m===m){q.t=Math.max(q.t,s);return}STILL.push({m,t:s,T:F.T})}
+PLUG.use('tick','feel',95,o=>(dt,men,T)=>{if(o)o(dt,men,T);
+  for(let i=STILL.length;i--;){const q=STILL[i],c=q.m.clip;if(T<q.T||(q.t-=dt)<=0){STILL[i]=STILL[STILL.length-1];STILL.pop();continue}
+    /* never back across the contact, or it would land twice; let go softly */
+    if(c&&!c.locked&&(c.Ti>1e8||c.t>c.Ti)){const k=.9*Math.min(1,q.t/.03);c.t=Math.max(c.Ti>1e8?0:c.Ti+1e-4,c.t-dt*k)}}});
+const midst=(x,y)=>onView(x,y,.7),few=()=>{let n=0;for(const d of F.duels)if(!d.a.dead&&!d.b.dead)n++;return n<=3};
+function moment(a,d,s,amt,secs){if(!view()||!d||F.mode==='battle'&&kpm()<80||!midst(d.x,d.y))return;still(a,s);still(d,s);
+  if(F.mode==='duel')push(amt,secs);else if(few())push(amt*.5,secs*.8)}
+PLUG.use('kill','feel',30,o=>(a,d)=>{if(o)o(a,d);const c=a&&a.clip;moment(c&&c.swing?a:null,d,.075,.08,1)});
+if(self.Arms)Arms.hear.push((n,o)=>{if((n==='shatter'||n==='disarm')&&o&&o.d){const u=o.d.duel,a=o.a||(u?u.a===o.d?u.b:u.a:null);moment(a,o.d,n==='shatter'?.07:.055,.06,.5)}});
 /* critically damped follow: starts and stops softly, never overshoots. s holds the speed between frames */
 function follow(cam,x,y,dt,w){const s=cam.fv||(cam.fv=[0,0]),e=Math.exp(-w*dt);
   let c=cam.x-x,t=(s[0]+w*c)*dt;s[0]=(s[0]-w*t)*e;cam.x=x+(c+t)*e;c=cam.y-y;t=(s[1]+w*c)*dt;s[1]=(s[1]-w*t)*e;cam.y=y+(c+t)*e}
@@ -109,5 +121,5 @@ function plates(g){const dt=cl(clock-plT,0,.1);plT=clock;const E=1-Math.exp(-dt*
   g.globalAlpha=1}
 
 const oR=F.reset;F.reset=(...a)=>{K.x=K.y=K.vx=K.vy=K.ox=K.oy=0;K.at=ended=P.until=-9;P.v=P.s=P.to=0;stopping=false;ramp=0;for(const r of recent){r.T=-9;r.a=r.d=null}return oR(...a)};
-self.Feel={contact,near,behind,kick,push,follow,plate,plates,head,hands,onView,get clock(){return clock},get stopping(){return stopping},get pushed(){return P.v},get off(){return[K.x,K.y]}};
+self.Feel={contact,still,near,behind,kick,push,follow,plate,plates,head,hands,onView,get clock(){return clock},get stopping(){return stopping},get pushed(){return P.v},get off(){return[K.x,K.y]}};
 })();
