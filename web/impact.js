@@ -40,8 +40,8 @@ function rOf(m,ch,C){const c=m.clip,con=c&&c.con;if(ch===2)return .1;if(con&&con
 /* world velocity of m's contact point as the blow arrives: direction from the edge and the swing path, speed from the clip */
 function vel(m,q,ch,C){const c=m.clip,b=BONE[ch],Y=axis(m,b,1),k=m.k||1,thr=q&&(q.tip||q.butt);let sp=0,cw=null;
   if(c&&c.keys&&c.Ti<1e8){const ks=c.keys;let i=-1,be=.06;for(let j=1;j<ks.length;j++){const e=Math.abs(ks[j][0]-c.Ti);if(e<be){be=e;i=j}}
-    if(i>0){const P=ks[i-1][1],H=HC[ch],D=DC[ch],r=ch===2?.1:(c.con&&c.con.r>0?c.con.r:.6),l=hyp(P[D],P[D+1],P[D+2])||1,pc=F.toL(m,C);
-      const ch_=[pc[0]-P[H]-P[D]/l*r,pc[1]-P[H+1]-P[D+1]/l*r,pc[2]-P[H+2]-P[D+2]/l*r],T=Math.max(.07,c.Ti-ks[i-1][0]);cw=dW(m,ch_);sp=hyp(cw[0],cw[1],cw[2])*(thr?1:1.3)/T}}
+    if(i>0){const wk=c.wk/*strike.js redraws the clip densely: the wind-up pose and strike time it was given*/,P=wk?wk[0]:ks[i-1][1],H=HC[ch],D=DC[ch],r=ch===2?.1:(c.con&&c.con.r>0?c.con.r:.6),l=hyp(P[D],P[D+1],P[D+2])||1,pc=F.toL(m,C);
+      const ch_=[pc[0]-P[H]-P[D]/l*r,pc[1]-P[H+1]-P[D+1]/l*r,pc[2]-P[H+2]-P[D+2]/l*r],T=wk?wk[1]:Math.max(.07,c.Ti-ks[i-1][0]);cw=dW(m,ch_);sp=hyp(cw[0],cw[1],cw[2])*(thr?1:1.3)/T}}
   let v;
   if(thr){v=mul(Y,q.butt?-1:1);sp=clamp(sp||5,2,8)}
   else if(ch===2){v=cw?nrm(cw):nrm([Math.cos(m.h),Math.sin(m.h),0]);sp=clamp(sp||4,2,7)}
