@@ -47,9 +47,9 @@ function stance(c,s){const o={...s};
   return o}
 /* the arms and knees give under the blow */
 function give(c,con,o={}){const p=c.pbv,hip=con.hip||[0,0,.9],r={...con};
-  r.hip=[hip[0],hip[1]-.025-.11*p,hip[2]-.03-.20*p];r.lean=(con.lean||0)-.03-.20*p;
-  if(con.hr&&!o.keep){r.hr=[mix(con.hr[0],.28,.10+.30*p),mix(con.hr[1],.16,.12+.40*p),con.hr[2]-.03-.16*p];if(con.wd)r.wd=N([con.wd[0],con.wd[1]-.45*p,con.wd[2]-.30*p])}
-  if(con.hl&&c.sh&&!o.keepL){r.hl=[mix(con.hl[0],-.20,.15+.25*p),mix(con.hl[1],.22,.15+.45*p),con.hl[2]-.04-.14*p]}
+  r.hip=[hip[0],hip[1]-.05-.11*p,hip[2]-.055-.19*p];r.lean=(con.lean||0)-.07-.18*p;
+  if(con.hr&&!o.keep){r.hr=[mix(con.hr[0],.28,.16+.28*p),mix(con.hr[1],.16,.22+.36*p),con.hr[2]-.04-.16*p];if(con.wd)r.wd=N([con.wd[0],con.wd[1]-.45*p,con.wd[2]-.30*p])}
+  if(con.hl&&c.sh&&!o.keepL){r.hl=[mix(con.hl[0],-.20,.18+.24*p),mix(con.hl[1],.20,.34+.40*p),con.hl[2]-.05-.14*p]}
   return{...r,...(o.set||{})}}
 /* assemble the clip */
 function finish(c,name,v){
@@ -249,7 +249,9 @@ const oldC=PLUG.clash;PLUG.clash=(a,d,q,how,C,dir,push)=>{const c=d.clip,my=c&&c
   return oldC?oldC(a,d,q,how,C,dir,push):undefined};
 /* second hand on the haft or the blade, only while the block lasts */
 const oldP=PLUG.pose;PLUG.pose=(m,P,dt,T)=>{const c=m.clip,my=c&&c.myD;
-  if(my&&my.lh!==undefined){const t=c.t-c.Ti,w=sm((t+.22)/.16)*sm((.40-t)/.18);m.lh=mix(my.lh0,my.lh,w);m.myLh=1}
+  if(my&&my.lh!==undefined){const t=c.t-c.Ti,w=sm((t+.22)/.16)*sm((.40-t)/.18);
+    /* a man with no second grip in guard reaches for the weapon (binds.js moves the hand): switching m.lh on would snap it there in one frame */
+    if(my.lh0||!F.BINDS){m.lh=mix(my.lh0,my.lh,w);m.myLh=1}else if(m.bj){m.bj.gw=w;m.bj.gd=my.lh}}
   else if(m.myLh){m.lh=(W[m.w]&&W[m.w].lh)||0;m.myLh=0}
   if(oldP)oldP(m,P,dt,T)};
 F.Defense={catches:(d,I)=>["half","trap","xblock"].includes(d.clip?.myD?.v)||I>1.9,variants:BL,weights:WT,stat:STAT,impactOf,resistOf,distOf,pathOf,choose};
