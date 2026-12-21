@@ -145,6 +145,11 @@ function land(a,d,q,n,how,C,o){if(d.dead)return;const dir=Math.atan2(d.y-a.y,d.x
   PLUG.clash?.(a,d,q,how,C,dir,push);
   const mass=({w_maul:1.5,w_pole:1.3,w_axe:1.25,w_great:1.2})[a.w]||1;
   const stop=clamp(.032*mass*I*(q.heavy?1.3:1),.008,.13);
+  if(du&&d.shieldHP>0&&!a.lk&&!d.clip?.weak&&!a.dead&&!d.maim&&(how==='off'||how==='parry'||how==='shield'&&shieldy(a))
+     &&gap(a,d)<1.95&&Fight.Defense?.catches(d,I)&&R()<.33&&lock(a,d,q)){
+    du.myClash=null;du.cho=0;du.q=null;du.lock=0;
+    self.Arms?.ev('contact',{a,d,q,how,I});return;
+  }
   if(how!=='hit')self.Arms?.ev('contact',{a,d,q,how,I});
   if(mode==='duel'||q.heavy)hit(stop);
 
@@ -186,7 +191,44 @@ function die(d,loc,dir,a,q){d.dead=true;d.t0=T;const s=q?q.s||0:0;if(a){a.kills+
   if(how==='flung')k=[[.16,{lean:-.5,hip:[0,-.1,.9],hl:[-.7,.2,1.4],hr:[.7,.2,1.5],fall:.7,air:.6,loose:.8},1],[.50,{...LIE,fall:1.60,slide:.45,air:.02},2],[.60,{...LIE,fall:1.40,slide:.45,air:.07},1],[.72,{...LIE,fall:1.50,slide:.45},2]];
   if(how==='pitch')k=[[.14,{lean:.5,hp:-.5,hl:[-.6,.1,1.2],hr:[.62,.1,1.2],hip:[0,.1,.86]},1],[.60,{hip:[0,0,.88],fall:-1.50,slide:-.40,lean:.05,hy:-.6,hl:[-.55,.35,1.5],hr:[.5,.4,1.66],wd:[.3,.3,.9],loose:1},2],[.7,{hip:[0,0,.88],fall:-1.50,slide:-.40,lean:.05,hy:-.6,hl:[-.55,.35,1.5],hr:[.5,.4,1.66],wd:[.3,.3,.9],loose:1},0]];
   if(XX)k=XX.keys(s||(R()<.5?1:-1),d);const c=play(d,'die',k,{dead:1,...(XX?.o||{})});if(how==='spin'){c.whirl=-2.4*s;c.wt=.6}if(how==='totter'){c.back=.7;c.bt=.7;c.Ti=.85}d.hh=d.h;shove(d,dir,XX?(XX.push??.28):how==='flung'?1.7:.28);d.trail.length=0;hooks.die?.(d,a)}
-function lock(a,b){const bl=blade(a)&&blade(b)&&(R()<.7||!shieldy(a)||!shieldy(b)),D=rr(.9,1.7),n=bl?'blades':'shields';if(!bl&&!(shieldy(a)&&shieldy(b)))return false;a.lk=b.lk={a,b,bl,t:0,D,s:R()*6};for(const m of[a,b])play(m,'lock',[[.22,bl?{hr:[.10,.40,1.16],wd:[-.2,.5,.84],lean:.30,twist:.18,hip:[0,.08,.84]}:{hl:[-.06,.46,1.22],sn:[0,1,.06],lean:.36,twist:-.2,hip:[0,.10,.80],hr:[.46,-.06,1.0]},1],[D,bl?{hr:[.10,.40,1.2],wd:[-.2,.5,.84],lean:.38,twist:.24,hip:[0,.10,.82]}:{hl:[-.06,.46,1.22],sn:[0,1,.06],lean:.44,twist:-.24,hip:[0,.12,.78],hr:[.46,-.06,1.0]},0],[D+.12,{},0]],{locked:1});say(a,`and ${b.name} lock ${n}.`);return true}
+function leverage(m,q={}){
+  const wt=Fight.weightOf?.(m,q)||.5,poise=self.Poise?.of(m)??1;
+  return m.bk*m.k*(.28+.3*wt+.38*m.stam+.34*poise+.22*m.skill);
+}
+function disarm(l){
+  if(l.disarmed||!W[l.w]||l.shoots)return false;
+  l.disarmed=l.w;
+  self.Marks?.dropGear(l,1,0);
+  l.dropW=0;l.w=l.sh==='o_falch'?'w_falch':'w_club';
+  if(l.sh==='o_falch')l.sh=null;
+  l.lh=0;l.trail.length=0;l.style=shieldy(l)?'drill':'brawler';
+  const hp=l.hp/l.max;tally(l);l.hp=l.max*hp;
+  note(`${l.name} loses his weapon and draws a ${W[l.w].nm.toLowerCase()}.`);
+  self.Arms?.ev('disarm',{d:l});return true;
+}
+function resolveLock(d,k){
+  const {a,b}=k;
+  a.lk=b.lk=null;
+  if(a.clip?.name!=='lock'||b.clip?.name!=='lock')return;
+  const x=leverage(a,k.q),y=leverage(b),w=R()<x*x/(x*x+y*y)?a:b,l=w===a?b:a;
+  const dir=Math.atan2(l.y-w.y,l.x-w.x);
+  w.clip=l.clip=null;
+  for(const m of [a,b]){
+    m.stam=Math.max(.1,m.stam-(m===w?.06:.13));
+    self.Poise?.strain(m);
+  }
+  const roll=R();
+  if(roll<.045&&disarm(l))stagger(l,dir,.42);
+  else if(roll<.43){
+    attack(w,l,{name:roll<.23||!A.pommel?'headbutt':'pommel',quick:1,edge:-.3});
+  }else if(roll<.72)d.q=[w,l,{quick:1,edge:-.24}];
+  else{
+    play(w,'shove',[[.12,{hl:[-.14,.60,1.28],hr:[.2,.46,1.3],lean:.34},1],[.42,{},0]]);
+    stagger(l,dir,.75);
+  }
+  d.t=.12;d.resume=T+.85;
+}
+function lock(a,b,q){const bl=blade(a)&&blade(b)&&(R()<.7||!shieldy(a)||!shieldy(b)),D=rr(.55,1.4),n=bl?'blades':'shields';if(!bl&&!(shieldy(a)&&shieldy(b)))return false;a.lk=b.lk={a,b,q,bl,t:0,D,s:R()*6};for(const m of[a,b])play(m,'lock',[[.22,bl?{hr:[.10,.40,1.16],wd:[-.2,.5,.84],lean:.30,twist:.18,hip:[0,.08,.84]}:{hl:[-.06,.46,1.22],sn:[0,1,.06],lean:.36,twist:-.2,hip:[0,.10,.80],hr:[.46,-.06,1.0]},1],[D,bl?{hr:[.10,.40,1.2],wd:[-.2,.5,.84],lean:.38,twist:.24,hip:[0,.10,.82]}:{hl:[-.06,.46,1.22],sn:[0,1,.06],lean:.44,twist:-.24,hip:[0,.12,.78],hr:[.46,-.06,1.0]},0],[D+.12,{},0]],{locked:1});say(a,`and ${b.name} lock ${n}.`);return true}
 /* ---- pairs of fighters ---- */
 function pair(a,b,o={}){const d={a,b,t:rr(.2,.9),q:null,lock:0,ang:Math.atan2(b.y-a.y,b.x-a.x),cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,want:0,turn:rr(-.25,.25),free:o.free,age:0};a.duel=b.duel=d;a.fight=b.fight=true;duels.push(d);return d}
 function unpair(d){for(const m of[d.a,d.b])if(m.duel===d){m.duel=null;m.lk=null}const i=duels.indexOf(d);if(i>=0)duels.splice(i,1)}
@@ -196,9 +238,10 @@ const TAUNT=[[[.25,{hl:[-.62,.12,1.2],hr:[.66,.1,1.2],wd:[.5,.1,.85],lean:-.14,h
  [[.16,{hr:[.44,.22,1.2],wd:[.6,.2,.75]},0],[.30,{hr:[.44,.22,1.2],wd:[.5,.2,-.8]},0],[.44,{hr:[.44,.22,1.2],wd:[-.5,.3,-.7]},0],[.58,{hr:[.44,.22,1.2],wd:[-.5,.3,.8]},0],[.8,{},0]],
  [[.22,{hr:[.10,.30,1.62],wd:[.02,.05,1],hip:[0,0,.97],lean:0},1],[.62,{hr:[.10,.30,1.62],wd:[.02,.05,1],hip:[0,0,.97],hp:.15},0],[.86,{hr:[.44,.30,.96],wd:[.4,.6,-.5]},1],[1.1,{},0]],
  [[.2,{roll:.22,hy:.3,hip:[.06,0,.90]},0],[.5,{roll:-.22,hy:-.3,hip:[-.06,0,.90]},0],[.85,{},0]]];
-function tickDuel(d,dt){const{a,b}=d;if(a.dead||b.dead)return unpair(d);d.age+=dt;if(PLUG.duel0&&PLUG.duel0(d,dt))return;const D=gap(a,b),ra=reachOf(a),rb=reachOf(b);const A_=Math.atan2(b.y-a.y,b.x-a.x);a.hh=A_;b.hh=A_+Math.PI;
+function tickDuel(d,dt){const{a,b}=d;if(a.dead||b.dead)return unpair(d);d.age+=dt;if(!a.lk&&!(d.resume>T)&&PLUG.duel0&&PLUG.duel0(d,dt))return;const D=gap(a,b),ra=reachOf(a),rb=reachOf(b);const A_=Math.atan2(b.y-a.y,b.x-a.x);a.hh=A_;b.hh=A_+Math.PI;
   const near=d.want||Math.max(ra,rb)*.98+.42;if(a.lk){const k=a.lk;k.t+=dt;const p=Math.sin(k.t*5+k.s)*.25+Math.sin(k.t*2.3+k.s)*.35,v=p*(a===k.a?1:-1);const mx=(a.x+b.x)/2+Math.cos(A_)*v*dt*1.2,my=(a.y+b.y)/2+Math.sin(A_)*v*dt*1.2,h=(k.bl?.62:.60)*(a.k+b.k)/2;a.tx=mx-Math.cos(A_)*h;a.ty=my-Math.sin(A_)*h;b.tx=mx+Math.cos(A_)*h;b.ty=my+Math.sin(A_)*h;k.C=[(a.x+b.x)/2,(a.y+b.y)/2,(k.bl?1.46+.05*Math.sin(k.t*7):1.24)*(a.k+b.k)/2];if(k.bl&&R()<dt*9)sparks(k.C,A_,2);
-    if(k.t>k.D||!a.clip||a.clip.name!=='lock'||!b.clip||b.clip.name!=='lock'){a.lk=b.lk=null;const w=R()<.5+.5*(a.skill-b.skill)+.2*(a.stam-b.stam)+.5*(a.bk*a.k-b.bk*b.k)?a:b,l=w===a?b:a,q=w===a?A_:A_+Math.PI;say(w,`throws ${l.name} back.`);w.clip=null;play(w,'shove',[[.12,{hl:[-.14,.60,1.28],sn:[0,1,.1],hr:[.2,.46,1.3],lean:.34,hip:[0,.14,.88],twist:-.1},1],[.42,{},0]]);if(R()<.22)down(l,q);else stagger(l,q,.75);d.q=[w,l,{quick:1,edge:-.2}];d.t=.1}return}
+    if(k.t>k.D||a.clip?.name!=='lock'||b.clip?.name!=='lock')resolveLock(d,k);
+    return}
   const dr=((STYLES[a.style]?.drift||1)+(STYLES[b.style]?.drift||1))/2;if(d.free){d.ang=A_+d.turn*dr*dt*(d.want?0:1);if(R()<dt*.4)d.turn=rr(-.45,.45)}else d.ang=A_;
   const mx=d.free?mix((a.x+b.x)/2,d.cx,dt*.4):(a.x+b.x)/2*.5+d.cx*.5,my=d.free?mix((a.y+b.y)/2,d.cy,dt*.4):(a.y+b.y)/2*.5+d.cy*.5,h=near/2;const fixed=m=>busy(m)&&!m.clip.guarding;
   if(!fixed(a)){a.tx=mx-Math.cos(d.ang)*h;a.ty=my-Math.sin(d.ang)*h}if(!fixed(b)){b.tx=mx+Math.cos(d.ang)*h;b.ty=my+Math.sin(d.ang)*h}
@@ -208,7 +251,7 @@ function tickDuel(d,dt){const{a,b}=d;if(a.dead||b.dead)return unpair(d);d.age+=d
   d.t-=dt*(d.tempo||1);if(d.t>0)return;const ia=(.35+a.skill)*a.stam*a.q.agg*(a.blind>T?.2:1)*(a.awe>T?.35:1),ib=(.35+b.skill)*b.stam*b.q.agg*(b.blind>T?.2:1)*(b.awe>T?.35:1);let x=R()<ia/(ia+ib)?a:b,y=x===a?b:a;const r=reachOf(x);
   if(x.stam<.35&&R()<.7){d.want=0;d.t=rr(.8,1.6);play(x,'breathe',[[.4,{lean:.38,hip:[0,-.04,.84],hp:-.15,hr:[.34,.16,.86]},0],[1.1,{lean:.30,hip:[0,-.04,.86],hp:-.2},0],[1.5,{},0]],{soft:1});return}
   const u=R();if(u<.08&&D<3&&!d.want){d.t=rr(.4,.9);play(x,'taunt',one(TAUNT),{soft:1});return}
-  const far=x.style==='duelist'||x.style==='dancer'?(R()<.3?.5:0):0;d.want=r+far;if(D>r+far+.16)return;d.want=0;d.t=rr(.35,1.25)*(1.2-.5*Math.max(a.skill,b.skill))/Math.sqrt((a.q.agg+b.q.agg)/2);if(u<.15&&(blade(a)&&blade(b)||shieldy(a)&&shieldy(b))&&lock(a,b))return;
+  const far=x.style==='duelist'||x.style==='dancer'?(R()<.3?.5:0):0;d.want=r+far;/* A polearm can keep both men just outside measure. Commit to a short lunge after two seconds. */if(D>r+far+(d.t< -2?.56:.16))return;d.want=0;d.t=rr(.35,1.25)*(1.2-.5*Math.max(a.skill,b.skill))/Math.sqrt((a.q.agg+b.q.agg)/2);if(u<.15&&(blade(a)&&blade(b)||shieldy(a)&&shieldy(b))&&lock(a,b))return;
   const o={};if(far){const c=choices(x,y),f={};for(const n of['lunge','leap','dirt'])if(c[n])f[n]=c[n];if(Object.keys(f).length)o.name=pick(f)}if(!o.name&&kindOf(x)!=='spear'&&kindOf(x)!=='two'&&R()<(x.skill>.45?.16:0)+x.q.feint)o.feint=one(kindOf(x)==='axe'?['over','right']:['over','right','back']);attack(x,y,o);if(R()<.16+.35*x.skill+(kindOf(x)==='dual'?.3:0))d.q=[x,y,{quick:1}]}
 /* ---- arrows ---- */
 function shoot(from,m,team){const T_=Math.max(.5,Math.hypot(m.x-from[0],m.y-from[1])/rr(24,29)),miss=R()<.30,to=[m.x+(miss?rr(-.9,.9):0),m.y+(miss?rr(-.9,.9):0),miss?.02:rr(1.0,1.5)*m.k];const g=9.8,vz=(to[2]-from[2])/T_+.5*g*T_;arrows.push({p:from.slice(),v:[(to[0]-from[0])/T_,(to[1]-from[1])/T_,vz],t:0,T:T_,m:miss?null:m,to,team})}
@@ -268,5 +311,5 @@ function step(dt){if(hold>0){hold-=dt;dt*=.07}if(cineT>0){cineT-=dt;dt*=cineS}dt
   for(let i=men.length;i--;){const m=men[i];if(m.dead&&T-m.t0>(m.stay||9)){m.z=-(T-m.t0-(m.stay||9))*.25;if(m.z<-.45){men.splice(i,1);for(let j=stuck.length;j--;)if(stuck[j].m===m)stuck.splice(j,1)}}}}
 /* ---- a man's road: gifted men rise fast, ordinary men rise by surviving ---- */
 function promote(m){const g=m.gift&&m.awake,need=m.st===0?(g?1:3):m.st===1?(g?4:12):1e9;if(m.kills<need)return 0;m.st++;const S=STYLES[m.style];if(shieldy(m)||(m.sh===null&&m.hadSh))m.sh=SHS[m.st];if(m.st===2&&m.w==='w_sword')m.w='w_long';if(m.w==='w_club')m.w='w_mace';m.skill=Math.min(.95,m.skill+.15);const b=m.look.beard,pat=m.look.pat;m.look=look(m.st,m.style,m.b);if(b!=='none'&&m.look.helm!=='m_great')m.look.beard=m.st===2&&b==='b_short'?'b_long':b;if(pat&&pat!==7)m.look.pat=pat;if(m.st===2){m.look.cloak=true;m.grey=Math.max(m.grey,rr(.15,.5));m.epi=g?one(Lore.GIFTEPI?.[m.gift]||[GIFTS[m.gift].epi]):one(Lore.EPITHETS||['the Old Guard','Last of the Line','the Patient','Many-Winters','the Stubborn'])}m.shieldHP=1;m.dents=0;m.lh=W[m.w]?.lh||0;const f=m.hp/m.max;tally(m);m.hp=m.max*Math.max(f,.8);return m.st}
-return{wear,quality,canBack,obstacles:[],get men(){return men},get duels(){return duels},get arrows(){return arrows},get stuck(){return stuck},get fx(){return fx},get blots(){return blots},get T(){return T},set slow(v){slow=v},get slow(){return slow},set hold(v){hold=v},get hold(){return hold},set mode(v){mode=v},get mode(){return mode},get cine(){return cineT>0?cineS:1},slowmo(t,s){if(t>cineT||s<cineS||cineT<=0){cineT=t;cineS=s}},EASE,sampleClip,ideal,foot,STF,SHN,PAR,OPAR,LIE,GP,GSP,RP,hooks,PLUG,tame,STYLES,over,hit,shake,jolt,man,roll,look,tally,TAUNT,AMB,DEATHS,REACTS,DODGES,LIE,ONE,fxp,dust,sparks,chips,clamp,mix,sm,ang,shove,wake,promote,pair,unpair,attack,lock,shoot,cheer,step,play,W,A,OFF,SHS,kindOf,guard,shieldy,reachOf,choices,nameOf,R,rr,one,pick,gap,busy,down,hurt,fling,stagger,toW,toL,note,
+return{leverage,disarm,wear,quality,canBack,obstacles:[],get men(){return men},get duels(){return duels},get arrows(){return arrows},get stuck(){return stuck},get fx(){return fx},get blots(){return blots},get T(){return T},set slow(v){slow=v},get slow(){return slow},set hold(v){hold=v},get hold(){return hold},set mode(v){mode=v},get mode(){return mode},get cine(){return cineT>0?cineS:1},slowmo(t,s){if(t>cineT||s<cineS||cineT<=0){cineT=t;cineS=s}},EASE,sampleClip,ideal,foot,STF,SHN,PAR,OPAR,LIE,GP,GSP,RP,hooks,PLUG,tame,STYLES,over,hit,shake,jolt,man,roll,look,tally,TAUNT,AMB,DEATHS,REACTS,DODGES,LIE,ONE,fxp,dust,sparks,chips,clamp,mix,sm,ang,shove,wake,promote,pair,unpair,attack,lock,shoot,cheer,step,play,W,A,OFF,SHS,kindOf,guard,shieldy,reachOf,choices,nameOf,R,rr,one,pick,gap,busy,down,hurt,fling,stagger,toW,toL,note,
  reset(s){Fight.obstacles=[];cineT=0;men=[];duels=[];arrows=[];stuck=[];fx=[];blots=[];T=0;hold=0;if(s)sd=s}}})();

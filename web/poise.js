@@ -134,5 +134,6 @@ PLUG.pose=(m,P,dt,T)=>{if(op)op(m,P,dt,T);const p=m.po;if(!p||m.dead||!Poise.cfg
       P[WD+2]=mix(P[WD+2],-.62,.65*s);P[WD+1]=mix(P[WD+1],.5,.25*s);
       if(shieldy(m)){P[SN+2]=mix(P[SN+2],-.55,.65*s);P[SN]-=.45*s}}}
   if(p.fl>.01){P[HPIT]-=.20*p.fl;P[LEAN]-=.07*p.fl;P[ROLL]+=p.fs*.08*p.fl}};
+Poise.strain=m=>spend(m,4,null,"bind",null);
 Poise.cap=cap;Poise.init=init;Poise.cost=cost;
 })();

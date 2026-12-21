@@ -252,5 +252,5 @@ const oldP=PLUG.pose;PLUG.pose=(m,P,dt,T)=>{const c=m.clip,my=c&&c.myD;
   if(my&&my.lh!==undefined){const t=c.t-c.Ti,w=sm((t+.22)/.16)*sm((.40-t)/.18);m.lh=mix(my.lh0,my.lh,w);m.myLh=1}
   else if(m.myLh){m.lh=(W[m.w]&&W[m.w].lh)||0;m.myLh=0}
   if(oldP)oldP(m,P,dt,T)};
-F.Defense={variants:BL,weights:WT,stat:STAT,impactOf,resistOf,distOf,pathOf,choose};
+F.Defense={catches:(d,I)=>["half","trap","xblock"].includes(d.clip?.myD?.v)||I>1.9,variants:BL,weights:WT,stat:STAT,impactOf,resistOf,distOf,pathOf,choose};
 })();

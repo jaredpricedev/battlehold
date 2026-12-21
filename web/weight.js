@@ -13,6 +13,7 @@ const my=m=>m.myWeight||(m.myWeight={bf:1,wt:0,t0:0,miss:0});
 function weightOf(a,q,o){const w=W[a.w],k=kindOf(a);let x=q.heavy||k==='two'?1:w&&w.crush?.85:k==='axe'?.7:k==='spear'?.45:k==='dual'?.35:.45;
   if(q.kick||q.body||q.shield||q.dirt)x=Math.min(x,.35);if(q.far)x+=.1;if(o&&o.quick)x*=.55;return x}
 /* rank and style: amp = how big the body moves, spd = how fast the weight comes, bal = how well he keeps balance */
+F.weightOf=weightOf;
 function who(a){const st=a.style,r=master(a)?{amp:.55,sec:.55,bal:1.5,fol:.5,lead:1.6,bad:0}:green(a)?{amp:1.5,sec:1.25,bal:.4,fol:1.35,lead:.1,bad:1}:a.gift?{amp:.9,sec:.8,bal:1,fol:.8,lead:1.1,bad:0}:{amp:1,sec:1,bal:1,fol:1,lead:1,bad:0};
   const S={reaper:{amp:1.2,fol:1.3,hd:1.5,tw:1.1},brawler:{amp:1,fol:.9,hd:1.1,lean:.08},duelist:{amp:.8,fol:.7,hd:.6,tw:.8},dancer:{amp:.85,fol:1,hd:.6},wall:{amp:.8,fol:.8,hd:1,sh:1},twin:{amp:.95,fol:1,hd:.9}}[st];
   return{...r,amp:r.amp*(S?.amp||1),fol:r.fol*(S?.fol||1),hd:S?.hd||1,tw:S?.tw||1,lean:S?.lean||0,sh:S?.sh||0}}
