@@ -129,14 +129,41 @@ void main(){vec2 e=1./uR;vec3 c=texture(uC,u).rgb;float d=D(u);vec4 x=texture(uX
 let gl,prog={},mesh={},tex={},fb={},W=1,H=1,ms=0,style=1;/*lead: 1 modern, 0 painted (the old look)*/const MAXM=900;/*marks patch: room for dropped gear rows*/
 const bones=new Float32Array(MAXM*48*4);
 function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o)+s.split('\n').slice(0,3).join('|'));return o}
-function pr(v,f){const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,v));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,f));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const a=gl.getActiveUniform(p,i),k=a.name.replace('[0]','');u[k]=gl.getUniformLocation(p,a.name)}return{p,u}}
+function pr(v,f){const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,v));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,f));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return{p,u:names(p)}}
+function names(p){const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const a=gl.getActiveUniform(p,i),k=a.name.replace('[0]','');u[k]=gl.getUniformLocation(p,a.name)}return u}
+/* the men's shader without its discard: only bitten shields need that, and with it a graphics card cannot reject hidden pixels before
+   shading them. Built in the background (where the browser can); until it is ready the full shader draws everything. */
+let gpuMs=0,tq=null;/* the card's own time for a frame, where the browser gives it: one frame in four is timed */
+function clockOn(){if(!tq){const x=gl.getExtension('EXT_disjoint_timer_query_webgl2');tq={x,q:x?gl.createQuery():null,st:0,n:0}}if(!tq.x)return;
+  if(tq.st===2&&gl.getQueryParameter(tq.q,gl.QUERY_RESULT_AVAILABLE)){tq.st=0;const v=gl.getQueryParameter(tq.q,gl.QUERY_RESULT)/1e6;if(!gl.getParameter(tq.x.GPU_DISJOINT_EXT)&&v>.05&&v<500)gpuMs=gpuMs?gpuMs+(v-gpuMs)*.5:v}
+  if(tq.st===0&&++tq.n%4===0){gl.beginQuery(tq.x.TIME_ELAPSED_EXT,tq.q);tq.st=1}}
+function clockOff(){if(tq&&tq.st===1){gl.endQuery(tq.x.TIME_ELAPSED_EXT);tq.st=2}}
+/* close meshes or far ones: a little slack, so a drifting zoom does not flick between them */
+let close=false;const near=z=>close=z>(close?55:58);
+let plain=null,plainExt=null;function plainStart(){plainExt=gl.getExtension('KHR_parallel_shader_compile');if(!plainExt)return;const mk=(t,x)=>{const o=gl.createShader(t);gl.shaderSource(o,x);gl.compileShader(o);return o},p=gl.createProgram();gl.attachShader(p,mk(gl.VERTEX_SHADER,VM));gl.attachShader(p,mk(gl.FRAGMENT_SHADER,srcM.replace(/\bdiscard\b/g,'')));gl.linkProgram(p);plain=p}
+function plainReady(){if(!plain||!gl.getProgramParameter(plain,plainExt.COMPLETION_STATUS_KHR))return;if(gl.getProgramParameter(plain,gl.LINK_STATUS))prog.n={p:plain,u:names(plain)};plain=null}
 const b64=s=>{const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a};
 function addMesh(name,j,turn){const v=b64(j.v),I=b64(j.i);
   if(turn){const d=new DataView(v.buffer);for(let i=0;i<j.n;i++){const o=i*28,a=[0,2,4].map(k=>d.getInt16(o+k,true)),b=turn(a);[0,2,4].forEach((k,q)=>d.setInt16(o+k,b[q],true));const n=[8,9,10].map(k=>d.getInt8(o+k)),m=turn(n);[8,9,10].forEach((k,q)=>d.setInt8(o+k,m[q]))}}
-  const a=gl.createVertexArray();gl.bindVertexArray(a);const vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,v,gl.STATIC_DRAW);const at=(l,n,t,nm,o)=>{gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,n,t,nm,28,o)};
-  at(0,3,gl.SHORT,true,0);at(1,2,gl.UNSIGNED_BYTE,false,6);at(2,3,gl.BYTE,true,8);at(3,3,gl.SHORT,true,12);at(4,4,gl.UNSIGNED_BYTE,false,20);at(5,4,gl.UNSIGNED_BYTE,true,24);
-  const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,I,gl.STATIC_DRAW);const inst=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,inst);for(const l of [6,7]){gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,4,gl.FLOAT,false,32,(l-6)*16);gl.vertexAttribDivisor(l,1)}gl.bindVertexArray(null);
-  mesh[name]={a,n:j.t,t:j.w===4?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,s:j.s,inst,data:new Float32Array(64),c:0}}
+  const vb=gl.createBuffer(),I0=j.w===4?new Uint32Array(I.buffer,0,I.length>>2):new Uint16Array(I.buffer,0,I.length>>1);gl.bindVertexArray(null);gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,v,gl.STATIC_DRAW);
+  const base=n0(name),mode=/^(man|[hbmx]_)/.test(name)||GEAR[base]?0:name.startsWith('arrow')?2:1,old=mesh[name],m=mesh[name]={vb,s:j.s,mode,bone:mode===0?(GEAR[base]??-1):name==='flag'?1:-1,flex:base==='w_bow'?1:base==='w_xbow'?2:0,data:new Float32Array(64),c:0,cm:0,o:0,i:old?old.i:meshN++,L:[]};
+  bounds(m,name,v,j.n);if(j.t>24000&&mode===1)m.big=1;m.L.push(list(m,I0,0));
+  /* closed shells: their insides are never seen (cut bodies, cloth sheets and flags are open) */m.cull=mode===0&&!/^(manc|x_cloth|x_tabardc)/.test(name);
+  /* lighter lists, made in the background (lod.js) */
+  if(self.Lod&&j.t>540&&!m.live&&m.bone!==1){const E=/_far$/.test(name)?EF:mode===1?EW:EN;Lod.ask(name+'#'+m.i,v,I0,j.s,E,L=>{let was=j.t;L.forEach((x,k)=>{if(x.length<was*.85){was=x.length;m.L.push(list(m,x,E[k]))}})})}}
+const EN=[.003,.006,.012],EF=[.012,.022],EW=[.010,.020],n0=n=>n.replace(/_(near|far)$/,'');let meshN=0;
+/* one index list over a mesh's vertices. A big mesh (the castle) is cut into blocks of ground, so only the blocks in view are drawn */
+function list(m,I,e){const l={e,n:I.length,t:I.BYTES_PER_ELEMENT===4?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,z:I.BYTES_PER_ELEMENT,off:-1,b:null,a:gl.createVertexArray()};
+  if(m.big){const P=m.P,B=new Map();for(let t=0;t<I.length;t+=3){const k=Math.floor(P[I[t]*3]/6)*4096+Math.floor(P[I[t]*3+1]/6);let q=B.get(k);if(!q)B.set(k,q=[]);q.push(I[t],I[t+1],I[t+2])}
+    const J=new I.constructor(I.length);let o=0;l.b=[];for(const q of B.values()){const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(const i of q)for(let c=0;c<3;c++){const p=P[i*3+c];if(p<lo[c])lo[c]=p;if(p>hi[c])hi[c]=p}J.set(q,o);l.b.push({o,n:q.length,x:(lo[0]+hi[0])/2,y:(lo[1]+hi[1])/2,z:(lo[2]+hi[2])/2,r:Math.hypot(hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2])/2});o+=q.length}I=J}
+  gl.bindVertexArray(l.a);gl.bindBuffer(gl.ARRAY_BUFFER,m.vb);const at=(k,n,t,nm,o)=>{gl.enableVertexAttribArray(k);gl.vertexAttribPointer(k,n,t,nm,28,o)};
+  at(0,3,gl.SHORT,true,0);at(1,2,gl.UNSIGNED_BYTE,false,6);at(2,3,gl.BYTE,true,8);at(3,3,gl.SHORT,true,12);at(4,4,gl.UNSIGNED_BYTE,false,20);at(5,4,gl.UNSIGNED_BYTE,true,24);for(const k of[6,7]){gl.enableVertexAttribArray(k);gl.vertexAttribDivisor(k,1)}
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,I,gl.STATIC_DRAW);gl.bindVertexArray(null);return l}
+/* a ball that holds one copy of the mesh, for telling whether it is on screen: a point carried by one bone, and a reach */
+function bounds(m,name,v,n){const d=new DataView(v.buffer,v.byteOffset),k=m.s/32767,P=new Float32Array(n*3);let any=0;for(let i=0;i<n;i++)for(let c=0;c<3;c++)any|=P[i*3+c]=d.getInt16(i*28+c*2,true)*k;for(let i=0;i<n*3&&!any;i++)if(P[i])any=1;
+  m.live=!any;if(!any)return;const dom=i=>{let b=0;for(let q=1;q<4;q++)if(v[i*28+24+q]>v[i*28+24+b])b=q;return v[i*28+20+b]};
+  let b=m.bone,x=P[0],y=P[1],z=P[2],one=true;if(m.mode===0){if(b<0){b=dom(0);for(let i=1;i<n&&one;i++)if(dom(i)!==b)one=false}else{x=y=z=0}if(/^manc?\d/.test(name)){b=1;x=y=0;z=1.15}}else x=y=0;
+  let r=0;for(let i=0;i<n;i++)r=Math.max(r,Math.hypot(P[i*3]-x,P[i*3+1]-y,P[i*3+2]-z));m.cb=b;m.cx=x;m.cy=y;m.cz=z;m.r=m.mode===0?(one?r*1.2+.1:Math.max(1.8,r*1.2)):r+(m.bone===1?.5:.05);if(m.mode===1&&n>20000)m.P=P}
 const PALB={1:[206,154,118],2:[74,52,36],4:[96,80,62],5:[98,62,38],6:[152,112,70],7:[104,108,114],8:[146,154,166],9:[112,118,128],12:[112,90,68],13:[204,158,64],16:[176,156,116],17:[206,192,162],18:[72,92,108],19:[124,90,58],20:[26,22,28],21:[196,164,86],22:[112,112,52],23:[98,80,62],25:[196,178,142],26:[158,148,132]};
 const T0={3:[38,96,116],10:[34,92,114],11:[196,134,42],24:[38,100,122],27:[236,226,204],29:[112,26,20]},T1={3:[150,48,34],10:[156,46,30],11:[58,48,52],24:[160,46,30],25:[138,104,78],27:[40,34,36],2:[44,34,30],29:[112,26,20]};
 const pal=new Float32Array(192);[T0,T1].forEach((t,i)=>{for(const[k,v]of Object.entries({...PALB,...t}))for(let j=0;j<3;j++)pal[(i*32+ +k)*3+j]=v[j]/255});
@@ -144,38 +171,71 @@ function texImg(n,i,rep){const t=tex[n]=gl.createTexture();gl.bindTexture(gl.TEX
 function rt(w,h,i,f,t){const x=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,x);gl.texImage2D(gl.TEXTURE_2D,0,i,w,h,0,f,t,null);const lin=i===gl.RGBA8?gl.LINEAR:gl.NEAREST;for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,lin],[gl.TEXTURE_MAG_FILTER,lin],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);return x}
 function size(w,h,ss){w=Math.max(2,w|0);h=Math.max(2,h|0);const hd=style===1&&!!self.Light&&Light.hdr(gl);/*light patch: half-float colour in modern style*/if(fb.w===w&&fb.h===h&&fb.ss===ss&&fb.hd===hd)return;fb.hd=hd;for(const k of['c','x','d'])if(fb[k])gl.deleteTexture(fb[k]);if(fb.f)gl.deleteFramebuffer(fb.f);fb.w=w;fb.h=h;fb.ss=ss;W=Math.round(w*ss);H=Math.round(h*ss);fb.c=hd?rt(W,H,gl.RGBA16F,gl.RGBA,gl.HALF_FLOAT):rt(W,H,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE);if(hd)for(const k of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR);/*light patch*/fb.x=rt(W,H,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);fb.d=rt(W,H,gl.DEPTH_COMPONENT24,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT);
   fb.f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb.f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,fb.c,0);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT1,gl.TEXTURE_2D,fb.x,0);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,fb.d,0);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1])}
-let grd,tuf;
+let grd,tuf,srcM='';
 function init(cv){gl=cv.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:false});if(!gl)return false;
-  const LD=(k,x)=>self.Land?Land.inj(k,x):x;/*land patch*/const LT=(k,x)=>self.Light?Light.inj(k,x):x;/*light patch: modern lighting and post chunks*/const FMM=FM.replace('/*MAT0*/',()=>(self.Mat?Mat.F0:'')).replace('/*MAT1*/',()=>self.Mat?Mat.F1:'')/*mat patch: modern materials*/;prog.m=pr(VM,LT('m',LD('m',self.Blood&&Blood.FS?FMM.replace('/*BL0*/',Blood.FS).replace('/*BL1*/','c=Bld(c,M,vO,seed);'):FMM)));/*blood patch: wound texture + blood in the man shader*/prog.ms=pr(VM,FS);prog.g=pr(VG,LT('g',LD('g',self.Marks?FG.replace('/*MK0*/',Marks.GR).replace('/*MK1*/','if(uMkOn>.5)c=Mk(c,vW.xy);'):FG)));prog.t=pr(LD('vt',self.Marks?VT.replace('/*MKV*/',Marks.VTD).replace('/*MKH*/','h*=MkT(iA.xy);'):VT),LT('t',LD('t',FT)));/*marks patch: decal buffer sampled by ground and tufts*/prog.p=pr(VQ,LT('p',FP));if(self.Light)Light.init(gl,{pr});/*light patch*/
+  const LD=(k,x)=>self.Land?Land.inj(k,x):x;/*land patch*/const LT=(k,x)=>self.Light?Light.inj(k,x):x;/*light patch: modern lighting and post chunks*/const FMM=FM.replace('/*MAT0*/',()=>(self.Mat?Mat.F0:'')).replace('/*MAT1*/',()=>self.Mat?Mat.F1:'')/*mat patch: modern materials*/;prog.m=pr(VM,srcM=LT('m',LD('m',self.Blood&&Blood.FS?FMM.replace('/*BL0*/',Blood.FS).replace('/*BL1*/','c=Bld(c,M,vO,seed);'):FMM)));/*blood patch: wound texture + blood in the man shader*/prog.ms=pr(VM,FS);prog.g=pr(VG,LT('g',LD('g',self.Marks?FG.replace('/*MK0*/',Marks.GR).replace('/*MK1*/','if(uMkOn>.5)c=Mk(c,vW.xy);'):FG)));prog.t=pr(LD('vt',self.Marks?VT.replace('/*MKV*/',Marks.VTD).replace('/*MKH*/','h*=MkT(iA.xy);'):VT),LT('t',LD('t',FT)));/*marks patch: decal buffer sampled by ground and tufts*/prog.p=pr(VQ,LT('p',FP));if(self.Light)Light.init(gl,{pr});/*light patch*/plainStart();
   if(self.Blood&&Blood.FS){tex.w=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex.w);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,Blood.WW,MAXM,0,gl.RGBA,gl.FLOAT,null);for(const k of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST)}/*blood patch*/
   tex.b=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex.b);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,48,MAXM,0,gl.RGBA,gl.FLOAT,null);for(const k of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);
   ms=2048;tex.s=rt(ms,ms,gl.DEPTH_COMPONENT24,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT);fb.s=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb.s);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,tex.s,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
   grd={a:gl.createVertexArray()};gl.bindVertexArray(grd.a);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-110,-135,110,-135,-110,85,110,85]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
   const q=[];for(let b=0;b<3;b++)q.push(b-.499,0,b+.499,0,b-.499,1,b+.499,0,b+.499,1,b-.499,1);tuf={a:gl.createVertexArray(),n:18};gl.bindVertexArray(tuf.a);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(q),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);tuf.i=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,tuf.i);gl.enableVertexAttribArray(6);gl.vertexAttribPointer(6,4,gl.FLOAT,false,0,0);gl.vertexAttribDivisor(6,1);gl.bindVertexArray(null);return true}
-function tufts(a){gl.bindBuffer(gl.ARRAY_BUFFER,tuf.i);gl.bufferData(gl.ARRAY_BUFFER,a,gl.STATIC_DRAW);tuf.c=a.length/4}
+/* tufts of grass, sorted into blocks of ground; the blocks in view are packed into the buffer when that set changes, not every frame */
+function tufts(a){const B=new Map();for(let i=0;i<a.length;i+=4){const k=Math.floor(a[i]/8)+','+Math.floor(a[i+1]/8);let q=B.get(k);if(!q)B.set(k,q={x:Math.floor(a[i]/8)*8+4,y:Math.floor(a[i+1]/8)*8+4,l:[],on:-1});q.l.push(a[i],a[i+1],a[i+2],a[i+3])}
+  tuf.b=[...B.values()];tuf.d=new Float32Array(a.length);tuf.c=0;gl.bindBuffer(gl.ARRAY_BUFFER,tuf.i);gl.bufferData(gl.ARRAY_BUFFER,a.length*4,gl.DYNAMIC_DRAW)}
+function tuftView(){let ch=false;for(const b of tuf.b){const v=seen(b.x,b.y,0,6.2)===2?1:0;if(v!==b.on){b.on=v;ch=true}}if(!ch)return;let o=0;for(const b of tuf.b)if(b.on){tuf.d.set(b.l,o);o+=b.l.length}tuf.c=o/4;if(o){gl.bindBuffer(gl.ARRAY_BUFFER,tuf.i);gl.bufferSubData(gl.ARRAY_BUFFER,0,tuf.d,0,o)}}
 /* queue one copy of a mesh; a and b are its two sets of four numbers */
-function put(n,a0,a1,a2,a3,b0,b1,b2,b3){const m=mesh[n];if(!m)return;let d=m.data,o=m.c*8;if(o+8>d.length){const e=new Float32Array(d.length*2);e.set(d);d=m.data=e}d[o]=a0;d[o+1]=a1;d[o+2]=a2;d[o+3]=a3;d[o+4]=b0;d[o+5]=b1;d[o+6]=b2;d[o+7]=b3;m.c++}
+function put(n,a0,a1,a2,a3,b0,b1,b2,b3){const m=mesh[n];if(!m)return;let d=m.data,o=m.c*8;if(o+8>d.length){const e=new Float32Array(d.length*2);e.set(d);d=m.data=e}d[o]=a0;d[o+1]=a1;d[o+2]=a2;d[o+3]=a3;d[o+4]=b0;d[o+5]=b1;d[o+6]=b2;d[o+7]=b3;if(!m.c++)act.push(m)}
 const GEAR={w_xbow:14,sh_buck:13,sh_tower:13,sh_heat:13,o_knife:13,o_falch:13,w_mace:14,w_great:14,w_pole:14,w_maul:14,w_knife:14,w_club:14,w_falch:14,sh_plank:13,sh_round:13,sh_kite:13,w_bow:13,w_spear:14,w_sword:14,w_long:14,w_axe:14};
-function drawAll(P,t){for(const n in mesh){const m=mesh[n];if(!m.c)continue;const base=n.replace(/_(near|far)$/,'');gl.uniform1f(P.u.uS,m.s);const mode=/^(man|[hbmx]_)/.test(n)||GEAR[base]?0:n.startsWith('arrow')?2:1;gl.uniform1i(P.u.uMode,mode);if(P.u.uFlex)gl.uniform1i(P.u.uFlex,base==='w_bow'?1:base==='w_xbow'?2:0);gl.uniform1i(P.u.uBone,mode===0?(GEAR[base]??-1):n==='flag'?1:-1);gl.bindVertexArray(m.a);gl.drawElementsInstanced(gl.TRIANGLES,m.n,m.t,0,m.c)}}
+/* ---- what is drawn: every copy is tested against the screen and against the ground its shadow falls on. One buffer holds all copies of
+   the frame: those on screen first, then those that only throw a shadow into it; the sun's pass draws both, the main pass the first part. */
+const act=[],st={calls:0,tris:0,sTris:0,inst:0,cut:0};let tol=0,ibuf=null,all=new Float32Array(8192),tmp=new Float32Array(2048);
+const vw={C:1,S:0,se:0,ce:1,x:0,y:0,z:0,hw:0,hh:0,ax:0,ay:0};
+/* 2 on screen, 1 only its shadow, 0 neither. ax, ay: how far a shadow runs across the screen for a metre of height */
+function seen(x,y,z,r){const w=vw,dx=x-w.x,dy=y-w.y,sx=dx*w.C-dy*w.S,g=(dx*w.S+dy*w.C)*w.se,sy=g+(z-w.z)*w.ce;
+  if(sx<w.hw+r&&sx>-w.hw-r&&sy<w.hh+r&&sy>-w.hh-r)return 2;const h=z+r,ex=sx+w.ax*h,ey=sy+w.ay*h;
+  return(sx<ex?sx:ex)<w.hw+r&&(sx>ex?sx:ex)>-w.hw-r&&(sy<ey?sy:ey)<w.hh+r&&(sy>ey?sy:ey)>-w.hh-r?1:0}
+function gather(){let o=0;act.sort((a,b)=>a.i-b.i);st.inst=st.cut=0;
+  for(const m of act){const d=m.data,c=m.c,need=o+c*8;if(need>all.length){const e=new Float32Array(need*2);e.set(all);all=e}if(c*8>tmp.length)tmp=new Float32Array(c*16);
+    m.o=o;m.bite=false;let sN=0;for(let i=0;i<c;i++){const q=i*8;let f=2;if(d[q+7]>=64&&(d[q+7]>>6&7)&&m.mode===0)m.bite=true;
+      if(m.live||m.big);else if(m.mode===0){const b=(d[q]*16+m.cb)*12,x=m.cx,y=m.cy,z=m.cz;f=seen(bones[b]*x+bones[b+1]*y+bones[b+2]*z+bones[b+3],bones[b+4]*x+bones[b+5]*y+bones[b+6]*z+bones[b+7],bones[b+8]*x+bones[b+9]*y+bones[b+10]*z+bones[b+11],m.r)}
+      else if(m.mode===1)f=seen(d[q],d[q+1],m.cz*d[q+3],m.r*d[q+3]);else f=seen(d[q],d[q+1],d[q+2],m.r*Math.max(1,d[q+3]));
+      if(f===2)for(let k=0;k<8;k++)all[o++]=d[q+k];else if(f===1){for(let k=0;k<8;k++)tmp[sN+k]=d[q+k];sN+=8}else st.cut++}
+    m.cm=(o-m.o)>>3;for(let k=0;k<sN;k++)all[o++]=tmp[k];m.c=(o-m.o)>>3;st.inst+=m.c}
+  if(!ibuf)ibuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,ibuf);gl.bufferData(gl.ARRAY_BUFFER,all.subarray(0,o),gl.DYNAMIC_DRAW)}
+/* e: how far (metres) a drawn surface may lie from the true one in this pass */
+function drawAll(P,e,sun,bite){const u=P.u;let S=P.S;if(!S)S=P.S={s:-1,m:-1,f:-1,b:-9};let cull=false;
+  for(const m of act){const c=sun?m.c:m.cm;if(!c||bite!==undefined&&bite!==m.bite)continue;let l=m.L[0];for(let k=1;k<m.L.length&&m.L[k].e<=e;k++)l=m.L[k];
+    if(S.s!==m.s)gl.uniform1f(u.uS,S.s=m.s);if(S.m!==m.mode)gl.uniform1i(u.uMode,S.m=m.mode);if(S.f!==m.flex&&u.uFlex)gl.uniform1i(u.uFlex,S.f=m.flex);if(S.b!==m.bone)gl.uniform1i(u.uBone,S.b=m.bone);
+    if(!sun&&cull!==m.cull){cull=m.cull;cull?gl.enable(gl.CULL_FACE):gl.disable(gl.CULL_FACE)}
+    gl.bindVertexArray(l.a);if(l.off!==m.o){l.off=m.o;gl.vertexAttribPointer(6,4,gl.FLOAT,false,32,m.o*4);gl.vertexAttribPointer(7,4,gl.FLOAT,false,32,m.o*4+16)}
+    if(l.b&&c===1){/* blocks of a big mesh (one copy, unturned): neighbours in the list go out in one call */let a=-1,z=0;for(let k=0;k<=l.b.length;k++){const b=l.b[k],on=b&&seen(b.x,b.y,b.z,b.r)>(sun?0:1);if(on&&a>=0&&b.o===z){z+=b.n;continue}if(a>=0){gl.drawElementsInstanced(gl.TRIANGLES,z-a,l.t,a*l.z,1);st.calls++;st[sun?'sTris':'tris']+=(z-a)/3}if(on){a=b.o;z=a+b.n}else a=-1}continue}
+    gl.drawElementsInstanced(gl.TRIANGLES,l.n,l.t,0,c);st.calls++;st[sun?'sTris':'tris']+=l.n/3*c}
+  if(cull)gl.disable(gl.CULL_FACE)}
 const sun=[-.60,-.60,.74];{const c=Math.cos(Math.PI/4),s=Math.sin(Math.PI/4),x=sun[0],y=sun[1],l=Math.hypot(...sun);sun[0]=(x*c-y*s)/l;sun[1]=(x*s+y*c)/l;sun[2]/=l}
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],nrm=a=>{const l=Math.hypot(...a)||1;return a.map(v=>v/l)};
+/* the wound rows change for few men: send only the rows that differ from last time, in runs */
+let wPrev=null;function wounds(R,w,n){if(!wPrev)wPrev=new Float32Array(R.length);const P=wPrev,go=(a,b)=>gl.texSubImage2D(gl.TEXTURE_2D,0,0,a,w/4,b-a,gl.RGBA,gl.FLOAT,R,a*w);let a=-1,z=0;
+  for(let r=0;r<n;r++){let d=false;for(let i=r*w,e=i+w;i<e;i++)if(P[i]!==R[i]){d=true;P[i]=R[i]}if(!d)continue;if(a>=0&&r-z>12){go(a,z);a=-1}if(a<0)a=r;z=r+1}if(a>=0)go(a,z)}
+const SX=nrm(cross([0,0,1],sun)),SY=cross(sun,SX),Lm=new Float32Array(16);
 /* view: {yaw,pitch,x,y,z,ppm(device px per metre),w,h,ss,dpr} */
-function frame(V,nMen,t){size(V.w,V.h,V.ss);const C=Math.cos(V.yaw),S=Math.sin(V.yaw),se=Math.sin(V.pitch),ce=Math.cos(V.pitch),K=V.ppm*V.ss;
-  for(const n in mesh){const m=mesh[n];if(!m.c)continue;gl.bindBuffer(gl.ARRAY_BUFFER,m.inst);gl.bufferData(gl.ARRAY_BUFFER,m.data.subarray(0,m.c*8),gl.DYNAMIC_DRAW)}
-  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex.b);if(nMen)gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,48,nMen,gl.RGBA,gl.FLOAT,bones.subarray(0,nMen*192));
-  if(tex.w&&Blood.rows&&nMen){gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,tex.w);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,Blood.WW,nMen,gl.RGBA,gl.FLOAT,Blood.rows.subarray(0,nMen*Blood.WW*4));gl.activeTexture(gl.TEXTURE0)}/*blood patch*/
+function frame(V,nMen,t){size(V.w,V.h,V.ss);clockOn();const C=Math.cos(V.yaw),S=Math.sin(V.yaw),se=Math.sin(V.pitch),ce=Math.cos(V.pitch),K=V.ppm*V.ss;
+  {const w=vw,l=1/sun[2];w.C=C;w.S=S;w.se=se;w.ce=ce;w.x=V.x;w.y=V.y;w.z=V.z;w.hw=W/K/2;w.hh=H/K/2;w.ax=-(sun[0]*C-sun[1]*S)*l;w.ay=-(sun[0]*S+sun[1]*C)*se*l-ce;st.calls=st.tris=st.sTris=0;gather()}
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex.b);if(nMen)gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,48,nMen,gl.RGBA,gl.FLOAT,bones);
+  if(tex.w&&Blood.rows&&nMen){gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,tex.w);wounds(Blood.rows,Blood.WW*4,nMen);gl.activeTexture(gl.TEXTURE0)}/*blood patch*/
   /* sun's view */
-  const R=Math.min(62,Math.max(W/K,H/K/se)*.56+2.5),ux=nrm(cross([0,0,1],sun)),uy=cross(sun,ux);const tx=2*R/ms,c0=[V.x,V.y,0],a=Math.round((c0[0]*ux[0]+c0[1]*ux[1])/tx)*tx,b=Math.round((c0[0]*uy[0]+c0[1]*uy[1]+c0[2]*uy[2])/tx)*tx,dz=70;
-  const Lm=new Float32Array([ux[0]/R,uy[0]/R,-sun[0]/dz,0,ux[1]/R,uy[1]/R,-sun[1]/dz,0,ux[2]/R,uy[2]/R,-sun[2]/dz,0,-a/R,-b/R,(c0[0]*sun[0]+c0[1]*sun[1])/dz,1]);
+  const R=Math.min(62,Math.max(W/K,H/K/se)*.56+2.5),ux=SX,uy=SY;const tx=2*R/ms,c0=[V.x,V.y,0],a=Math.round((c0[0]*ux[0]+c0[1]*ux[1])/tx)*tx,b=Math.round((c0[0]*uy[0]+c0[1]*uy[1]+c0[2]*uy[2])/tx)*tx,dz=70;
+  for(let i=0;i<3;i++){Lm[i*4]=ux[i]/R;Lm[i*4+1]=uy[i]/R;Lm[i*4+2]=-sun[i]/dz}Lm[12]=-a/R;Lm[13]=-b/R;Lm[14]=(c0[0]*sun[0]+c0[1]*sun[1])/dz;Lm[15]=1;
   const com=(P,shd)=>{gl.useProgram(P.p);const u=P.u;gl.uniform4f(u.uCam,C,S,V.x*C-V.y*S,(V.x*S+V.y*C)*se+V.z*ce);gl.uniform4f(u.uPit,se,ce,(V.x*S+V.y*C)*ce-V.z*se,130);gl.uniform4f(u.uZ,2*K/W,2*K/H,0,0);gl.uniformMatrix4fv(u.uL,false,Lm);gl.uniform1i(u.uShadow,shd?1:0);if(u.uT)gl.uniform1f(u.uT,t);if(u.uStyle)gl.uniform1i(u.uStyle,style);if(u.uB)gl.uniform1i(u.uB,0);if(u.uSh){gl.uniform1i(u.uSh,1);gl.uniformMatrix4fv(u.uL2,false,Lm);gl.uniform3fv(u.uSun,sun);gl.uniform1f(u.uPx,K)}if(self.Light)Light.com(gl,u,tex.s,R,V)/*light patch*/};
-  gl.bindFramebuffer(gl.FRAMEBUFFER,fb.s);gl.viewport(0,0,ms,ms);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,2);com(prog.ms,true);drawAll(prog.ms,t);gl.disable(gl.POLYGON_OFFSET_FILL);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fb.s);gl.viewport(0,0,ms,ms);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,2);com(prog.ms,true);drawAll(prog.ms,.8*tx,true);{const e=.45/V.ppm;if(!(Math.abs(e/tol-1)<.07))tol=e}gl.disable(gl.POLYGON_OFFSET_FILL);
   gl.bindFramebuffer(gl.FRAMEBUFFER,fb.f);gl.viewport(0,0,W,H);gl.clearColor(.92,.87,.74,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tex.s);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,tex.g);
   pal[189]=S*ce*-1;pal[190]=-C*ce;pal[191]=se;
-  com(prog.m,false);gl.uniform3fv(prog.m.u.uPal,pal);if(tex.w&&prog.m.u.uWd)gl.uniform1i(prog.m.u.uWd,4);/*blood patch*/drawAll(prog.m,t);
+  const men=(P,bite)=>{com(P,false);gl.uniform3fv(P.u.uPal,pal);if(tex.w&&P.u.uWd)gl.uniform1i(P.u.uWd,4);/*blood patch*/drawAll(P,tol,false,bite)};
+  if(plain)plainReady();if(prog.n){men(prog.n,false);let b=false;for(const m of act)b=b||m.bite;if(b)men(prog.m,true)}else men(prog.m);
   com(prog.g,false);gl.uniform1i(prog.g.u.uG,2);if(self.Marks)Marks.bind(gl,prog.g.u,K);/*marks patch*/gl.bindVertexArray(grd.a);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
-  if(tuf.c&&V.ppm>16){com(prog.t,false);if(prog.t.u.uG)gl.uniform1i(prog.t.u.uG,2);/*land patch*/if(self.Marks)Marks.bind(gl,prog.t.u,K);/*marks patch*/gl.bindVertexArray(tuf.a);gl.drawArraysInstanced(gl.TRIANGLES,0,tuf.n,tuf.c)}
+  if(tuf.b&&V.ppm>16)tuftView();if(tuf.c&&V.ppm>16){com(prog.t,false);if(prog.t.u.uG)gl.uniform1i(prog.t.u.uG,2);/*land patch*/if(self.Marks)Marks.bind(gl,prog.t.u,K);/*marks patch*/gl.bindVertexArray(tuf.a);gl.drawArraysInstanced(gl.TRIANGLES,0,tuf.n,tuf.c)}
   if(style===1&&self.Light)Light.passes(gl,fb,W,H,K,V);/*light patch: SSAO and bloom*/gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,V.w,V.h);gl.disable(gl.DEPTH_TEST);gl.useProgram(prog.p.p);const u=prog.p.u;[['uC',fb.c],['uX',fb.x],['uD',fb.d],['uPa',tex.p]].forEach(([n,x],i)=>{gl.activeTexture(gl.TEXTURE3+i);gl.bindTexture(gl.TEXTURE_2D,x);gl.uniform1i(u[n],3+i)});gl.uniform2f(u.uR,W,H);gl.uniform1f(u.uPx,K);gl.uniform1f(u.uRange,260);gl.uniform1f(u.uDpr,V.dpr*V.ss);gl.uniform2f(u.uOff,0,0);gl.uniform1f(u.uInk,V.ink||0);if(u.uStyle)gl.uniform1i(u.uStyle,style);gl.uniform1f(u.uFoc,(((V.foc||0)*.731+.13)%1)*.8+.1);if(self.Light)Light.fin(gl,u,V);/*light patch*/gl.bindVertexArray(grd.a);gl.drawArrays(gl.TRIANGLES,0,3);
-  gl.bindVertexArray(null);for(const n in mesh)mesh[n].c=0}
+  clockOff();gl.bindVertexArray(null);for(const m of act)m.c=0;act.length=0}
 /* world point to CSS pixels */
-function project(V,x,y,z){const C=Math.cos(V.yaw),S=Math.sin(V.yaw),se=Math.sin(V.pitch),ce=Math.cos(V.pitch),k=V.ppm/V.dpr,dx=x-V.x,dy=y-V.y;return[V.w/V.dpr/2+(dx*C-dy*S)*k,V.h/V.dpr/2-((dx*S+dy*C)*se+(z-V.z)*ce)*k]}
-return{get style(){return style},set style(v){style=v?1:0},has:n=>!!mesh[n],init,addMesh,texImg,tufts,put,frame,project,bones,MAXM,get gl(){return gl}}})();
+let pw=NaN,pt=NaN,pC=1,pS=0,ps=0,pc=1;
+function project(V,x,y,z){if(V.yaw!==pw||V.pitch!==pt){pw=V.yaw;pt=V.pitch;pC=Math.cos(pw);pS=Math.sin(pw);ps=Math.sin(pt);pc=Math.cos(pt)}const k=V.ppm/V.dpr,dx=x-V.x,dy=y-V.y;return[V.w/V.dpr/2+(dx*pC-dy*pS)*k,V.h/V.dpr/2-((dx*pS+dy*pC)*ps+(z-V.z)*pc)*k]}
+return{stats:st,near,get gpuMs(){return gpuMs},get style(){return style},set style(v){style=v?1:0},has:n=>!!mesh[n],init,addMesh,texImg,tufts,put,frame,project,bones,MAXM,get gl(){return gl}}})();
