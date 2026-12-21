@@ -58,7 +58,7 @@ const QUIET=[
  m=>['mroll',[[.45,{hip:[0,0,.96],lean:-.05,hp:-.16,hy:-.35},0],[.90,{hip:[0,0,.97],lean:-.03,hp:.04,hy:.35},0],[1.30,{hy:0},0],[1.65,{},0]]]];
 const ok=PLUG.kill;PLUG.kill=(a,d)=>{ok(a,d);if(master(a)&&a.fight&&!a.shoots&&R()<.5)my(a).after=F.T+rr(.35,.6)};
 /* tick: the quiet clip, and the quick cut that follows a knee kick */
-const ot=PLUG.tick;PLUG.tick=(dt,men,T)=>{ot(dt,men,T);for(const m of men){if(m.dead||m.see||m.shoots||!master(m)||!m.fight||!m.myMaster)continue;const s=m.myMaster,c=m.clip;
+const ot=PLUG.tick;PLUG.tick=(dt,men,T)=>{ot(dt,men,T);for(const m of Rk.masters){if(m.dead||m.shoots||!m.fight||!m.myMaster)continue;const s=m.myMaster,c=m.clip;
  if(s.nx){const e=s.nx.e;if(e.dead||T-s.nx.t>1.2)s.nx=null;else if((!busy(m)||c&&!c.weak&&!c.dead&&!c.locked&&c.t>c.Ti+.10)&&gap(m,e)<reachOf(m)+.6){s.nx=null;F.attack(m,e,{quick:1,name:THEN[kindOf(m)]||'over'});continue}}
  if(s.after&&T>=s.after){if(busy(m)&&!c.soft){if(T-s.after>1.2)s.after=0;continue}s.after=0;if(!nearest(m,3)){const[n,k]=F.one(QUIET)(m);play(m,n,k,{soft:1})}}}};
 /* a knee kick that lands is followed by a cut */

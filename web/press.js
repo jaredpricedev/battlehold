@@ -42,7 +42,11 @@ function bthink(S,T,dt){
     if(A&&B&&(master(A)||master(B))&&(A.duel||B.duel)){if(f>0)tsx[i-1]-=.7;if(f<7)tsx[i+1]+=.7;if(f>1)tsx[i-2]-=.3;if(f<6)tsx[i+2]+=.3}}
   /* swaps with the second rank, ganging up, bashes */
   for(let t=0;t<2;t++)for(let i=0;i<N;i++){
-    const L=files[KEY[t][i]],E=files[KEY[1-t][i]],m=L[0];if(!m||m.dead)continue;const p=P(m);
+    const L=files[KEY[t][i]],E=files[KEY[1-t][i]];
+    /* the front man has run: the next one steps up at once, and the runner falls in at the back if he rallies.
+       Every filled gap is two more men fighting (about 1 ms a step over the whole front), so only where the camera looks */
+    if(L[0]&&L[0].routed&&!L[0].duel&&(!F.view||Math.abs(L[0].x-F.view.x)<8)){const k=L.findIndex(c=>!c.routed&&!c.dead&&!c.maim);if(k>0){const r=L.splice(0,k);L.push(...r);L[0].run=2.7;ST.fill=(ST.fill||0)+1}}
+    const m=L[0];if(!m||m.dead)continue;const p=P(m);
     if(!m.duel&&!F.busy(m)){
       if(p.fl&&(p.fl.dead||T>p.flT))p.fl=null;
       if(!p.fl&&p.hu<=T){const f=i&7;let be=null,bd=3.7;
@@ -61,9 +65,9 @@ function battle(dt,men,T){
   const S=self.__t&&self.__t.S;if(!S||!S.files)return;
   if(S!==lastBattle){lastBattle=S;resetBattle();acc=0}
   acc+=dt;if(acc>=.25){bthink(S,T,acc);acc=0}
-  const k=1-Math.exp(-dt*.8);
+  const k=1-Math.exp(-dt*.8),pl=F.orders&&F.orders.player;
   for(let i=0;i<N;i++){sy[i]+=(tsy[i]-sy[i])*k;sx[i]+=(tsx[i]-sx[i])*k}
-  for(let n=0;n<men.length;n++){const m=men[n];if(m.c===undefined||m.dead||m.routed||F.orders?.player(m))continue;const i=m.c*NF+m.f,d=m.duel;
+  for(let n=0;n<men.length;n++){const m=men[n];if(m.c===undefined||m.dead||m.routed||pl&&pl(m))continue;const i=m.c*NF+m.f,d=m.duel;
     if(d){if(m.r===0&&m===d.a){d.cy=LINE+OFF[m.c]+sy[i];d.cx=slotX(m.c,m.f)+sx[i];d.tempo=1.35+.3*Math.abs(wv[i])}continue}
     const p=m.pr;
     if(!F.busy(m)){m.tx+=sx[i];m.ty+=sy[i]}
@@ -80,11 +84,11 @@ function battle(dt,men,T){
 /* ================= Band: 5v5, 20v20 ================= */
 let acc2=0,masters=[];
 function bandTick(dt,men,T){
-  const BS=self.__t&&self.__t.S&&self.__t.S.T&&self.__t.S.T.px!==undefined&&self.__t.S.T.ph>=2?self.__t.S.T:null;
+  const BS=Band.live(),bt=BS?BS.t:T;
   masters.length=0;
-  for(let n=0;n<men.length;n++){const m=men[n];if(!m.dead&&m.bd&&!m.see&&!m.shoots&&master(m))masters.push(m)}
-  for(let n=0;n<men.length;n++){const m=men[n];if(m.dead||!m.bd||m.see||m.shoots)continue;const b=m.bd,tg=b.tg,p=P(m);
-    if(b.go>T)continue;
+  for(const m of Ranks.masters)if(!m.dead&&!m.routed&&m.bd)masters.push(m);
+  for(let n=0;n<men.length;n++){const m=men[n];if(m.dead||m.routed||!m.bd||m.see||m.shoots)continue;const b=m.bd,tg=b.tg,p=P(m);
+    if(b.go>bt)continue;
     const free=!m.duel&&!(m.clip&&!m.clip.soft);
     if(free&&tg&&!tg.dead&&b.role!=='rescue'&&b.role!=='fall'&&b.role!=='rest'){
       /* a recruit stops short of the press and looks first */
@@ -98,7 +102,7 @@ function bandTick(dt,men,T){
       /* room round a legend */
       if(!OFFF.room&&masters.length&&b.role==='wait')for(const M of masters){if(M.t===m.t)continue;const dx=m.tx-M.x,dy=m.ty-M.y,d=hyp(dx,dy);if(d<4.1&&d>.01){m.tx=M.x+dx/d*4.1;m.ty=M.y+dy/d*4.1}}}
     /* a man coming up keeps his place in the line */
-    if(BS&&p.sl!==undefined&&free&&b.role!=='wait'&&b.role!=='flank'&&b.role!=='rescue'&&b.role!=='fall'&&b.role!=='rest'&&p.hu<=T&&!p.help&&!(b.bbp&&T<b.bbT)){const k=cl((p.sl-(m.x*BS.px+m.y*BS.py))*.6,-2.2,2.2);m.tx+=BS.px*k;m.ty+=BS.py*k}
+    if(BS&&p.sl!==undefined&&free&&b.role!=='wait'&&b.role!=='flank'&&b.role!=='rescue'&&b.role!=='fall'&&b.role!=='rest'&&p.hu<=T&&!p.help&&!(b.bbp&&bt<b.bbT)){const k=cl((p.sl-(m.x*BS.px+m.y*BS.py))*.6,-2.2,2.2);m.tx+=BS.px*k;m.ty+=BS.py*k}
     /* pace of a duel: a surge speeds it, a waver slows it */
     if(m.duel&&m===m.duel.a){const d=m.duel,q=P(d.b);let f=1;if(p.sg>T||q.sg>T)f*=p.sg>T&&q.sg>T?1:1.22;if(p.wv>T||q.wv>T)f*=.82;d.tempo*=f}
   }
@@ -110,7 +114,7 @@ function bandTick(dt,men,T){
 const srt=[[],[]];
 function bandThink(men,T,dt,BS){
   /* places in the line: the living men of a side, sorted across the front, spaced evenly about their middle (gaps close) */
-  if(BS){srt[0].length=srt[1].length=0;for(const m of men)if(!m.dead&&m.bd&&!m.see&&!m.shoots&&m.hp>0)srt[m.t].push(m);
+  if(BS){srt[0].length=srt[1].length=0;for(const m of men)if(!m.dead&&!m.routed&&!m.maim&&m.bd&&!m.see&&!m.shoots&&m.hp>0)srt[m.t].push(m);
     for(let t=0;t<2;t++){const L=srt[t],n=L.length;if(!n)continue;for(const m of L)m.pr?0:P(m),m.pr.lam=m.x*BS.px+m.y*BS.py;L.sort((a,b)=>a.pr.lam-b.pr.lam);let mid=0;for(const m of L)mid+=m.pr.lam;mid/=n;const sp=n>8?.95:1.75;L.forEach((m,i)=>{m.pr.sl=mid+(i-(n-1)/2)*sp})}}
   const dl=[];
   for(const d of F.duels){const{a,b}=d;if(!a.bd||a.dead||b.dead||d.cho)continue;const x=a.t?b:a,y=a.t?a:b;
@@ -125,7 +129,7 @@ function bandThink(men,T,dt,BS){
   /* a comrade down with no foe on him: a friend comes, crouches and pulls him up or back */
   if(!OFFF.help)for(const m of men){if(m.dead||!m.bd||m.see||m.shoots||!m.clip||!m.clip.down||m.duel)continue;const p=P(m);if(p.helpT>T)continue;
     let near=false;for(const e of men)if(e.t!==m.t&&!e.dead&&!e.see&&F.gap(e,m)<1.8){near=true;break}if(near)continue;
-    let h=null,hd=7;for(const c of men){if(c===m||c.t!==m.t||c.dead||c.see||c.shoots||c.duel||hurtc(c)||F.busy(c)||!c.bd||c.bd.role==='rescue'||c.bd.role==='fall'||c.bd.go>T)continue;const d=F.gap(c,m);if(d<hd){hd=d;h=c}}
+    let h=null,hd=7;for(const c of men){if(c===m||c.t!==m.t||c.dead||c.see||c.shoots||c.duel||hurtc(c)||F.busy(c)||!c.bd||c.bd.role==='rescue'||c.bd.role==='fall'||c.routed||c.bd.go>(BS?BS.t:T))continue;const d=F.gap(c,m);if(d<hd){hd=d;h=c}}
     if(!h)continue;p.helpT=T+5;const q=P(h);q.help=m;q.helpT=T+3}
   for(const m of men){const p=m.pr;if(!p||!p.help)continue;const d0=p.help;
     if(m.dead||d0.dead||T>p.helpT||m.duel||F.busy(m)&&!m.clip.soft){p.help=null;continue}

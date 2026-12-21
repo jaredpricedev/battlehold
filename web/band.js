@@ -7,7 +7,7 @@ const gap=(a,b)=>hyp(a.x-b.x,a.y-b.y);
 const hl=m=>!!(m.clip&&(m.clip.down||m.clip.weak));
 const two=m=>F.kindOf(m)==='two';
 const oth=(d,m)=>d.a===m?d.b:d.a;
-const newB=()=>({tg:null,tgT:-9,role:'',nx:0,side:0,rt:0,fell:0,go:0,att:0,ex:0,xl:[null,null],lastX:null,wn:0,pur:0,l:0,dp:0,sp:2,res:null,swap:null,resT:0,swapT:0,fchk:0,fx:0,fy:0,fEnd:0,restT:0,rest0:0,heal:0,bbp:null,bbT:0,bbs:0,bax:0,bay:1,bmx:0,bmy:0,bbR:-9,ang:0,angT:0,hx:0,hy:0,beat:0,bAt:0,sur:-99,ch:-1,ph:rr(0,6),pa:0});
+const newB=()=>({tg:null,tgT:-9,role:'',nx:0,side:0,rt:0,fell:0,go:0,att:0,ex:0,xl:[null,null],lastX:null,wn:0,pur:0,l:0,dp:0,sp:2,res:null,swap:null,resT:0,swapT:0,fchk:0,fx:0,fy:0,fEnd:0,restT:0,rest0:0,heal:0,bbp:null,bbT:0,bbs:0,bax:0,bay:1,bmx:0,bmy:0,bbL:-9,bbQ:0,bbR:-9,ang:0,angT:0,hx:0,hy:0,beat:0,bAt:0,sur:-99,ch:-1,ph:rr(0,6),pa:0});
 const cap=e=>e.bd.cap;
 const stub=m=>m.tr&&m.tr.includes('stubborn');
 const runC=m=>3.0+.4*cl(m.q.agg,.5,1.6);
@@ -50,6 +50,7 @@ function opening(dt,S,all,L){
 /* ---- scoring a target ---- */
 function score(m,e,S){
   const b=m.bd,g=e.bd;let s=gap(m,e);
+  if(S.wide)s+=.7*Math.abs((e.x-m.x)*S.px+(e.y-m.y)*S.py);/* in a line the man straight ahead is his, not one across his neighbour */
   if(e.duel){const p=oth(e.duel,e);const own=b.tg===e&&b.role==='flank'?1:0;
     if(g.ex-own>=g.cap)s+=40;else s+=1.2+(g.ex-own)*2.2;
     const th=(1-p.hp/p.max)*2.5+(p.bd.att>=2?1.5:0)+(hl(p)?2:0);s-=th*(1+.5*m.q.loyal)}
@@ -120,7 +121,7 @@ function findRescues(S){
   for(let tm=0;tm<2;tm++){const own=S.L[tm],foes=S.L[1-tm];
     for(const f of own){const fb=f.bd;
       if(fb.role==='fall'||fb.role==='rest')continue;
-      const need=(f.clip&&(f.clip.down||f.clip.name==='kneel'))||(f.hp<f.max/3&&fb.att>=2);
+      const need=(f.clip&&(f.clip.down||f.clip.name==='kneel'))||(fb.att>=2&&(f.hp<f.max/3||f.morale<.32));
       if(!need)continue;
       if(fb.resBy&&!fb.resBy.dead&&fb.resBy.bd.role==='rescue'&&fb.resBy.bd.res===f)continue;
       let r=null,rs=1e9;
@@ -155,6 +156,8 @@ function detectBB(S){
       for(const e of foes)if(hyp(e.x-mx,e.y-my)<4.6)E++;
       for(const c of own)if(hyp(c.x-mx,c.y-my)<5.5)Fc++;
       if(Fc!==2||E<3)continue;
+      /* nobody comes at them (a held line stays in its place): after a few seconds they go forward instead of standing there for good */
+      const fb=f.bd;if(m.duel||f.duel||!(t-b.bbL<2))b.bbQ=t;b.bbL=fb.bbL=t;fb.bbQ=b.bbQ;if(t-b.bbQ>3.5)continue;
       let A=null,ad=1e9;for(const e of foes){const d=hyp(e.x-mx,e.y-my);if(d<ad&&d<6){ad=d;A=e}}
       if(!A)continue;
       let B2=null,bd=0;for(const e of foes){if(e===A)continue;const d=gap(e,A);if(hyp(e.x-mx,e.y-my)<6&&d>bd){bd=d;B2=e}}
@@ -170,6 +173,9 @@ function bbSpot(m){const b=m.bd;return[b.bmx+b.bax*b.bbs*.32,b.bmy+b.bay*b.bbs*.
 /* ---- one man's decision ---- */
 function seek(m,S,foes,own){
   const b=m.bd,t=S.t;let tg=b.tg;
+  if(tg&&tg.routed&&!tg.dead){/* he turned his back: one cut after him if he is still in reach, but nobody leaves the fight to run him down */
+    b.tg=null;if(!F.busy(m)&&!(m.morale<.4)&&gap(m,tg)<F.reachOf(m)+.7&&R()<.7){m.hh=at2(tg.y-m.y,tg.x-m.x);F.attack(m,tg,{quick:1,flank:1});S.st.part=(S.st.part||0)+1;return}
+    tg=null}
   if(!tg||tg.dead||(t>=b.rt&&t-b.tgT>1)){
     b.rt=t+rr(.3,.6);let best=null,bs=1e9;
     for(const e of foes){const s=score(m,e,S);if(s<bs){bs=s;best=e}}
@@ -225,7 +231,7 @@ function separate(all,dt,t){
 
 function tick(dt,men,S){
   if(!S.st)start(S,men);
-  dtOf=dt;const t=S.t+=dt;
+  dtOf=dt;const t=S.t+=dt;cur=S;seen=F.T;
   const L=S.L,all=S.all,L0=L[0],L1=L[1];L0.length=L1.length=all.length=0;
   for(let i=0;i<men.length;i++){const m=men[i];if(m.dead||m.routed)continue;const b=m.bd||(m.bd=newB());(m.t?L1:L0).push(m);all.push(m);b.att=0;b.ex=0;b.pur=0;b.wn=0;b.cap=1}
   if(S.q&&t-S.ln>=1.5){if(t<S.q.e){F.note(S.q.s);S.ln=t}S.q=null}
@@ -242,9 +248,13 @@ function tick(dt,men,S){
   for(let tm=0;tm<2;tm++){const n=L[tm].length,o=L[1-tm].length;if(n===1&&o>=2&&!S.lm[tm]){S.lm[tm]=1;const m=L[tm][0];m.q.agg*=1.15;m.q.def+=.03;say(S,`${m.name} is the last man standing.`,6)}}
   if((S.rt-=dt)<=0){S.rt=.2;findRescues(S)}
   if((S.bbt-=dt)<=0){S.bbt=.3;detectBB(S)}
-  const n=all.length,k0=S.k++%n;
+  S.wide=c0>4&&c1>4;const n=all.length,k0=S.k++%n;
   for(let i=0;i<n;i++){const m=all[(i+k0)%n];act(m,S,L[1-m.t],L[m.t],dt)}
   for(const m of all){const b=m.bd;if(b.att>=3&&t-b.sur>10){b.sur=t;S.st.sur++;say(S,`${m.name} is surrounded.`,3)}}
   separate(all,dt,t);
 }
-return{tick,start}})();
+/* the company fight going on right now, once the lines have met (press.js and crowd.js keep its shape), or null.
+   Its times (go, bbT) are counted on S.t, which starts again with every round, not on Fight.T */
+let cur=null,seen=-9;
+const live=()=>cur&&cur.ph>=2&&F.T-seen>=0&&F.T-seen<.2?cur:null;
+return{tick,start,live}})();
