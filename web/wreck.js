@@ -2,7 +2,7 @@
    1. Shields take damage from every blocked blow (most from axes, two-handers and heavy blows). The damage shows as scratches, then cracks, then bites out of the rim
       (Paint.put is wrapped so the shield's dents number also carries cracks, bites and armour dents; the shader reads them, see the paint.js patch).
       At full damage the shield splits into two or three pieces that fly, bounce and lie where they land. The man fights on without it (m.sh=null, m.hadSh=1, so shieldy(m) is false at once).
-      The engine's own random shield break (fight.js land()) is caught as well and drawn the same way.
+      The engine's own shield break (fight.js land()) is caught as well and drawn the same way.
    2. A hard blow to the head can knock the helmet off. It flies, bounces and stays. m.look.helm becomes 'none' (his hair or h_back shows) and m.look.helmLost keeps the old name,
       so wounds.js reads the lost head armour straight from m.look.
    3. Spear and pole shafts snap on hard parries (axes and two-handers most). The head half flies off; the man keeps a broken haft (a short weapon, W.x_sp0..2 / x_pl0..2)
@@ -26,11 +26,15 @@ const wrBy=new Map(),pend=[],pendSnap=[];
 const S=m=>{let w=m.wr;if(!w){w=m.wr={sd:0,cr:0,nm:0,ad:0,sh:m.sh,w0:m.w,stub:0,helm:null,done:0};wrBy.set(m.seed,m)}return w};
 /* ---------------------------------------------------------------- logic: damage to gear */
 const KIND=a=>W[a.w]?W[a.w].kind:'';
-const hard=(a,q)=>{const k=KIND(a),n=a.w;let p=k==='axe'?(n==='w_axe'?1.7:n==='w_mace'||n==='w_club'?1.15:1.3):k==='two'?(n==='w_maul'?1.35:1.65):k==='spear'?.5:k==='blade'?1:.6;if(q.heavy)p*=1.5;if(q.kick||q.shield||q.body)p*=.35;if(q.dmg>1)p*=1+(q.dmg-1)*.3;p*=1+(a.q&&a.q.crush||0)*.8;return self.Arms?Arms.shd(a,q,p):p/*lead r9*/};
+F.shields=SHD;
+F.syncWear=m=>{
+  const w=S(m);w.sd=1-m.shieldHP;
+  w.cr=w.sd>.78?3:w.sd>.55?2:w.sd>.30?1:0;
+  w.nm=(w.sd>.86?4:0)|(w.sd>.66?2:0)|(w.sd>.46?1:0);
+};
 function onClash(a,d,q,how,C,dir,push){if(!a||!d||!q)return;
   if(how==='shield'&&shieldy(d)){const w=S(d),sh=SHD[d.sh]||SHD.sh_plank;if(!w.sh)w.sh=d.sh;w.sh=d.sh;
-    const dm=.55*hard(a,q)*rg(.75,1.3)/sh.dur;w.sd+=dm;
-    w.cr=w.sd>.78?3:w.sd>.55?2:w.sd>.30?1:0;w.nm=(w.sd>.86?4:0)|(w.sd>.66?2:0)|(w.sd>.46?1:0);
+    const dm=1-d.shieldHP-w.sd;F.syncWear(d);
     if(pend.indexOf(d)<0)pend.push(d);w.hit={dir,C:C&&C.slice(),a};if(F.gore!==0&&GL&&C&&w.sd>.3&&rnd()<.5*Math.min(1,dm*8))F.chips(C,dir,2+(dm*10|0))}
   else if((how==='parry'||how==='off')&&d.w&&STUBS[d.w]&&how==='parry'){const k=KIND(a),n=a.w;let p=k==='axe'?(n==='w_axe'?.075:.05):k==='two'?(n==='w_maul'?.09:.10):k==='blade'?.016:0;if(q.heavy)p*=1.6;if(d.w==='w_pole')p*=.8;
     p*=4*(d.st===0?1.15:d.st===1?1:.85);if(F.gore===0)p=0;if(p>0&&rnd()<p&&pendSnap.findIndex(x=>x.d===d)<0)pendSnap.push({d,a,C:C&&C.slice(),dir})}}
@@ -144,7 +148,7 @@ function spawnStub(m,name,src,i,dir){if(!GL)return;try{const h=haft(src,i);if(!h
     const p=mkPiece({parts:[h.stub],bone:14,fr,mn:[-.05,-.3,-.05],mx:[.05,h.yc,.05],mode:'long',key:[0,1,0],own:m,v:[0,0,0],w:[0,0,0]});fling(p,dir+rg(-.5,.5),rg(.8,2),rg(1.2,2.4),rg(5,12));p.dents=0;return p}catch(e){F.wreckErr=e}}
 /* the events themselves */
 const CNT=F.wreckCount={shield:0,helm:0,haft:0};const say=(k,m,a)=>{CNT[k]++;try{H.wrecked&&H.wrecked(k,m,a)}catch(e){}};
-function loseShield(m,dir,C,a,engine){const w=S(m),name=w.sh||'sh_plank';if(!engine){m.sh=null}m.hadSh=1;w.done=1;w.sd=1;
+function loseShield(m,dir,C,a,engine){const w=S(m),name=w.sh||'sh_plank';if(!engine){m.sh=null}m.hadSh=1;m.shieldHP=0;w.done=1;w.sd=1;
   if(GL)spawnShield(m,name,dir,C);else for(let i=F.stuck.length;i--;){const s=F.stuck[i];if(s.m===m&&s.b===13)F.stuck.splice(i,1)}
   const p=m.hurtPos||[m.x,m.y,1.2];if(F.chips){try{F.chips(C||[m.x,m.y,1.2],dir,18);F.chips(C||[m.x,m.y,1.2],dir,12)}catch(e){}}
   if(!engine){if(F.hit)F.hit(.1);H.shake?.(.7,dir);self.Arms?.ev('shatter',{d:m})}

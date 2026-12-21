@@ -41,7 +41,7 @@ function leaves(d,a,q,o){const b=meet(d,a),ba=meet(a,d),tm=timing(a,d,q,o),rt=re
   let pr=readP(d,a,q,o,b);const late=sig(-(tm.Ti-(tell*tm.Tw+rt+pt))/.03),P=pers(d),hb=habit(b);let rest=1;
   if(o.feint&&A[o.feint]){const g=A[o.feint],sl2=sig((tm.Ti+.06-(.7*tm.Tw+.03+rt*1.15+pt))/.03),pcm=clamp(.86-.55*d.skill+(P.gu-1)*.18-(master(d)?.05:0),.12,.9)*Math.pow(.85,Math.min(4,b.ff)),pf=clamp(.40+.5*d.skill-.1*a.skill+.05*Math.min(3,b.ff),.2,.95),rec=sl2*pf;
     ad('bite',pcm*(1-rec),1,{q2:g});ad('recover',pcm*rec,0);rest=1-pcm;pr=clamp(pr-.08,.1,.96)}
-  const tip=q.tip||q.heavy||q.leap,pv=clamp((tip?.30:.12)*P.vo*(.4+.8*d.skill)*(master(d)?1:.6)*(shieldy(d)?.3:1)*(o.fl?.2:1)*(d.stam<.25?.4:1),0,.35);
+  const tip=q.tip||q.heavy||q.leap,pv=!F.canBack(d)?0:clamp((tip?.30:.12)*P.vo*(.4+.8*d.skill)*(master(d)?1:.6)*(shieldy(d)?.3:1)*(o.fl?.2:1)*(d.stam<.25?.4:1),0,.35);
   const w1=rest*late;if(w1>0){const pg=hb?clamp(.5*hb.s*(.6+.4*d.skill),0,.6):0;if(hb&&hb.n===q.n)ad('guessok',w1*pg,0);else if(hb)ad('guessbad',w1*pg,1,{q2:A[hb.n]||lookalike(a,q)});ad('late',w1*(1-pg),1,{late:1})}
   const w2=rest*(1-late);ad('void',w2*pv*pr,0);ad('read',w2*(1-pv)*pr,0);ad('mis',w2*(1-pr),1,{q2:lookalike(a,q)});
   return{L,pf:L.reduce((s,x)=>s+(x.fail?x.w:0),0),tm,rt}}
@@ -130,7 +130,7 @@ function* baitEx(S){const{a,b}=S,ia=a.skill*(.4+.6*a.stam)*(.6+.8*pers(a).ba)+R(
   if(R()>take){cap(y,'sees the bait',2,0,'g');st('baitsRefused');yield .8;return}
   const pickBlow=(m,f,ln)=>{const c=F.choices(m,f),z={};for(const n in c){const q=A[n];if(q&&q.wind&&q.wind.hr&&q.end&&q.end.hr&&q.cd&&!q.off&&!q.both&&(!ln||q.h===ln)&&!q.heavy&&!q.turn&&!q.air&&!q.gift&&!q.kick&&!q.body&&!q.shield&&!q.dirt&&!q.rank&&!q.far&&!q.tip===!q.tip)z[n]=c[n]}return Object.keys(z).length?pick(z):null};
   const nm=pickBlow(y,x,line==='head'?'head':'body');if(!nm)return;cap(y,'takes the bait',2,0,'r');st('baitTaken');
-  const voidIt=R()<.5,t1=F.attack(y,x,{name:nm,how:voidIt?'dodge':'parry',quick:1,force:1});if(typeof t1!=='number')return;
+  const voidIt=F.canBack(x)&&R()<.5,t1=F.attack(y,x,{name:nm,how:voidIt?'dodge':'parry',quick:1,force:1});if(typeof t1!=='number')return;
   if(voidIt){bm(x).pend={a:y,T:F.T,k:'void',void:true,q2:null,late:0,graze:0};st('voids')}
   S.ok=1;yield t1+.08;if(x.dead||y.dead)return;{const bx=bm(x);if(F.T-(bx.ripCap||-99)>7){bx.ripCap=F.T;cap(x,'ripostes',2,0,'g')}}st('ripostes');bm(x).ripAt=F.T;const hitIt=R()<.72,n2=pickBlow(x,y,null);if(!n2){S.ok=0;return}const t2=F.attack(x,y,{name:n2,quick:1,force:1,how:hitIt?'hit':'parry'});if(typeof t2!=='number'){S.ok=0;return}
   if(hitIt)noteLog(`${x.name} baits ${y.name} and punishes it.`);yield t2+.3;S.ok=0}

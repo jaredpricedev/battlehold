@@ -115,7 +115,7 @@ BL.turn=c=>{const nm=ANS[c.k]||ANS.blade,cand=nm.filter(n=>A[n]&&(!PLUG.can||PLU
   const w=F.tame?F.tame(wind,.9):wind,ansP=mixP({},w,.9,c.g);if(c.k==='dual'||c.sh){delete ansP.hl;delete ansP.sn}
   const mid=mixP(con,ansP,.4,c.g);return{con,conk:wcon(c,dir,h.r),pre,give:mid,after:[[.07,mid,1],[.17,ansP,3],[.38,mixP(ansP,{},.25,c.g),0]],end:.58,myD:{ans:an}}};
 /* parry while stepping back */
-BL.stepback=c=>{if(c.far||c.lc[1]>.46||c.lc[2]>1.5)return null;const back=.13,bt=.24;c.opt={back,bt};c.Ce=[c.lc[0],c.lc[1]+back*(bt-.03)/bt,c.lc[2]];c.rf=.8;
+BL.stepback=c=>{if(!F.canBack(c.d,.42)||c.far||c.lc[1]>.46||c.lc[2]>1.5)return null;const back=.13,bt=.24;c.opt={back,bt};c.Ce=[c.lc[0],c.lc[1]+back*(bt-.03)/bt,c.lc[2]];c.rf=.8;
   const dir=c.P==='V'?N([-.94,.22,.14+.2*c.sg]):c.P==='T'?N([-.5*c.sg0,.5,.6]):N([-.2*c.sg0,.2,.96]),s=stance(c,{hip:[0,-.09,.90],lean:-.12,twist:c.sg*.2});c.pbv=c.pb;const h=hand(c,s,dir,.30);
   const con={...s,hr:h.hr,wd:dir,ed:[0,.5,.8],...fh(c,[-.3,.3,1.3])},pre={hip:[0,-.06,.90],hr:[.36,.12,1.25],wd:N([0,.5,.8]),lean:-.06,...fh(c,[-.3,.3,1.2])};
   return{con,conk:wcon(c,dir,h.r),pre,give:give(c,con),end:.5,early:1.1}};

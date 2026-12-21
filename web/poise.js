@@ -32,8 +32,8 @@ function cost(a,q,heavyBlock){const bd=.8+.2*Math.sqrt((a.bk||1)*(a.k||1));
   if(q){if(q.heavy)c*=1.7;if(q.tip)c*=.65;if(q.kick||q.shield||q.body)c*=(q.push||1)*1.25*(q.stag?1+q.stag:1);if(q.n==='whirl'||q.n==='sweep')c*=1.1}
   return c}
 /* ---------------------------------------------------------------- poise state in, a break out */
-function spend(d,c,dir,why,a){const p=d.po||init(d),T=F.T,cp=cap(d);if(T<p.brk)c*=.5;p.v-=c;p.t=T;const over=-p.v;
-  if(p.v<=0){p.v=.45*cp;p.brk=T+1.1;p.half=1;return Math.max(.01,over/cp)}
+function spend(d,c,dir,why,a){const p=d.po||init(d),T=F.T,cp=cap(d);if((d.height||0)>(a?.height||0))c*=.85;if(T<p.brk)c*=.5;p.v-=c;p.t=T;const over=-p.v;
+  if(p.v<=0){p.v=.45*cp;p.brk=T+1.35;p.half=1;return Math.max(.01,over/cp)}
   if(p.v/cp<Poise.cfg.half&&!p.half){p.half=1;if(dir!=null&&(!d.clip||!d.clip.weak&&!d.clip.con))shove(d,dir,.10)}/* half a step back */
   return 0}
 function frameOf(d,dir){const o=toL(d,[d.x,d.y,0]),p=toL(d,[d.x+Math.cos(dir),d.y+Math.sin(dir),0]);let lx=p[0]-o[0],ly=p[1]-o[1];const l=Math.hypot(lx,ly)||1;return[lx/l,ly/l]}
@@ -107,7 +107,7 @@ PLUG.tick=(dt,men,T)=>{if(otk)otk(dt,men,T);if(!Poise.cfg.on)return;const C=Pois
 /* ---------------------------------------------------------------- punish: land() has told us how the blow ended; see whether the blower is stuck */
 const ol=PLUG.land;
 PLUG.land=(a,d,q,how,du)=>{if(ol)ol(a,d,q,how,du);if(!Poise.cfg.on||q.tap||how==='hit'||!du||!a.fr||a.dead||d.dead)return;const c=a.clip,fr=a.fr;if(!c||c.name!==fr.n)return;
-  const recA=Math.max(0,c.dur-c.t),dc=d.clip,free=dc&&!dc.dead?(dc.Ti<1e8?Math.max(0,dc.Ti+.10-dc.t):Math.max(0,dc.dur-dc.t)):0,win=recA-(free+.39);if(win<.04)return;
+  const recA=Math.max(0,c.dur-c.t),dc=d.clip,free=dc&&!dc.dead?(dc.Ti<1e8?Math.max(0,dc.Ti+.10-dc.t):Math.max(0,dc.dur-dc.t)):0,win=recA-(free+.39)+(a.stam<.26||a.po?.brk>F.T?.18:0);if(win<.04)return;
   const edge=-clamp(.08+win*.6,.08,.35),sk=d.skill||.4,p=clamp(.10+.40*sk+win*1.5+(fr.heavy?.12:0)-(1-d.stam)*.3,0,.92),pn={a,T:F.T,until:F.T+win,edge,go:R()<(Poise.cfg.punP==null?p:Poise.cfg.punP),done:0};d.pun=pn;Poise.stat.pun.offered++;
   if(pn.go&&typeof Brain!=='undefined'&&Brain.bm){Brain.bm(d).parriedAt=F.T}};
 /* the answer says what it is, once it starts */
