@@ -32,9 +32,10 @@ if(opt.vs){
 
 /* ---- a page made of nothing: every element answers every question with itself ---- */
 const W=1280,H=860,box={left:0,top:0,width:W,height:H};
+const els={};
 const element=()=>{const own={value:'any',dataset:{},style:{},classList:{add(){},remove(){},toggle(){},contains(){return false}},getBoundingClientRect:()=>box,querySelectorAll:()=>[],width:0,height:0,hidden:false,textContent:''};
-  const p=new Proxy(function(){},{get:(t,k)=>k in own?own[k]:k===Symbol.toPrimitive?()=>'':k===Symbol.iterator?undefined:k==='then'?undefined:p,set:(t,k,v)=>{own[k]=v;return true},apply:()=>p,construct:()=>p,has:()=>true});return p};
-const els={},$=id=>els[id]||(els[id]=element());
+  const p=new Proxy(function(){},{get:(t,k)=>k in own?own[k]:k===Symbol.toPrimitive?()=>'':k===Symbol.iterator?undefined:k==='then'?undefined:p,set:(t,k,v)=>{own[k]=v;if(k==='id')els[v]=p;return true},apply:()=>p,construct:()=>p,has:()=>true});return p};
+const $=id=>els[id]||(els[id]=element());
 let now=1e6;/* our own clock: anything that looks at the time sees the simulated one */
 const real=performance.now.bind(performance);
 const def=(k,v)=>Object.defineProperty(globalThis,k,{value:v,writable:true,configurable:true});

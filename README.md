@@ -28,6 +28,12 @@ The campaign is at <http://localhost:8000/campaign.html>, or use the "Play the c
 
 The game is saved in the browser.
 
+## Speed
+
+Positions, decisions, clips and blows are worked out for every man on every step. In a fight of more than 48 men on a page, the bodies of men who are small on screen, waiting in the ranks or out of view are posed every second to sixth step, by turns, and the bones slide between poses (`PLUG.lod` in `web/fight.js`). Anyone on screen in a blow, hurt or falling is posed on every step, or every second one when small and the machine is slow. When steps take too long, distant men are posed less often; the page never runs extra steps to catch up. Tests have no camera, so there every man is posed on every step.
+
+Men, clips and duels are each made with all their fields at once (`LATE`, `CLIP`, `DUEL` in `web/fight.js`). A field added to a man in the middle of a fight makes the engine recompile, and the step stalls. Name new fields there.
+
 ## Layout
 
 | Path | What it is |
@@ -73,6 +79,7 @@ Run these from anywhere with Node 18 or newer:
 | `node tools/simx.js 30` | Duel stats by rank pair: length, contacts, blade error. It must print `bad 0`. |
 | `node tools/simr.js 20` | One man against many. It must print `bad 0`. |
 | `node tools/sim.js 200` | The original duel test |
+| `node tools/battle.js battle 12` | Milliseconds per step of any of the page's scenes, with a hash of the whole fight. A change that should only be faster must leave the hash alone; `--cam` adds the page's camera, and with it the saving on men seen small or not at all; `--vs=DIR` compares another checkout by turns |
 | `node tools/rounds.js` | Focused checks of orders, shields, hooks, the inspector and campaign wear |
 | `node tools/campaign/check.js` | Campaign rules without a screen: promotion, trophies, old saves, rivals over 200 days; every sound finite and click-free |
 

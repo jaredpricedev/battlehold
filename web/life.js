@@ -53,8 +53,8 @@ function posture(m,P,L,dt,fa,ft,gate,r,shoot){const tired=clamp(1-m.stam,0,.9),h
 const POSEW=PLUG.pose;
 PLUG.pose=(m,P,dt,T)=>{if(POSEW)POSEW(m,P,dt,T);if(!LIFE.on||!(dt>0))return;const L=m.myLife||init(m),lv=level(m);
   /* cached frames first: far men (every 4th frame computed) and near battle men (every other frame) reuse the last additions */
-  if(lv===2&&L.lod===2&&T-L.t<.35){L.dtA+=dt;L.t=T;if((L.c4=(L.c4+1)&3)!==0){const d4=L.d4;P[HZ]+=d4[0];P[LEAN]+=d4[1];P[HPIT]+=d4[2];P[HYAW]+=d4[3];return}}
-  else if(lv===1&&L.lod===1&&T-L.t<.35&&(L.c4^=1)){L.dtA+=dt;L.t=T;const q=L.dP;for(let i=0;i<30;i++)P[i]+=q[i];return}
+  if(lv===2&&L.lod===2&&T-L.t<.35&&m.pace===1){L.dtA+=dt;L.t=T;if((L.c4=(L.c4+1)&3)!==0){const d4=L.d4;P[HZ]+=d4[0];P[LEAN]+=d4[1];P[HPIT]+=d4[2];P[HYAW]+=d4[3];return}}
+  else if(lv===1&&L.lod===1&&m.pace===1&&T-L.t<.35&&(L.c4^=1)){L.dtA+=dt;L.t=T;const q=L.dP;for(let i=0;i<30;i++)P[i]+=q[i];return}
   if(T-L.t>.35||T<L.t){for(let i=0;i<NC;i++){L.S[i]=P[CHP[i]];L.V[i]=0;L.D[i]=0}L.d4.fill(0);L.dP.fill(0);L.kz=L.kv=0;L.h0=m.h;L.acc=0;L.dtA=0;L.pu[0]=m.feet[0].u>=1?1:0;L.pu[1]=m.feet[1].u>=1?1:0;L.lc=m.clip}
   if(L.w0!==m.w||L.rk!==rk(m))setup(m,L);L.t=T;
   const c=m.clip,r=L.rk,shoot=m.shoots&&!m.side||m.rig;if(L.lod===2&&lv<2){for(let i=0;i<NC;i++){L.S[i]=P[CHP[i]];L.V[i]=0;L.D[i]=0}L.dtA=0;L.h0=m.h}L.lod=lv;

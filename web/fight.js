@@ -106,6 +106,7 @@ function tally(m){const o={dmg:1,spd:0,hp:1,reg:1,agg:STYLES[m.style]?.agg||1,de
 // 500 men with 160 different shapes made every property read in the step a slow lookup.
 const LATE={};for(const k of 'sign from why stay q qb max maxb hp lh feet c f r jx jy show myFX mk braced pw myGait myLife pt _cl pr lk po bm foeMove ex rx wm wq wr kx ky rf imp tool lb wnd gore wbl wbo bleed wA maim run dropW dropS wp wml t0 z dieAs poke akCh flashing myWeight frN myCrowd bd pun awake epi awe routed hero officer post holdPost chop staked shoots loaded vib flex cool side slung pack stance myShoot hx hy fled rig shaft footR boltOn nock arcNow stuckN len mud height decision reading s2T sp2 spn sbT s2A fy wbs bj myMo tk bs bsc frd skN akb akd hadSh sbE myMaster mine rq myLh sq steadied wdie wdieT learn risen disarmed flee rest myD _dw row nextFlash akK akLg akdL akOpen sbH hkGo hkFoe hooked lost wcut wend wsh fled0 fleeAt gone broke unarm plN plT plG plA plY calm myClash see miss home out next fast gx gy rec recd q0 bld fx2 sndC sndF sndS _g _impT _nose'.split(' '))LATE[k]=undefined;
 LATE.kx=LATE.ky=LATE.pt=0;/* written every step: they start as numbers, so a new value needs no new box */
+LATE.pace=1;LATE.due=LATE.pdt=LATE.hotT=LATE.left=LATE.now=0;LATE.M2=null;LATE.svx=LATE.svy=LATE.svh=NaN;/* how often he is worked, see below */
 const blank=o=>({x:0,y:0,h:0,hh:0,vx:0,vy:0,tx:0,ty:0,t:0,st:0,sh:'sh_plank',w:'w_spear',style:'drill',tr:[],gift:null,b:BUILDS[0],look:{hair:'h_bowl',beard:'none',helm:'none',pat:0,shd:0},hue:R(),skill:.35,seed:R(),k:1,bk:1,hd:1,sw:1,air:0,scars:0,morale:1,shieldHP:1,dents:0,grey:0,kills:0,g:0,gt:rr(1,4),fight:false,clip:null,duel:null,dead:false,P:new Float32Array(NP),Q:null,M:new Float32Array(192),fl:[0,0,0,0],fr:[0,0,0,0],cl:[0,0],clv:[0,0],J:new Float32Array(6),V:new Float32Array(6),fall:0,slide:0,ph:R()*9,amb:rr(0,6),trail:[],stam:1,last:'',name:'',insp:0,blind:0,...LATE,...o});
 function man(o){const m=blank(o);m.q=m.qb=m.maxb=undefined;
  tally(m);m.hp=m.max;m.h=m.hh=o.h??0;m.tx=m.x;m.ty=m.y;m.lh=W[m.w]?.lh||0;m.Q=Float32Array.from(guard(m));m.feet=[foot(m,0),foot(m,1)];men.push(m);return m}
@@ -374,7 +375,7 @@ function poseMan(m,dt){const c=m.clip;let g=guard(m),rate=m.fight?10:7,tgt=g;if(
   const P=m.P;P.set(Q);const dn=m.fight&&m.style==='dancer',br=Math.sin(T*(dn?7:2.1+(1-m.stam)*3.4)+m.ph),am=.006+.014*(1-m.stam);if(!m.dead){P[HZ]+=br*(dn?.016:am*.6);P[LEAN]+=br*am;P[HR+2]+=br*am*.8;P[HL+2]+=br*am*.8;const sp=Math.min(1,Math.hypot(m.vx,m.vy)/1.6);if(PLUG.walk)PLUG.walk(m,P,dt,T,sp);else if(sp>.08){P[HZ]-=sp*.018;P[TWIST]+=sp*.10*(m.feet[0].u<1?1:m.feet[1].u<1?-1:0)*Math.sin(Math.PI*(m.feet[0].u<1?m.feet[0].u:m.feet[1].u));P[LEAN]+=sp*.07*((m.vx*Math.cos(m.h)+m.vy*Math.sin(m.h))>=0?1:-.6)}}
   if(!m.dead&&(!c||c.soft)){const sag=Math.max(0,.45-m.stam);P[HL+2]-=.48*sag;P[HR+2]-=.38*sag;P[LEAN]+=.18*sag}
   if(!m.dead)PLUG.pose?.(m,P,dt,T);
-  const J=m.J,V=m.V;for(let i=0;i<6;i++){V[i]+=(-170*J[i]-17*V[i])*dt;J[i]+=V[i]*dt}P[LEAN]+=J[0];P[ROLL]+=J[1];P[TWIST]+=J[2];P[HY]+=J[3]*.6;P[HZ]+=J[4]*.6;P[HPIT]+=J[5];
+  const J=m.J,V=m.V,jn=dt>.045?Math.ceil(dt/.034):1,jd=dt/jn;/* the springs need short steps */for(let n=0;n<jn;n++)for(let i=0;i<6;i++){V[i]+=(-170*J[i]-17*V[i])*jd;J[i]+=V[i]*jd}P[LEAN]+=J[0];P[ROLL]+=J[1];P[TWIST]+=J[2];P[HY]+=J[3]*.6;P[HZ]+=J[4]*.6;P[HPIT]+=J[5];
   /* steer hand and weapon so the contact is real */
   if(c){for(const con of[c.con,c.con2])if(con){const t=c.t-c.Ti,w=t<-.08?0:t<0?sm((t+.08)/.08):t<con.hold?1:sm(1-(t-con.hold)/.15);if(w>0){steer(m,P,con,w);if(con.k==="shield"&&!con.e)B.brace(m,P,w)}}
    if(c.locked&&m.lk&&m.lk.C){const k=m.lk;steer(m,P,k.bl?{k:'weapon',C:k.C,d:[-.30,.42,.86],r:W[m.w].L*.36}:{k:'shield',C:k.C,n:[0,1,.04]},sm(c.t/.22)*sm((k.D+.1-c.t)/.1))}}
@@ -383,19 +384,59 @@ function poseMan(m,dt){const c=m.clip;let g=guard(m),rate=m.fight?10:7,tgt=g;if(
   if(m.footR){const q=m.footR;for(let i=0;i<3;i++)m.fr[i]=mix(m.fr[i],q.p[i],q.w)}
   if(c&&c.kick){const t=c.t,k=sm((t-c.Ti+.22)/.2)*sm((c.Ti+.30-t)/.22);if(k>0){m.fr[0]=mix(m.fr[0],.06,k);m.fr[1]=mix(m.fr[1],.80,k);m.fr[2]=mix(m.fr[2],c.kick,k);P[B.PR]=mix(P[B.PR],c.kick>.5?.9:.3,k);f[1].u=1}}
   const vf=m.vx*Math.cos(m.h)+m.vy*Math.sin(m.h),ct=m.dead?0:clamp(-vf*.34-Math.abs(P[TWIST]-(m.pt||0))/Math.max(dt,.001)*.02,-.50,.1);m.pt=P[TWIST];for(let i=0;i<2;i++){const t=i?clamp(-(P[TWIST]-m.cl[1])*.5,-.4,.4):ct;m.clv[i]+=((t-m.cl[i])*60-m.clv[i]*9)*dt;m.cl[i]=clamp(m.cl[i]+m.clv[i]*dt,i?-.45:-.58,i?.45:.12)}}
+/* ---- how often each man is worked ----
+   Where a man is, what he does and when his blow lands are worked out for everybody on every step. The costly part is his body: feet,
+   carriage, springs and the reach of his limbs. In a big fight the page shows most men small, standing in the ranks, or not at all, so a
+   body is worked only as often as the eye could tell. Between two of his turns the bones on screen slide from the last pose to the new one,
+   so nobody ticks. Anyone in a blow, hurt or falling on screen has every step. The turns are spread, so that no step does everybody's.
+   Without a page camera, or in a small fight, every man has every step and none of this runs. */
+const LOD=PLUG.lod={on:true,few:48,strain:0,ms:0,budget:5,longest:.1,n:0,living:0};
+const EYE={x:0,y:0,c:1,s:0,p:1,w:0,h:0,px:0};let turn=0,count=0;
+function eye(){const V=Fight.view;if(!LOD.on||!V||!V.ppm||!(V.w>10))return false;
+  if(--count<=0){count=20;let n=0;for(const m of men)if(!m.dead&&!m.see)n++;LOD.living=n}
+  if(LOD.living<=LOD.few)return false;
+  EYE.x=V.x;EYE.y=V.y;EYE.c=Math.cos(V.yaw);EYE.s=Math.sin(V.yaw);EYE.p=Math.sin(V.pitch);EYE.px=V.ppm/(V.dpr||1);EYE.w=V.w/V.ppm/2+5;EYE.h=V.h/V.ppm/2+5;return true}
+const onScreen=m=>{const x=m.x-EYE.x,y=m.y-EYE.y,r=m.z>1?6:0;return Math.abs(x*EYE.c-y*EYE.s)<EYE.w+r&&Math.abs((x*EYE.s+y*EYE.c)*EYE.p)<EYE.h+r};
+/* a blow, a wound, a fall, a bow being drawn: motion quick enough to need every step */
+const quick=m=>{const c=m.clip;if(m.dead)return !c||c.t<c.dur+.6;if(c&&!m.maim&&(!c.soft||m.shoots)||m.lk||m.rig)return true;const V=m.V;return Math.abs(V[0])+Math.abs(V[2])+Math.abs(V[3])>.5};
+/* steps between two of his turns. The bones slide in straight lines between them, which misses the true path by about a h h / 8: a stride
+   (30 m/s2) worked every third step is off by a centimetre, a man who only breathes by nothing at all */
+function paceOf(m,dt){const seen=onScreen(m),px=EYE.px,k=LOD.strain;let n;
+  if(m.hotT>T)n=seen?k>1&&px<30?2:1:2+k;
+  else if(m.duel)n=seen?(px<40?2:1)+(k&&px<70?1:0):3+k;
+  else if(m.maim||m.clip&&!m.dead||m.vx*m.vx+m.vy*m.vy>.01||m.feet[0].u<1||m.feet[1].u<1)n=(seen?px<35?3:px<70?2:1:4)+k;
+  else n=(seen?px<35?4:px<70?3:2:6)+k;
+  const most=dt>0?Math.max(1,LOD.longest/dt|0):n;if(n>most)n=most;
+  return seen?n:-n}
+function work(m,dt){m.pdt+=dt;if(quick(m))m.hotT=T+.25;
+  if(m.pace>1&&PLUG.hold)PLUG.hold(m,dt);/* his speed and turning are held to what legs can do on every step */
+  if(--m.due>0&&(m.hotT<=T||m.pace<=2)){m.now=0;return}
+  const n=paceOf(m,dt),d=m.pdt,was=m.pace;m.pdt=0;m.now=n<0?2:1;m.pace=n<0?-n:n;m.due=m.pace;
+  if(was===1&&m.pace>2)m.due=1+(turn=(turn+1)%m.pace);/* a line that comes to rest together does not take its turns together */
+  if(m.pace===1&&was>1&&n>0&&!(m.clip&&m.clip.Ti-m.clip.t<.08))m.left=3;/* what he is shown is a little behind what he does: catch up in three steps */
+  LOD.n++;feet(m,d);poseMan(m,d)}
+function show(m){const a=m.now;
+  if(a===2||a===1&&m.pace===1&&!m.left||m.svx!==m.svx/* he has only just come on */){B.solve(m,-1);m.left=0}
+  else{if(a){const M=m.M;m.M=m.M2||(m.M2=new Float32Array(192));B.solve(m,-1);m.M=M;if(m.pace>1)m.left=m.due}
+    if(m.left>0){const M=m.M,N=m.M2,k=1/m.left--;if(k===1)M.set(N);else for(let i=0;i<192;i++)M[i]+=(N[i]-M[i])*k}}}
+/* a slow machine: when the step itself eats the frame the far men are worked less still. The fight never runs more steps to catch up */
+function strain(ms){const L=LOD;L.ms+=(ms-L.ms)*.04;const b=L.budget;if(L.ms>b*(1+L.strain)){if(L.strain<2){L.strain++;L.ms=b*.8*(1+L.strain)}}else if(L.strain&&L.ms<b*.7*L.strain)L.strain--}
+const clock=typeof performance!=='undefined'?()=>performance.now():()=>0;
 // Hit-stop sells the one blow the eye is on. With several fights at once every blow would freeze men who have nothing to do with it,
 // and the field stutters, so in a crowd the stops are short and there is a breath between them.
 let held=0,rest=9;
 function step(dt){
+  const lod=eye(),t0=lod?clock():0;LOD.n=0;
   if(hold>0&&duels.length>2){if(!held&&rest<.7)hold=0;else hold=Math.min(hold,.05)}
   if(hold>0){held=1;rest=0}else{held=0;rest+=dt}
   if(hold>0){hold-=dt;dt*=.07}if(cineT>0){cineT-=dt;dt*=cineS}dt*=slow;T+=dt;hooks.tick?.(dt);PLUG.tick?.(dt,men,T);Fight.orders?.tick(dt,men);for(let i=duels.length;i--;)if(duels[i])tickDuel(duels[i],dt);tickArrows(dt);
-  for(const m of men){if(!m.dead)think(m,dt);if(m.clip&&!m.lk&&m.clip.name==='lock')m.clip=null;const c=m.clip;if(c){const was=c.t;c.t+=dt;if(was<c.Ti&&c.t>=c.Ti&&c.on)c.fire=1;if(c.t>=c.dur&&!c.dead)m.clip=null}move(m,dt);Fight.field?.tick(m);feet(m,dt);poseMan(m,dt)}
-  for(const m of men)B.solve(m,-1);for(const m of men){const c=m.clip;if(c&&c.fire){c.fire=0;const f=c.on;c.on=null;f()}
+  for(const m of men){if(!m.dead)think(m,dt);if(m.clip&&!m.lk&&m.clip.name==='lock')m.clip=null;const c=m.clip;if(c){const was=c.t;c.t+=dt;if(was<c.Ti&&c.t>=c.Ti&&c.on)c.fire=1;if(c.t>=c.dur&&!c.dead)m.clip=null}move(m,dt);Fight.field?.tick(m);if(lod)work(m,dt);else{m.pace=1;m.due=m.left=0;let d=dt;if(m.pdt){d+=m.pdt;m.pdt=0}feet(m,d);poseMan(m,d)}}
+  for(const m of men){if(lod)show(m);else B.solve(m,-1);m.svx=m.x;m.svy=m.y;m.svh=m.h}for(const m of men){const c=m.clip;if(c&&c.fire){c.fire=0;const f=c.on;c.on=null;f()}
     if(c&&c.swing&&c.t>c.Ti-(c.long?.36:.18)&&c.t<c.Ti+.13){const b=c.off?13:14,L=c.off?OFF[m.sh]?.L||.5:W[m.w].L;m.trail.push([B.world(m,b,0,L*.45,0),B.world(m,b,0,L,0),T,c.gold?2:c.heavy?1:0,c.long?.46:.26]);if(m.trail.length>(c.long?34:26))m.trail.shift()}while(m.trail.length&&T-m.trail[0][2]>m.trail[0][4])m.trail.shift()}
   for(let i=fx.length;i--;){const f=fx[i];f.t+=dt;if(f.t>f.l){fx.splice(i,1);continue}if(f.k!=='dust')f.v[2]-=9*dt;for(let j=0;j<3;j++)f.p[j]+=f.v[j]*dt;if(f.p[2]<.02)f.p[2]=.02}
-  for(let i=men.length;i--;){const m=men[i];if(m.dead&&T-m.t0>(m.stay||9)){m.z=-(T-m.t0-(m.stay||9))*.25;if(m.z<-.45){men.splice(i,1);for(let j=stuck.length;j--;)if(stuck[j].m===m)stuck.splice(j,1)}}}}
+  for(let i=men.length;i--;){const m=men[i];if(m.dead&&T-m.t0>(m.stay||9)){m.z=-(T-m.t0-(m.stay||9))*.25;if(m.z<-.45){men.splice(i,1);for(let j=stuck.length;j--;)if(stuck[j].m===m)stuck.splice(j,1)}}}
+  if(lod)strain(clock()-t0);else LOD.strain=0}
 /* ---- a man's road: gifted men rise fast, ordinary men rise by surviving ---- */
 function promote(m){const g=m.gift&&m.awake,need=m.st===0?(g?1:3):m.st===1?(g?4:12):1e9;if(m.kills<need)return 0;m.st++;const S=STYLES[m.style];if(shieldy(m)||(m.sh===null&&m.hadSh))m.sh=SHS[m.st];if(m.st===2&&m.w==='w_sword')m.w='w_long';if(m.w==='w_club')m.w='w_mace';m.skill=Math.min(.95,m.skill+.15);const b=m.look.beard,pat=m.look.pat;m.look=look(m.st,m.style,m.b);if(b!=='none'&&m.look.helm!=='m_great')m.look.beard=m.st===2&&b==='b_short'?'b_long':b;if(pat&&pat!==7)m.look.pat=pat;if(m.st===2){m.look.cloak=true;m.grey=Math.max(m.grey,rr(.15,.5));m.epi=g?one(Lore.GIFTEPI?.[m.gift]||[GIFTS[m.gift].epi]):one(Lore.EPITHETS||['the Old Guard','Last of the Line','the Patient','Many-Winters','the Stubborn'])}m.shieldHP=1;m.dents=0;if(m.wr)Fight.syncWear(m);m.lh=W[m.w]?.lh||0;const f=m.hp/m.max;tally(m);m.hp=m.max*Math.max(f,.8);return m.st}
-return{leverage,disarm,wear,quality,canBack,obstacles:[],get men(){return men},get duels(){return duels},get arrows(){return arrows},get stuck(){return stuck},get fx(){return fx},get blots(){return blots},get T(){return T},set slow(v){slow=v},get slow(){return slow},set hold(v){hold=v},get hold(){return hold},set mode(v){mode=v},get mode(){return mode},get cine(){return cineT>0?cineS:1},slowmo(t,s){if(t>cineT||s<cineS||cineT<=0){cineT=t;cineS=s}},EASE,sampleClip,ideal,foot,STF,SHN,PAR,OPAR,LIE,GP,GSP,RP,hooks,PLUG,tame,STYLES,over,hit,shake,jolt,man,roll,look,tally,TAUNT,AMB,DEATHS,REACTS,DODGES,LIE,ONE,fxp,dust,sparks,chips,season,clamp,mix,sm,ang,shove,wake,promote,pair,unpair,attack,lock,shoot,cheer,step,play,W,A,OFF,SHS,kindOf,guard,shieldy,reachOf,choices,nameOf,R,rr,one,pick,gap,busy,down,hurt,fling,stagger,toW,toL,note,
+return{leverage,disarm,wear,quality,canBack,obstacles:[],get men(){return men},get duels(){return duels},get arrows(){return arrows},get stuck(){return stuck},get fx(){return fx},get blots(){return blots},get T(){return T},set slow(v){slow=v},get slow(){return slow},set hold(v){hold=v},get hold(){return hold},set mode(v){mode=v},get mode(){return mode},get cine(){return cineT>0?cineS:1},slowmo(t,s){if(t>cineT||s<cineS||cineT<=0){cineT=t;cineS=s}},EASE,sampleClip,ideal,foot,STF,SHN,PAR,OPAR,LIE,GP,GSP,RP,hooks,PLUG,tame,STYLES,over,hit,shake,jolt,man,roll,look,tally,TAUNT,AMB,DEATHS,REACTS,DODGES,LIE,ONE,fxp,dust,sparks,chips,season,clipOf,clamp,mix,sm,ang,shove,wake,promote,pair,unpair,attack,lock,shoot,cheer,step,play,W,A,OFF,SHS,kindOf,guard,shieldy,reachOf,choices,nameOf,R,rr,one,pick,gap,busy,down,hurt,fling,stagger,toW,toL,note,
  reset(s){Fight.orders?.reset();Fight.field?.reset();Fight.obstacles=[];cineT=0;men=[];duels=[];arrows=[];stuck=[];fx=[];blots=[];T=0;hold=held=0;rest=9;if(s)sd=s}}})();

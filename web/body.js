@@ -35,7 +35,9 @@ const bindP=new Float32Array(N);bindP[HZ]=1;bindP.set([-.64,0,1.09],HL);bindP.se
 const BI=[0,1,2].map(s=>{const f=Float32Array.from(frames(bindP,s,[-.13,0,.07,0],[.13,0,.07,0],[0,0]));return f});
 /* root = {x,y,h,fall,slide,spin}; writes 3 rows of 4 per joint */
 const LIMB=[0,0,0,1,1,1,1,1,1,0,1,1,0,0,0,0];
-function solve(m,row,out){const f=frames(m.P,m.st,m.fl,m.fr,m.cl,m.sw||1,m.lh||0,m.rig),M=m.M,k=m.k||1;const a=m.h-Math.PI/2,ca=cos(a),sa=sin(a),fa=m.fall,cf=cos(fa),sf=sin(fa),lift=.13*k*Math.min(1,Math.abs(fa)/1.5)*(fa<0?1.25:1)+(m.z||0)+(m.air||0),sl=m.slide*k,X=m.x,Y=m.y;
+function solve(m,row,out){
+  if(row>=0&&m.svx===m.x&&m.svy===m.y&&m.svh===m.h)return pack(m,row,out);/* nothing has moved him since the step: the frames are there already, and for a man seen less often they are the ones to show */
+  const f=frames(m.P,m.st,m.fl,m.fr,m.cl,m.sw||1,m.lh||0,m.rig),M=m.M,k=m.k||1;const a=m.h-Math.PI/2,ca=cos(a),sa=sin(a),fa=m.fall,cf=cos(fa),sf=sin(fa),lift=.13*k*Math.min(1,Math.abs(fa)/1.5)*(fa<0?1.25:1)+(m.z||0)+(m.air||0),sl=m.slide*k,X=m.x,Y=m.y;
   for(let o=0;o<192;o+=12){
     for(let i=o;i<o+9;i+=3){const x=f[i]*k,y=f[i+1]*k,z=f[i+2]*k,y1=cf*y-sf*z+0;M[i]=ca*x-sa*y1+0;M[i+1]=sa*x+ca*y1+0;M[i+2]=sf*y+cf*z+0}
     const x=f[o+9]*k,y=f[o+10]*k,z=f[o+11]*k,y1=cf*y-sf*z+sl;M[o+9]=ca*x-sa*y1+X;M[o+10]=sa*x+ca*y1+Y;M[o+11]=sf*y+cf*z+lift}
