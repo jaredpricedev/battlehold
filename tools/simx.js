@@ -1,6 +1,6 @@
 globalThis.self=globalThis;// Duel stats by rank pair. node simx.js [fights] [seed]
 // Prints for each pair: seconds per fight, blade/shield contacts per fight, blows per minute, clip kinds, contact accuracy, bad numbers.
-const fs=require('fs');const ex=f=>!(process.env.SKIP||'').split(',').includes(f)&&fs.existsSync('out/'+f+'.js')?fs.readFileSync('out/'+f+'.js','utf8'):'';
+const fs=require('fs');const ex=f=>!(process.env.SKIP||'').split(',').includes(f)&&fs.existsSync(__dirname+'/../web/'+f+'.js')?fs.readFileSync(__dirname+'/../web/'+f+'.js','utf8'):'';
 (0,eval)(['body','lore','lore2','fight','moves2','ranks','ranks_green','ranks_master','ranks_gift','band','ranged','ranged2','gait','weight','defense','clash','arms','fx','react','brain','impact','scrape','press','crowd','cloth','poise','marks','wounds','blood','wreck','fury','arms_blades','arms_blunt','arms_axes','arms_spear','life'].map(ex).join('\n')+';globalThis.Fight=Fight;globalThis.Body=Body;');
 const F=Fight,B=Body,N=+process.argv[2]||40;F.reset(+process.argv[3]||5);let nan=0;
 let contacts=0,blows=0;const oc=F.PLUG.clash;F.PLUG.clash=(...a)=>{contacts++;oc&&oc(...a)};

@@ -261,7 +261,7 @@ function build(){if(ui||!hasDOM)return ui;const root=$('battle');if(!root)return
   const zm=el('div',null,'set',{role:'group','aria-label':'Camera'}),bl=b('⟲',()=>turn(-1),null,'Turn left'),br=b('⟳',()=>turn(1),null,'Turn right'),bo=b('−',()=>zoom(.8),null,'Zoom out'),bi=b('+',()=>zoom(1.25),null,'Zoom in');zm.append(bl,br,bo,bi);
   const bf=b('Follow me',()=>{gl.cam.mode=gl.cam.mode==='me'?'fight':'me';gl.cam.zu=0;bf.textContent=gl.cam.mode==='me'?'Watch the fight':'Follow me'});
   const rt=b('Retreat',()=>{if(!rt.dataset.sure){rt.dataset.sure=1;rt.textContent='Sure? Retreat';setTimeout(()=>{delete rt.dataset.sure;rt.textContent='Retreat'},3000)}else{Battle.retreat();delete rt.dataset.sure;rt.textContent='Retreat'}},'danger');
-  bb.append(sp,zm,bf,rt);
+  bb.append(sp,zm,bf,rt);Fx().soundButton(bb);
   const wake=el('div',null,null,{id:'bwake',role:'status'}),load=el('div',null,null,{id:'bload',role:'status'});load.append(el('span','Getting the men ready'),(()=>{const i=el('i');i.append(el('b'));return i})());load.id='bload';load.hidden=true;
   root.replaceChildren(cv,ov,side,say,bb,wake,load);
   ui={root,cv,ov,cy,cf,you,say,bb,bs,bf,rt,wake,load,lines:[],
@@ -303,7 +303,7 @@ function scenery(B){let s=1+((C.S.t*7919|0)^((B.party.id+'').length*977))%214748
 /* ---- the picture ---- */
 function size(){const{cv,ov,V}=gl,r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);V.dpr=d;V.w=Math.max(2,Math.round(r.width*d));V.h=Math.max(2,Math.round(r.height*d));if(cv.width!==V.w||cv.height!==V.h){cv.width=ov.width=V.w;cv.height=ov.height=V.h}}
 const pr=p=>Paint.project(gl.V,p[0],p[1],p[2]);
-function draw(B){const F=Fx(),{V,cam}=gl;size();const sx=cam.shake*F.rr(-.05,.05),sy=cam.shake*F.rr(-.05,.05),z=cam.z*(1+cam.punch);
+function draw(B){const F=Fx(),{V,cam}=gl;size();const sx=cam.shake*(cam.dir==null?F.rr(-.05,.05):.05*Math.cos(cam.dir)),sy=cam.shake*(cam.dir==null?F.rr(-.05,.05):.05*Math.sin(cam.dir)),z=cam.z*(1+cam.punch);
   Object.assign(V,{yaw:cam.yaw,pitch:cam.pitch,x:cam.x+sx,y:cam.y+sy,z:.5,ppm:z*V.dpr});const near=cam.z>58,Cc=Math.cos(V.yaw),Sn=Math.sin(V.yaw),se=Math.sin(V.pitch),hw=V.w/V.ppm/2+3,hh=V.h/V.ppm/2+3;
   const vis=(x,y,r=0)=>{const dx=x-V.x,dy=y-V.y;return Math.abs(dx*Cc-dy*Sn)<hw+r&&Math.abs((dx*Sn+dy*Cc)*se)<hh+r};let n=0;
   for(const m of F.men){m.row=-1;if(m.gone||!vis(m.x,m.y,m.z>1?6:0)||n>=Paint.MAXM)continue;Draw.man(m,n++,near)}
@@ -383,7 +383,7 @@ function leave(B){const rep=B.report;cur=null;B.stopped=true;cancelAnimationFram
 let savedHooks=null;
 function layer(on){if(!hasDOM)return;const w=$('world'),b=$('battle'),u=$('ui');if(b)b.hidden=!on;if(w)w.hidden=on;if(u)u.style.visibility=on?'hidden':''}
 function bindHooks(B){const F=Fx();savedHooks={tick:F.hooks.tick,die:F.hooks.die,wake:F.hooks.wake,say:F.hooks.say,shake:F.hooks.shake,hit:F.hooks.hit};
-  F.hooks.tick=dt=>tick(B,dt);F.hooks.die=m=>dieHook(B,m);F.hooks.wake=(m)=>wakeHook(B,m);F.hooks.say=s=>B.note(cap(s));F.hooks.shake=s=>{if(gl)gl.cam.shake=Math.min(1.2,gl.cam.shake+s)};F.hooks.hit=undefined}
+  F.hooks.tick=dt=>tick(B,dt);F.hooks.die=m=>dieHook(B,m);F.hooks.wake=(m)=>wakeHook(B,m);F.hooks.say=s=>B.note(cap(s));F.hooks.shake=(s,dir)=>{if(gl)gl.cam.dir=dir;if(gl)gl.cam.shake=Math.min(1.2,gl.cam.shake+s)};F.hooks.hit=undefined}
 function restoreHooks(){const F=Fx();if(savedHooks){for(const k in savedHooks)F.hooks[k]=savedHooks[k];savedHooks=null}F.slow=1;F.hold=0}
 
 /* =============================================================== entry points ============ */

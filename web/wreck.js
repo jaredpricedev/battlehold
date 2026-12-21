@@ -147,7 +147,7 @@ const CNT=F.wreckCount={shield:0,helm:0,haft:0};const say=(k,m,a)=>{CNT[k]++;try
 function loseShield(m,dir,C,a,engine){const w=S(m),name=w.sh||'sh_plank';if(!engine){m.sh=null}m.hadSh=1;w.done=1;w.sd=1;
   if(GL)spawnShield(m,name,dir,C);else for(let i=F.stuck.length;i--;){const s=F.stuck[i];if(s.m===m&&s.b===13)F.stuck.splice(i,1)}
   const p=m.hurtPos||[m.x,m.y,1.2];if(F.chips){try{F.chips(C||[m.x,m.y,1.2],dir,18);F.chips(C||[m.x,m.y,1.2],dir,12)}catch(e){}}
-  if(!engine){if(F.hit)F.hit(.1);if(F.shake)F.shake(.7)}
+  if(!engine){if(F.hit)F.hit(.1);H.shake?.(.7,dir);self.Arms?.ev('shatter',{d:m})}
   w.shBroke=(w.shBroke||0)+1;say('shield',m,a)}
 function loseHelm(e){const{d,a,C,dir}=e;const L=d.look;if(!L||!L.helm||L.helm==='none'||d.dead&&d.t0&&F.T-d.t0>1.5)return;const name=L.helm;
   d.look={...L,helm:'none',hair:L.top&&L.top!=='none'?L.top:'h_back',helmLost:name,bareHead:1};const w=S(d);w.helm=name;w.ad=Math.max(0,w.ad-1);
