@@ -142,7 +142,8 @@ function spawnShield(m,name,dir,C){if(!GL)return;const base=name.replace(/_(near
   }catch(e){F.wreckErr=e}}
 function spawnHelm(m,name,dir){if(!GL)return;try{const D=decode(name+'_near');if(!D)return;B.solve(m,0,tmp);const t=2*12,fr=Array.from(tmp.subarray(t,t+12));
     let mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];for(let i=0;i<D.n;i++)for(let c=0;c<3;c++){const p=D.P[i*3+c];if(p<mn[c])mn[c]=p;if(p>mx[c])mx[c]=p}
-    const p=mkPiece({parts:[name],bone:2,fr,mn,mx,mode:'dome',key:[0,0,1],own:m,v:[0,0,0],w:[0,0,0],tgt:pk([0,1,2,2])});fling(p,dir,rg(1.6,3.2),rg(2.0,3.4),rg(9,19));p.dents=0;return p}catch(e){F.wreckErr=e}}
+    const tall=mx[2]-mn[2]>.95*Math.max(mx[0]-mn[0],mx[1]-mn[1]);/* a hood or a mailed helmet tips over, a round cap sits on its rim */
+    const p=mkPiece({parts:[name],bone:2,fr,mn,mx,mode:tall?'long':'dome',key:[0,0,1],own:m,v:[0,0,0],w:[0,0,0],tgt:pk([0,1,2,2])});fling(p,dir,rg(1.6,3.2),rg(2.0,3.4),rg(9,19));p.dents=0;return p}catch(e){F.wreckErr=e}}
 function spawnHead(m,src,i,dir,C){if(!GL)return;try{const h=haft(src,i);if(!h)return;B.solve(m,-1,null);const fr=gearFrame(m,14),p=mkPiece({parts:[h.head],bone:0,fr,mn:h.mn,mx:h.mx,mode:'long',key:[0,1,0],own:m,v:[0,0,0],w:[0,0,0]});
     fling(p,dir+rg(-.6,.6),rg(1.4,3.2),rg(1.6,3.2),rg(7,15));p.dents=0;return p}catch(e){F.wreckErr=e}}
 function spawnStub(m,name,src,i,dir){if(!GL)return;try{const h=haft(src,i);if(!h)return;const D=decode(name+'_near')||decode(src+'_near');B.solve(m,-1,null);const fr=gearFrame(m,14);

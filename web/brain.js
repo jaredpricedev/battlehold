@@ -26,6 +26,7 @@ const pers=m=>{
 };
 /* ---------- memory: what each man has seen of the other ---------- */
 const bm=m=>m.bm||(m.bm={foe:null,fam:{},tr:{},prev:null,ff:0,par:{},last:null,last2:null,parriedAt:-9,cap:[],cl:null,fbite:0,frec:0,hurt:{},rest:-9,baitSeen:0,noteAt:-9,pend:null,pk:null});
+Fight.season?.(bm({}));/* the record has one shape from the first meeting on */
 const meet=(m,foe)=>{const b=bm(m);if(b.foe!==foe){b.foe=foe;b.fam={};b.tr={};b.prev=null;b.ff=0;b.par={};b.fbite=0;b.frec=0;b.hurt={};b.baitSeen=0}return b};
 /* ---------- names of blows for captions ---------- */
 const LBL={over:'overhead',neck:'neck cut',zwerch:'cross-cut',moulinet:'moulinet',mbeat:'beat',c_whip:'backhand',right:'cut from the right',back:'backhand',flick:'flick',rise:'rising cut',low:'low cut',reap:'low cut',thrust:'thrust',imbrocata:'thrust',cleave:'cleave',sweep:'sweep',hook:'low hook',shigh:'high thrust',slow:'low thrust',haymaker:'haymaker',slide:'slash',offcut:'off-hand cut',cross:'cross cut',lift:'lift',pincer:'pincer',c_upcut:'upcut',c_twoback:'backswing',passata:'thrust',drop:'drop thrust',twirl:'low cut',under:'low thrust',lunge:'lunge',leap:'leap',spin:'spinning cut',c_spincut:'spinning cut',c_vault:'vaulting cut'};
