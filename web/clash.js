@@ -69,14 +69,25 @@ function blow(S,x,y,o={}){if(x.dead||y.dead||hurtNow(x)||y.clip&&(y.clip.down||y
 function accent(S,r,k=1){if(!r||r.how==='hit'||r.how==='dodge')return;if(r.C)F.sparks(r.C,r.dir+PI/2,(6*k)|0);if(F.mode==='duel'){F.hold=max(F.hold,.035*k);F.shake(.18*k)}}
 
 /* ---------- poses ---------- */
-const HG={blade:[{hip:[0,0,.90],lean:.07,twist:-.18,hr:[.30,.14,1.40],wd:[.10,.45,.89],hl:[-.26,.28,1.16],sn:[-.3,.9,.1]},{hip:[0,0,.89],lean:.06,twist:-.22,hr:[.28,.18,1.56],wd:[-.06,.92,-.38],hl:[-.24,.30,1.20],sn:[-.3,.9,.1]}],
- two:[{hip:[0,0,.89],lean:.07,twist:-.22,hr:[.24,.16,1.30],wd:[.12,.48,.87]},{hip:[0,0,.88],lean:.06,twist:-.28,hr:[.30,.12,1.58],wd:[.05,.90,-.42]}],
- spear:[{hip:[0,0,.88],lean:.09,twist:-.28,hr:[.32,-.04,1.16],wd:[-.08,.97,.20],hl:[-.24,.34,1.20],sn:[-.3,.9,.1]},{hip:[0,0,.87],lean:.08,twist:-.30,hr:[.34,-.06,1.52],wd:[-.08,.97,-.18],hl:[-.22,.36,1.30],sn:[-.3,.9,.1]}],
- dual:[{hip:[0,0,.90],lean:.06,twist:-.04,hr:[.34,.14,1.36],wd:[.10,.42,.90],hl:[-.32,.22,1.16],sn:[-.26,.66,.70]},{hip:[0,0,.89],lean:.07,twist:-.06,hr:[.36,.16,1.50],wd:[-.10,.90,-.40],hl:[-.34,.18,1.04],sn:[.10,.92,.36]}]};
+/* guards he waits in: 0 point up, 1 over the head with the point at the other's face, 2 low, 3 on the shoulder, 4 behind him, 5 point straight at the man */
+const OL={hl:[-.26,.28,1.16],sn:[-.3,.9,.1]},HG={blade:[{hip:[0,0,.90],lean:.07,twist:-.18,hr:[.30,.14,1.40],wd:[.10,.45,.89],...OL},{hip:[0,0,.89],lean:.06,twist:-.22,hr:[.28,.18,1.56],wd:[-.06,.92,-.38],...OL},
+  {hip:[0,.02,.88],lean:.12,twist:-.10,hr:[.32,.26,1.00],wd:[.10,.84,-.53],...OL},{hip:[0,-.04,.90],lean:.03,twist:-.34,hr:[.36,.02,1.46],wd:[.30,-.42,.86],...OL},{hip:[0,-.05,.88],lean:.08,twist:-.52,hr:[.42,-.12,1.02],wd:[.52,-.66,-.54],hl:[-.22,.34,1.20],sn:[-.3,.9,.1]},{hip:[0,.03,.89],lean:.09,twist:-.12,hr:[.26,.36,1.24],wd:[-.06,.97,.22],...OL}],
+ two:[{hip:[0,0,.89],lean:.07,twist:-.22,hr:[.24,.16,1.30],wd:[.12,.48,.87]},{hip:[0,0,.88],lean:.06,twist:-.28,hr:[.30,.12,1.58],wd:[.05,.90,-.42]},
+  {hip:[0,.02,.88],lean:.12,twist:-.10,hr:[.20,.28,1.02],wd:[.06,.86,-.50]},{hip:[0,-.04,.91],lean:.03,twist:-.36,hr:[.30,.08,1.44],wd:[.34,-.46,.82]},{hip:[0,-.05,.87],lean:.10,twist:-.56,hr:[.36,.02,1.00],wd:[.62,-.60,-.50]},{hip:[0,.03,.89],lean:.10,twist:-.14,hr:[.18,.34,1.18],wd:[-.02,.95,.30]}],
+ spear:[{hip:[0,0,.88],lean:.09,twist:-.28,hr:[.32,-.04,1.16],wd:[-.08,.97,.20],hl:[-.24,.34,1.20],sn:[-.3,.9,.1]},{hip:[0,0,.87],lean:.08,twist:-.30,hr:[.34,-.06,1.52],wd:[-.08,.97,-.18],hl:[-.22,.36,1.30],sn:[-.3,.9,.1]},{hip:[0,.02,.86],lean:.13,twist:-.24,hr:[.30,-.02,1.04],wd:[-.06,.95,-.30],hl:[-.24,.34,1.12],sn:[-.3,.9,.1]}],
+ dual:[{hip:[0,0,.90],lean:.06,twist:-.04,hr:[.34,.14,1.36],wd:[.10,.42,.90],hl:[-.32,.22,1.16],sn:[-.26,.66,.70]},{hip:[0,0,.89],lean:.07,twist:-.06,hr:[.36,.16,1.50],wd:[-.10,.90,-.40],hl:[-.34,.18,1.04],sn:[.10,.92,.36]},{hip:[0,.02,.87],lean:.13,twist:.10,hr:[.40,.06,1.06],wd:[.20,.80,-.56],hl:[-.26,.34,1.32],sn:[.12,.86,.50]},{hip:[0,-.03,.90],lean:.04,twist:-.22,hr:[.40,.02,1.50],wd:[.30,-.36,.88],hl:[-.24,.36,1.14],sn:[.06,.98,.18]}]};
+/* which of them a man of this style likes; twice is twice as often */
+const FOND={wall:[0,1,1,5,5,2],drill:[0,0,1,3,5,2],duelist:[5,5,1,0,2,4],dancer:[4,2,3,5,1,0],reaper:[3,3,4,4,0,2],brawler:[2,3,3,4,0],twin:[2,3,0,1]};
 HG.axe=HG.blade;
 const SHUP={hl:[-.10,.36,1.28],sn:[0,1,.12]},kk=m=>kindOf(m),ONEK=m=>['blade','axe','dual'].includes(kk(m)),notSpear=m=>kk(m)!=='spear';
 const withSh=(m,p)=>shieldy(m)?{...p,...SHUP}:p;
-function raise(m,dur){const g=withSh(m,one(HG[kk(m)]||HG.blade));play(m,'c_raise',[[.35,g,1],[dur,{...g,lean:g.lean+.03},0],[dur+.4,{},0]],{soft:1,mine:1,rate:22})}
+/* Waiting is not standing still: the weight goes from foot to foot, the point wanders, he gives and takes a hand of ground,
+   and sooner or later he tries another guard. Never the one the other man stands in, and not the one he held last */
+function guardOf(m){const L=HG[kk(m)]||HG.blade,o=m.duel&&(m.duel.a===m?m.duel.b:m.duel.a),bad=[m.hgN,o&&o.clip&&o.clip.name==='c_raise'?o.hgN:-1],w=(FOND[m.style]||FOND.drill).filter(i=>i<L.length&&!bad.includes(i));return m.hgN=w.length?one(w):R()*L.length|0}
+function raise(m,dur){const L=HG[kk(m)]||HG.blade,calm=master(m)?.7:1;let g=withSh(m,L[guardOf(m)]),t=.35,s=R()<.5?1:-1,held=0;const keys=[[t,g,1]];
+  while(t<dur-.2){t=min(dur,t+rr(.34,.62));if(++held>1&&t<dur-.3&&R()<.42){held=0;t+=.1;g=withSh(m,L[guardOf(m)])}s=-s;const u=s*rr(.6,1.2)*calm,v=rr(-1,1)*calm,z=rr(0,1);
+    keys.push([t,{...g,hip:[g.hip[0]+.045*u,g.hip[1]+.03*v,g.hip[2]-.025*z],lean:g.lean+.03+.03*v,roll:-.035*u,twist:g.twist+.07*u,hy:-.05*u,hr:[g.hr[0]+.03*u,g.hr[1]+.045*v,g.hr[2]-.035*z],wd:[g.wd[0]+.13*u,g.wd[1],g.wd[2]+.14*v],hl:g.hl?[g.hl[0]+.02*u,g.hl[1]+.02*v,g.hl[2]-.02*z]:undefined},0])}
+  keys.push([t+.4,{},0]);play(m,'c_raise',keys,{soft:1,mine:1,rate:22})}
 function breathe(m,dur){const n=max(1,Math.round(dur/.9)),k=[];for(let i=0;i<n;i++)k.push([i*.9+.45,{lean:.26,hip:[0,-.03,.86],hp:.14,hr:[.38,.14,.98],wd:[.25,.6,-.75]},0],[i*.9+.9,{lean:.16,hip:[0,-.02,.89],hp:.04},0]);k.push([n*.9+.35,{},0]);play(m,'c_breath',k,{soft:1,mine:1})}
 function salute(m){const k=kk(m),sh=shieldy(m)?{hl:[-.30,.10,1.02],sn:[-.7,.7,0]}:{},up=k==='spear'?{hr:[.26,.14,1.22],wd:[0,.05,1],hl:[-.30,.10,1.0]}:k==='two'?{hr:[.12,.26,1.34],wd:[0,.10,.99]}:{hr:[.10,.24,1.52],wd:[.02,.10,.99],hl:[-.30,.10,1.0],sn:k==='dual'?[-.2,.1,-.97]:undefined},
   down=k==='spear'?{hr:[.30,.0,1.12],wd:[-.08,.97,.2]}:k==='two'?{hr:[.30,.30,.95],wd:[.30,.60,-.74]}:{hr:[.44,.26,.98],wd:[.62,.55,-.56]};
@@ -96,7 +107,8 @@ function tier(a,b){if(!melee(a)||!melee(b))return 0;const ma=master(a),mb=master
 const km=S=>(S.a.k+S.b.k)/2,ri=([a,b])=>a+Math.floor(R()*(b-a+1));
 /* where his blows land from: chest to contact point */
 const reachTo=m=>(1.0+(kk(m)==='spear'?.95:W[m.w].r*.95))*m.k,engage=S=>(reachTo(S.a)+reachTo(S.b))/2;
-function init0(d,tr){const C=Clash.CFG[tr],{a,b}=d,ct=0,al=1,need=min(a.hp/dmgOn(b,a),b.hp/dmgOn(a,b))*(tr===2?1.5:1.9),L=rr(...C.len);return{tr,C,L,rate:need/L,k:1,hits:0,t:0,n:0,gen:null,name:'',wait:0,cond:null,cw:0,want:gap(d.a,d.b),wantT:gap(d.a,d.b),wv:1.5,spin:0,ck:3,fix:0,tick:null,ct,al,home:[d.cx,d.cy],rad:F.mode==='duel'?3.0:4.5,last:[],slow:0,clx:0,xt:0,ok:0,rest:0,after:0,urge:0,opened:0,d,a:d.a,b:d.b}}
+/* a bout that starts again (a weapon struck away, another picked up) has only as much of its length left as the men have blood left */
+function init0(d,tr){const C=Clash.CFG[tr],{a,b}=d,ct=0,al=1,need=min(a.hp/dmgOn(b,a),b.hp/dmgOn(a,b))*(tr===2?1.5:1.9),L=rr(...C.len)*clamp(.15+min(a.hp/a.max,b.hp/b.max),.35,1);return{tr,C,L,rate:need/L,k:1,hits:0,t:0,n:0,gen:null,name:'',wait:0,cond:null,cw:0,want:gap(d.a,d.b),wantT:gap(d.a,d.b),wv:1.5,spin:0,ck:3,fix:0,tick:null,ct,al,home:[d.cx,d.cy],rad:F.mode==='duel'?3.0:4.5,last:[],slow:0,clx:0,xt:0,ok:0,rest:0,after:0,urge:0,opened:0,d,a:d.a,b:d.b}}
 function stop(S){S.cor=0;S.gen=null;S.cond=null;S.tick=null;S.spin=0;S.fix=0;S.ok=0;S.ck=3;S.xt=0;S.rest=0;S.after=1}
 const free=m=>{const c=m.clip;if(!c)return true;if(c.dead||c.down)return false;if(c.weak)return c.t>c.dur-.1;if(c.soft)return true;return c.Ti<1e8?c.t>c.Ti+.14:c.t>c.dur-.15};
 function place(d,S,dt,A_){const{a,b}=d,mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
@@ -264,6 +276,7 @@ EX.climax=function*(S){const{a,b}=S;S.clx++;const ia=init(a)**1.5*(kr(b,a)?2.5:1
   let x=R()<.6?w:l,y=other(S,x);const n=ri([4,7]);for(let i=0;i<n;i++){const r=blow(S,x,y,{quick:1,fl:1,mul:.15,mute:R()<.6});if(!r)return;yield r.t;if(r.how==='hit'){yield .5;return}[x,y]=[y,x];yield gapT(i/n,0)*.8}
   const r=blow(S,w,l,{ln:'H',quick:0,how:shieldy(l)?'shield':'parry',acc:1});if(!r)return;yield r.t;accent(S,r,1.8);S.ok=1;broken(l,r.dir);yield .14;
   const pf=clamp((kr(l,w)?.7:.45)+.6*(init(w)-init(l))/(init(w)+init(l))+S.urge,.25,.95),fin=blow(S,w,l,{ln:R()<.5?'H':'T',quick:1,how:R()<pf?'hit':guardHow(l,{h:'body'}),acc:1,fin:1});S.ok=0;if(!fin)return;if(w.clip)w.clip.cFin=1;
+  if(F.mode==='duel')globalThis.Feel?.push(.05,fin.t+.25);/* the eye is drawn in while he winds up, not after it has landed */
   if(F.mode==='duel'&&S.slow<2&&fin.t>.14){yield fin.t-.12;F.slowmo(.85,.22);S.slow++;Clash.stat.slow++;yield .12}else yield fin.t;if(fin.how!=='hit')accent(S,fin,1.6);yield .7}
 
 /* ---------- hooks ---------- */

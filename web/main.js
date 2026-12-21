@@ -144,18 +144,35 @@ let wasHeld=null;const heldMan=()=>{for(const m of F.men)if(F.orders.player(m))r
 /* how close the camera may come so that these men (and the bars at the edge of the screen) still fit */
 const fit={x0:0,x1:0,y0:0,y1:0,n:0,add(m){const C=Math.cos(cam.yaw),Sn=Math.sin(cam.yaw),se=Math.sin(cam.pitch),u=m.x*C-m.y*Sn,v=(m.x*Sn+m.y*C)*se;if(!this.n++){this.x0=this.x1=u;this.y0=this.y1=v}else{this.x0=Math.min(this.x0,u);this.x1=Math.max(this.x1,u);this.y0=Math.min(this.y0,v);this.y1=Math.max(this.y1,v)}},
   z(px,py,ui){return Math.min(V.w/V.dpr/(this.x1-this.x0+px),(V.h/V.dpr-ui)/(this.y1-this.y0+py))}};
+/* the part of the picture nothing is laid over: [left, top, right, bottom] in px from the edges. Read now and then, not every frame */
+const clear={t:0,b:[0,0,0,0],get(){const now=performance.now();if(now-this.t<400&&this.t)return this.b;this.t=now;const c=cv.getBoundingClientRect(),w=c.width,h=c.height,r=id=>{const e=$(id);if(!e||e.hidden)return null;const q=e.getBoundingClientRect();return q.width&&q.height?q:null},bar=r('bar'),rail=r('rail'),say=innerWidth<=760?70:0;
+  this.b=[8,r('solo')?46:22,rail&&rail.left>c.left+w*.6?Math.min(w*.2,c.right-rail.left+8):8,Math.min(h*.4,(bar?Math.max(0,c.bottom-bar.top):0)+say+(wasHeld?34:8))];return this.b}};
+/* Frame the men who matter. Each has a weight that comes and goes over about a second, so nobody who falls, runs or arrives makes the view jump;
+   the picture is centred between their outermost and their heaviest, in the clear part of it */
+const crew=new WeakMap();
+function frame(dt,want,lo,hi){const C=Math.cos(cam.yaw),Sn=Math.sin(cam.yaw),se=Math.sin(cam.pitch),ce=Math.cos(cam.pitch),L=[];let n=0,mu=0,mv=0;
+  for(const m of F.men){let w=crew.get(m);const t=want(m);if(w===undefined){if(!t)continue;w=T.framed===F.men?0:t}w+=(t-w)*(1-Math.exp(-dt*(t>w?1.5:.9)));if(w<.01&&!t){crew.delete(m);continue}crew.set(m,w);
+    const u=m.x*C-m.y*Sn,v=(m.x*Sn+m.y*C)*se;L.push(u,v,w);mu+=u*w;mv+=v*w;n+=w}
+  T.framed=F.men;if(n<.05)return null;mu/=n;mv/=n;let x0=0,x1=0,y0=0,y1=0;for(let i=0;i<L.length;i+=3){const k=L[i+2]>=1?1:L[i+2]**1.5,u=(L[i]-mu)*k,v=(L[i+1]-mv)*k;x0=Math.min(x0,u);x1=Math.max(x1,u);y0=Math.min(y0,v);y1=Math.max(y1,v)}
+  /* a man is .9 m wide with his weapon out, and his name stands over his head */
+  x0-=1.1;x1+=1.1;y0-=.5*se;y1+=2.35*ce;const W=V.w/V.dpr,H=V.h/V.dpr,[l,t,r,b]=clear.get(),aw=W-l-r,ah=H-t-b,fitz=Math.min(aw/(x1-x0),ah/(y1-y0)),z=Math.max(lo,Math.min(hi,fitz*.93)),k=cam.z;
+  /* too spread out to show them all: stay with the thick of it */
+  const q=Math.min(1,fitz/k)**3*.75,cu=mu+(x0+x1)/2*q,cv_=mv+.95*ce*(1-q)+(y0+y1)/2*q,u=cu-((l-r)/2)/k,g=(cv_+((t-b)/2)/k-V.z*ce)/se;
+  return{x:u*C+g*Sn,y:-u*Sn+g*C,z}}
+/* what a man counts for in the picture. The one who has just gone down is still worth a look; while nobody is at blows everyone is, archers too,
+   so that he who is running at a man is seen together with him */
+let blows=false,blowsT=-9;const worth=m=>m.dead?(F.T-(m.t0||0)<1.1?.6:0):m.routed||m.maim?.05:m.duel&&!m.shoots?1:m.shoots?(blows?.08:.7):blows?(mode==='skirmish'?.7:.4):1;
 function camera(dt){self.FX2&&FX2.cam0(cam);/*fx2*/cam.punch*=Math.exp(-dt*7);hush();if(goal!=null){cam.yaw+=(goal-cam.yaw)*(1-Math.exp(-dt*7));if(Math.abs(goal-cam.yaw)<.002)goal=null}if(cam.orbit)cam.yaw+=dt*.07;let x,y,zt=0,zr=.8;const held=heldMan();if(held!==wasHeld){if(held)cam.follow=true;wasHeld=held}
-  /* the bars along the bottom cover part of the field: look a little nearer, so the fight sits above them */
-  const lift=()=>{const d=Math.min(60,V.h/V.dpr*.045)/(cam.z*Math.sin(cam.pitch));x-=d*Math.sin(cam.yaw);y-=d*Math.cos(cam.yaw)};
   if(inkT>=0&&inkM&&mode!=='battle'){x=inkM.x;y=inkM.y}else if(mode==='muster'){const o=S.sel&&V.w/V.dpr>980?-190/cam.z:0,f=[-Math.sin(-Math.PI/4),-Math.cos(-Math.PI/4)],bx=S.sel?S.sel.home[0]:C0[0],by=S.sel?S.sel.home[1]:C0[1],u=S.sel?.8:0,cx=C0[0]+(bx-C0[0])*u,cy=C0[1]+(by-C0[1])*u;x=cx-f[0]*.6+Math.cos(cam.yaw)*o;y=cy-f[1]*.6-Math.sin(cam.yaw)*o;if(S.sel&&V.w/V.dpr<=760){const d=V.h/V.dpr*.20/(cam.z*Math.sin(cam.pitch));x-=d*Math.sin(cam.yaw);y-=d*Math.cos(cam.yaw)}}
-  else if(held&&cam.follow){/* him first, with a little of the man he fights */const o=held.duel&&(held.duel.a===held?held.duel.b:held.duel.a),u=o&&!o.dead?.3:0;x=held.x+(u?(o.x-held.x)*u:0);y=held.y+(u?(o.y-held.y)*u:0);zt=Math.max(cam.z0*1.25,Math.min(V.w/V.dpr/11,95));lift()}
+  else if(held&&cam.follow){/* him first, then the man he fights, then whoever is close enough to matter to him */const o=held.duel&&(held.duel.a===held?held.duel.b:held.duel.a),z=Math.max(cam.z0*1.25,Math.min(V.w/V.dpr/11,95)),
+    q=frame(dt,m=>m===held?2:m.dead?0:m===o?1.2:(m.t===held.t?.75:1)*Math.max(0,Math.min(1,(7-F.gap(m,held))/2.5)),z*.7,z);if(q){x=q.x;y=q.y;zt=q.z}}
   else if(S.me&&!S.me.dead&&cam.follow){x=S.me.x;y=S.me.y}
   else if(mode==='duel'&&S.f){const[a,b]=S.f,A=a.dead&&S.wait>2?b:a,B=b.dead&&S.wait>2?a:b;if(F.gap(A,B)>5){const n=F.gap(A,{x:C0[0],y:C0[1]})<3?A:B;x=n.x;y=n.y;zt=cam.z0}else{x=(A.x+B.x)/2;y=(A.y+B.y)/2;fit.n=0;fit.add(A);fit.add(B);zt=Math.max(cam.z0*.8,Math.min(cam.z0*1.1,fit.z(2.9,2.7,70)))}if(V.w/V.dpr>900){/* the spoken lines stand on the right: keep the pair clear of them */const d=64/cam.z;x+=Math.cos(cam.yaw)*d;y-=Math.sin(cam.yaw)*d}}
-  else if(mode==='shoot'&&cam.follow){x=G0[0]+.6;y=G0[1]-2.4}else if(mode==='alone'&&S.hero&&cam.follow){x=S.hero.x;y=S.hero.y;lift()}
+  else if(mode==='shoot'&&cam.follow){x=G0[0]+.6;y=G0[1]-2.4}else if(mode==='alone'&&S.hero&&cam.follow){/* him, and those who are close enough to hurt him */const h=S.hero,q=frame(dt,m=>m===h?1.6:worth(m)*Math.max(0,Math.min(1,(8-F.gap(m,h))/3)),cam.z0*.8,cam.z0*1.1);if(q){x=q.x;y=q.y;zt=q.z}}
   else if((mode==='band'||mode==='skirmish')&&cam.follow){/* watch the fight, not the crowd's middle: men at blows weigh most, archers and runners little */
-    let n=0;x=y=0;fit.n=0;for(const m of F.men)if(!m.dead&&Math.hypot(m.x-C0[0],m.y-C0[1])<16){const w=m.routed||m.maim?.05:m.shoots&&!m.duel?.15:m.duel?1:.6;x+=m.x*w;y+=m.y*w;n+=w;if(w>.5)fit.add(m)}
-    if(n){x/=n;y/=n;lift();if(fit.n>1)zt=Math.max(cam.z0*.9,Math.min(cam.z0*(mode==='band'?1.55:1.25),fit.z(4.5,3.1,130)))}else x=undefined}
-  if(x!==undefined)Feel.follow(cam,x,y,dt,inkT>=0?9:held?6.5:3.6);
+    for(const d of F.duels)if(!d.a.shoots&&!d.b.shoots&&!d.a.dead&&!d.b.dead)blowsT=F.T;blows=Math.abs(F.T-blowsT)<2;
+    const q=frame(dt,m=>Math.hypot(m.x-C0[0],m.y-C0[1])<22?worth(m):0,cam.z0*.85,cam.z0*(mode==='band'?1.6:1.3));if(q){x=q.x;y=q.y;zt=q.z}}
+  if(x!==undefined)Feel.follow(cam,x,y,dt,inkT>=0?9:held?6.5:mode==='duel'?3.6:2.6);
   /* zoom drifts only when the framing is clearly off, and never after the player has set it */
   if(zt&&cam.follow&&!cam.zu&&!cam.zLock&&!calm){const r=zt/cam.z-1;if(Math.abs(r)>.08)cam.zs=1;if(cam.zs){cam.z+=(zt-cam.z)*(1-Math.exp(-dt*zr));if(Math.abs(r)<.012)cam.zs=0}}self.FX2&&FX2.cam1(cam,dt,mode,V)/*fx2*/}
 function tick(now){if(T.stop)return;requestAnimationFrame(tick);if(document.hidden){last=now;return}const raw=now-last;if(pace.skip(raw))return;last=now;const dt=Math.max(0,Math.min(.04,raw/1000));avg+=(Math.min(raw,120)-avg)*.05;if(paced!==mode){paced=mode;pace.fresh(V)}pace.frame(V,raw,cost,Paint.gpuMs);const t0=performance.now();inkStep(dt);F.step(dt);camera(dt);draw();cost=performance.now()-t0}

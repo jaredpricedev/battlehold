@@ -145,18 +145,24 @@ function rearm(m){const u=m.unarm,c=m.clip,n=c&&c.name;if(m.dead||m.maim||m.lost
    The left hand of a two-handed grip is drawn on the shaft (m.lh), not at P[HL]. While it travels to or from the shaft we steer it ourselves
    and hide m.lh from the solver; it is given back at the start of the next step. */
 const HID=[];
-const GP=[[0,1,2,3,4,5,6,7],[8,9,10,17,18,19],[11,12,13,14,15,16,20,21,22]];
-function open(s,P,dt,g,D){const G=GP[g],x=s.X,o=s.O,o2=s.V,k=1/s.dt;let on=0;s.D[g]=0;if(D<.04)return;
+const GP=[[0,1,2,3,4,5,6,7],[8,9,10],[11,12,13]],DIRS=[null,17,14];/* and the way the shield and the blade point: kept as a turn, for a direction eased in a straight line would flip half way */
+/* the turn that takes direction a[i..] to b[i..], as an axis times an angle, added into o with weight k */
+function turnTo(a,b,i,o,k,q){const x=a[i],y=a[i+1],z=a[i+2],X=b[i],Y=b[i+1],Z=b[i+2],cx=y*Z-z*Y,cy=z*X-x*Z,cz=x*Y-y*X,s=hyp(cx,cy,cz),c=x*X+y*Y+z*Z,w=s>1e-6?Math.atan2(s,c)/s*k:0;o[q]=cx*w;o[q+1]=cy*w;o[q+2]=cz*w}
+function turnBy(P,i,x,y,z){const a=hyp(x,y,z);if(a<1e-4)return;const c=cos(a),s=sin(a)/a,k=(1-c)/(a*a),X=P[i],Y=P[i+1],Z=P[i+2],d=(x*X+y*Y+z*Z)*k;P[i]=X*c+(y*Z-z*Y)*s+x*d;P[i+1]=Y*c+(z*X-x*Z)*s+y*d;P[i+2]=Z*c+(x*Y-y*X)*s+z*d}
+function open(s,P,dt,g,D){const G=GP[g],x=s.X,o=s.O,o2=s.V,k=1/s.dt,w=DIRS[g];let on=0;s.D[g]=0;if(D<.04)return;
   for(let i=0;i<G.length;i++){const j=G[i],v=(o[j]-o2[j])*k;x[j]=o[j]+v*dt-P[j];s.U[j]=clamp(v,-4,4)*D*.6;if(abs(x[j])>.004||abs(s.U[j])>.03)on=1}
+  if(w){turnTo(P,o,w,x,1,w);turnTo(o2,o,w,s.U,k,w);const l=hyp(s.U[w],s.U[w+1],s.U[w+2]),q=l>1e-6?Math.min(l,9)/l:0;for(let j=w;j<w+3;j++){x[j]+=s.U[j]*q*dt;s.U[j]*=q*D*.6;if(abs(x[j])>.01||abs(s.U[j])>.05)on=1}}
   if(on){s.D[g]=D;s.t[g]=0}}
 function seam(m,P,dt,S){const s=m.bj,c=m.clip,T=F.T,lh=m.rig?0:m.lh||0,ok=T-s.T<.06&&s.n>1&&cfg.seam;
-  if(lh){const l=hyp(P[WD],P[WD+1],P[WD+2])||1,q=lh/l;for(let i=0;i<3;i++)P[HL+i]=P[HR+i]+P[WD+i]*q}
+  for(let i=14;i<20;i+=3){const l=1/(hyp(P[i],P[i+1],P[i+2])||1);P[i]*=l;P[i+1]*=l;P[i+2]*=l}
+  if(lh)for(let i=0;i<3;i++)P[HL+i]=P[HR+i]+P[WD+i]*lh;
   if(ok&&(c!==s.c||S!==s.S)){const n=c&&(c.dead||c.react||c.weak)?.13:.18,con=c&&c.con&&c.Ti<1e8?c.con.k:null,tl=con?Math.min(n,c.Ti-c.t-.02):n;
     open(s,P,dt,0,n);open(s,P,dt,1,con&&(con!=='weapon'||c.con2||lh)?tl:n);open(s,P,dt,2,con==='weapon'||c&&c.con2?tl:n)}
   else if(ok&&abs(lh-s.lh)>.1)open(s,P,dt,1,.16);
   let left=0;
   for(let g=0;g<3;g++)if(s.D[g]>0){const u=s.t[g]/s.D[g];if(u>=1){s.D[g]=0;continue}
-    const q=(1-u)*(1-u),e=(1+2*u)*q,h=u*q,x=s.X,y=s.U,G=GP[g];for(let i=0;i<G.length;i++){const j=G[i];P[j]+=x[j]*e+y[j]*h}s.t[g]+=dt;if(g===1)left=1}
+    const q=(1-u)*(1-u),e=(1+2*u)*q,h=u*q,x=s.X,y=s.U,G=GP[g],w=DIRS[g];for(let i=0;i<G.length;i++){const j=G[i];P[j]+=x[j]*e+y[j]*h}
+    if(w)turnBy(P,w,x[w]*e+y[w]*h,x[w+1]*e+y[w+1]*h,x[w+2]*e+y[w+2]*h);s.t[g]+=dt;if(g===1)left=1}
   if(left&&lh){m.lh=0;s.hid=lh;HID.push(m)}
   if(dt>.004){const o=s.V;s.V=s.O;s.O=o;o.set(P);s.dt=dt;s.n=T-s.T<.06?s.n+1:0;s.T=T}
   s.c=c;s.S=S;s.lh=lh}
