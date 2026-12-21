@@ -112,7 +112,7 @@ function tick(B,dt){const F=Fx();B.t+=dt;
     aura(B);rescue(B);
     /* breaking: a beaten side runs; your men run when you sound the retreat or lose their captain */
     if(B.retreatAt<0){
-      if(B.start[1]>=4&&b.length<=Math.ceil(B.start[1]*.34)&&a.length>b.length&&!B.foeBroke){B.foeBroke=1;B.note('The bandits break and run!');for(const m of b)flee(B,m,R()*1.4)}
+      if(B.start[1]>=4&&b.length<=Math.ceil(B.start[1]*.34)&&a.length>b.length&&!B.foeBroke){B.foeBroke=1;B.note(`${B.party.kind==='rival'?'The rival company':B.party.kind==='patrol'?'The patrol':'The bandits'} break${B.party.kind==='bandits'?'':'s'} and run${B.party.kind==='bandits'?'':'s'}!`);for(const m of b)flee(B,m,R()*1.4)}
       if(B.t>150&&!B.foeBroke&&!B.myBroke){if(a.length>=b.length){B.foeBroke=1;for(const m of b)flee(B,m,R()*1.4)}else Battle.retreat(B,'The fight is going nowhere. Your men pull back.')}
       if(B.start[0]>=3&&(!B.me||B.me.dead)&&a.length<=Math.ceil(B.start[0]*.3)&&b.length>a.length*1.5&&!B.myBroke)Battle.retreat(B,'Without their captain the survivors break and run.')
     }
@@ -144,7 +144,7 @@ function finish(B){const S=C.S,F=Fx(),out=B.outcome,won=out==='won',fled=out==='
     if(!alive&&won&&!noHead&&!rec.me&&R()<Battle.mercy[rec.roll.st||0]){alive=true;days=5+Math.round(R()*5);crawled.push(rec)}
     else if(!alive){cause=`cut down fighting ${party.name||'the enemy'}`+(B.near?' near '+B.near.place.name:'')}
     if(alive&&!days){const f=m.hp/m.max;if(f<.5)days=Math.max(2,Math.min(10,Math.round(2+(1-f)*8)))}
-    const x={id:rec.id,condition:C.condition(m),alive,kills:m.kills||0,wounded:alive?days:0,cause};
+    const x={id:rec.id,name:rec.roll.name,condition:C.condition(m),alive,kills:m.kills||0,wounded:alive?days:0,cause};
     if(alive&&m.awake&&m.gift&&!rec.roll.awake)x.woke=1;
     if(alive&&m.hp/m.max<.45&&m.scars<4&&R()<.5)x.scars=1;
     if(alive&&lostPart(lost)){x.wounded=Math.max(x.wounded,10);if(rec.me){rec.roll.lost=(rec.roll.lost||0)|lost}else maimedOut.push([rec,lostPart(lost)])}
@@ -157,11 +157,12 @@ function finish(B){const S=C.S,F=Fx(),out=B.outcome,won=out==='won',fled=out==='
   const witnesses=party.witnesses!=null?party.witnesses:pl&&pl.d<4?clamp(.45-pl.d*.08,.1,.45):0;
   const c0=S.coin,r0=S.renown,res={won,fled,foe:party.kind==='rival'?'the rival company':party.kind==='patrol'?'the patrol':'the bandits',foeStanding:fled?0:stand,witnesses,men,loot,place:pl?pl.place.name:undefined};
   if(fled)res.foeStanding=0;
+  const took=[];
   if(won)for(const m of deadFoe){
     const w=m.disarmed||m.w;
     if(m.st!==2||!F.W[w]||m.shoots)continue;
     const name=m.name+"'s "+F.W[w].nm;
-    (S.trophies??=[]).push({name,w});C.note('Recovered '+name+'. Equip it from the roster.',1);
+    (S.trophies??=[]).push({name,w});took.push(name);C.note('Recovered '+name+'. Hand it out on the Men screen.',1);
   }
   const rival=party.kind==='rival'&&B.foes.find(m=>m.name===party.captain&&!m.dead);
   if(rival){
@@ -174,25 +175,27 @@ function finish(B){const S=C.S,F=Fx(),out=B.outcome,won=out==='won',fled=out==='
     C.note(roll.name+' survived. Your paths have crossed '+roll.encounters+' times.',1);
   }else party.nemesis=false;
   C.afterBattle(res);
-  for(const[rec,part]of maimedOut){if(rec.dead)continue;rec.dead=true;rec.gone='maimed';rec.left=C.day();C.note(`${rec.roll.name} lived, but lost his ${part}. He leaves the company.`,1)}if(maimedOut.length)C.emit('roster');
+  for(const[rec,part]of maimedOut){if(rec.dead)continue;if(won)C.keepTrophy(rec);rec.dead=true;rec.gone='maimed';rec.left=C.day();C.note(`${rec.roll.name} lived, but lost his ${part}. He leaves the company.`,1)}if(maimedOut.length)C.emit('roster');
   let robbed=0;if(!won&&!fled&&S.coin>0){robbed=Math.round(S.coin*(.2+R()*.2));C.addCoin(-robbed,'robbed');C.note(`${cap(party.name||'The enemy')} strip the dead and take ${robbed} coins.`,1)}
   /* what is left of them */
   if(!won||party.nemesis){const keep=party.men.filter((r,i)=>B.foes.some(m=>m.pidx===i&&!m.dead)||(B.foeReserve||[]).some(x=>x.idx===i));party.men=keep;if(!party.men.length)party.men=[];hold(party,fled?5:12)}
   const rep={won,fled,out,kills:killsTotal,fell:fell.map(r=>r.roll.name),crawled:crawled.map(r=>r.roll.name),hurt:hurt.map(r=>r.roll.name),woke:woke.map(r=>r.roll.name),fought:B.mine.length+B.reserve.length,foes:B.start[1]+(B.foeReserve||[]).length,foesDead:deadFoe.length,loot,robbed,coin:S.coin-c0,renown:Math.round((S.renown-r0)*10)/10,
-    top:B.mine.slice().sort((a,b)=>(b.kills||0)-(a.kills||0))[0],survived:B.mine.filter(m=>!m.dead).length,me:B.me?{dead:!!B.me.dead,hp:B.me.hp/B.me.max}:null};
+    top:B.mine.slice().sort((a,b)=>(b.kills||0)-(a.kills||0))[0],took,maimed:maimedOut.map(([r,part])=>[r.roll.name,part]),alive:men.filter(x=>x.alive).length,me:B.me?{dead:!!B.me.dead,hp:B.me.hp/B.me.max}:null};
   rep.res=res;B.report=rep;return rep}
 
 /* end of everything: emit and tidy the party */
 function close(B,rep){const party=B.party,S=C.S;
   const result={...rep.res,kills:rep.kills,lost:rep.fell.length,hurt:rep.hurt.length,loot:rep.loot,robbed:rep.robbed,foesDead:rep.foesDead,coin:rep.coin,renown:rep.renown};
+  if(B.closed)return;B.closed=true;C.hold=false;
   if(rep.won&&!party.nemesis)party.men=[];
+  if(rep.fled)displace(party,1.0);/* before battleEnd: the map then steps you back onto dry land if need be */
+  else if(rep.won&&party.nemesis){const d=displace(party,0),W=S.world;party.x=clamp(party.x-d[0]*3,0,W.w||1e9);party.y=clamp(party.y-d[1]*3,0,W.h||1e9);party.path=[]}/* the beaten rival is the one who gives ground */
   C.emit('battleEnd',{party,result});
-  if(rep.won&&!party.nemesis)dropParty(party);else if(rep.won)displace(party,3);
-  if(rep.fled)displace(party,1.0);
+  if(rep.won&&!party.nemesis)dropParty(party);
   Battle.active=false;Battle.cur=null;
   if(S&&!S.over&&C.tick)C.tick(rep.fled?.4:1);
   C.save&&C.save()}
-function displace(party,km){const S=C.S,p=S.party,W=S.world;if(!p||!party)return;let dx=p.x-party.x,dy=p.y-party.y,l=Math.hypot(dx,dy);if(l<1e-6){const a=R()*PI*2;dx=Math.cos(a);dy=Math.sin(a);l=1}p.x=clamp(p.x+dx/l*km,0,W&&W.w||1e9);p.y=clamp(p.y+dy/l*km,0,W&&W.h||1e9);p.path=[];p.moving=false}
+function displace(party,km){const S=C.S,p=S.party,W=S.world;if(!p||!party)return[0,0];let dx=p.x-party.x,dy=p.y-party.y,l=Math.hypot(dx,dy);if(l<1e-6){const a=R()*PI*2;dx=Math.cos(a);dy=Math.sin(a);l=1}p.x=clamp(p.x+dx/l*km,0,W&&W.w||1e9);p.y=clamp(p.y+dy/l*km,0,W&&W.h||1e9);p.path=[];p.moving=false;return[dx/l,dy/l]}
 
 /* =============================================================== headless: no screen, for tests and for browsers without WebGL 2 ============ */
 Battle.headless=(party,o={})=>{const F=Fx(),B=setup(party,o),keep={...F.hooks};B.endNote=()=>{};Battle.cur=B;
@@ -221,15 +224,15 @@ const CSS=`
 .bchips{display:flex;gap:6px}.bchip{padding:5px 12px;border-radius:4px;font-weight:700;font-size:17px;background:var(--deep);color:var(--stone)}.bchip.foe{background:#6e1f14}.bchip.you{background:var(--saf);color:var(--ink)}
 #byou{background:color-mix(in srgb,var(--deep) 90%,transparent);border-radius:4px;padding:7px 11px;font-size:15px;line-height:1.3;display:grid;gap:4px}#byou b{font-size:17px;color:var(--saf)}#byou .hpb{height:6px;background:#0007;border-radius:3px;overflow:hidden}#byou .hpb i{display:block;height:100%;background:#3fa0b6}
 #bsay{right:12px;top:12px;width:min(330px,42vw);margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;pointer-events:none}#bsay li{background:color-mix(in srgb,var(--deep) 86%,transparent);padding:6px 11px;border-radius:4px;font-size:16px;line-height:1.3}#bsay li:nth-child(n+4){opacity:.55}#bsay li.big{background:var(--saf);color:var(--ink);font-weight:700}
-#bbar{left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:6px 8px;justify-content:center}#bbar .set{display:flex;gap:3px}
+#bbar{left:12px;right:12px;bottom:12px;display:flex}#bbar .set{display:flex;gap:3px}
 #bbar button.danger{background:var(--blood)}#bbar button.danger:hover{background:#a8341f}
 #bwake{position:absolute;left:0;right:0;bottom:22%;text-align:center;pointer-events:none;opacity:0;transition:opacity .35s;color:#1b1512;padding:0 16px}#bwake.on{opacity:1}#bwake b{display:block;font:700 clamp(40px,7vw,90px)/.95 "Grenze Gotisch","Alegreya Sans",serif}#bwake span{display:inline-block;margin-top:8px;background:var(--saf);padding:6px 16px;font-size:clamp(18px,2vw,24px);font-weight:700;border-radius:3px}
 #bload{position:absolute;inset:0;display:grid;place-content:center;gap:10px;text-align:center;background:var(--deep);font-size:19px;padding:20px;z-index:3}#bload i{display:block;width:min(260px,60vw);height:8px;background:var(--teal);border-radius:4px;overflow:hidden;margin:auto}#bload b{display:block;height:100%;width:0;background:var(--saf)}
 .bres{position:absolute;inset:0;display:grid;place-items:center;padding:14px;background:rgba(10,28,36,.5);overflow:auto;z-index:4}
 .bres .bd-card h2{font-size:38px}.bres ul{margin:0;padding:0 0 0 18px;display:grid;gap:3px}.bres .big{font-weight:700;font-size:19px}.bres .bad{color:var(--blood);font-weight:700}.bres .nice{color:#1c6a45;font-weight:700}
 @media(max-width:760px){.bdlg{place-items:end center;padding:8px}.bd-card{padding:13px 14px;gap:9px}.bd-card h2{font-size:30px}
-#bside{width:calc(100% - 16px);left:8px;top:8px}#byou{font-size:14px;padding:5px 9px}#byou span{display:none}#bsay{top:auto;bottom:112px;left:8px;right:8px;width:auto}#bsay li{font-size:15px;padding:4px 9px}#bsay li:nth-child(n+3){display:none}
-#bbar{left:6px;right:6px;bottom:8px;gap:5px}#bbar button{padding:0 10px;font-size:15px}.bres{place-items:end center;padding:8px}}
+#bside{width:calc(100% - 16px);left:8px;top:8px}#byou{font-size:14px;padding:5px 9px}#byou span{display:none}#bsay{top:auto;bottom:calc(var(--bar,44px) + 14px);left:8px;right:60px;width:auto}#bsay li{font-size:15px;padding:4px 9px}#bsay li:nth-child(n+3){display:none}
+#bbar{left:6px;right:6px;bottom:8px}#bbar .set button{padding:0 8px}.bres{place-items:end center;padding:8px}}
 @media(max-width:760px) and (max-height:520px){#bbar{bottom:4px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}`;
 function css(){if(!hasDOM||$('camp-battle-css'))return;const s=el('style');s.id='camp-battle-css';s.textContent=CSS;document.head.append(s)}
@@ -283,13 +286,13 @@ function build(){if(ui||!hasDOM)return ui;const root=$('battle');if(!root)return
   const say=el('ul',null,'bhud',{id:'bsay','aria-live':'polite'});say.id='bsay';
   const bb=el('div',null,'bhud',{id:'bbar'});
   const b=(t,f,cls,lab)=>{const x=el('button',t,cls||null);if(lab)x.setAttribute('aria-label',lab);x.onclick=f;return x};
-  const sp=el('div',null,'set',{role:'group','aria-label':'Speed'}),bs=[b('Slow',()=>speed(.25)),b('Normal',()=>speed(1)),b('Fast',()=>speed(2))];sp.append(...bs);
-  const zm=el('div',null,'set',{role:'group','aria-label':'Camera'}),bl=b('⟲',()=>turn(-1),null,'Turn left'),br=b('⟳',()=>turn(1),null,'Turn right'),bo=b('−',()=>zoom(.8),null,'Zoom out'),bi=b('+',()=>zoom(1.25),null,'Zoom in');zm.append(bl,br,bo,bi);
+  const sp=el('div',null,'set',{role:'group','aria-label':'Speed'}),bs=[b('¼×',()=>speed(.25),null,'Slow'),b('1×',()=>speed(1),null,'Normal speed'),b('2×',()=>speed(2),null,'Fast')];sp.append(...bs);
+  const zm=el('div',null,'bhud set',{id:'bzoom',role:'group','aria-label':'Camera'}),bl=b('⟲',()=>turn(-1),null,'Turn left'),br=b('⟳',()=>turn(1),null,'Turn right'),bo=b('−',()=>zoom(.8),null,'Zoom out'),bi=b('+',()=>zoom(1.25),null,'Zoom in');zm.append(bl,br,bo,bi);
   const bf=b('Follow me',()=>{gl.cam.mode=gl.cam.mode==='me'?'fight':'me';gl.cam.zu=0;bf.textContent=gl.cam.mode==='me'?'Watch the fight':'Follow me'});
   const rt=b('Retreat',()=>{if(!rt.dataset.sure){rt.dataset.sure=1;rt.textContent='Sure? Retreat';setTimeout(()=>{delete rt.dataset.sure;rt.textContent='Retreat'},3000)}else{Battle.retreat();delete rt.dataset.sure;rt.textContent='Retreat'}},'danger');
-  bb.append(sp,zm,bf,rt);Fx().soundButton(bb);
+  bb.append(sp,bf,rt);
   const wake=el('div',null,null,{id:'bwake',role:'status'}),load=el('div',null,null,{id:'bload',role:'status'});load.append(el('span','Getting the men ready'),(()=>{const i=el('i');i.append(el('b'));return i})());load.id='bload';load.hidden=true;
-  root.replaceChildren(cv,ov,side,say,bb,wake,load);Fx().mountInspector(bb);Fx().orders.mount(bb);
+  root.replaceChildren(cv,ov,side,say,bb,zm,wake,load);Fx().hud(root,bb,zm);
   ui={root,cv,ov,cy,cf,you,say,bb,bs,bf,rt,wake,load,lines:[],
     say:(s,big)=>{ui.lines.unshift([s,big]);ui.lines.length=Math.min(ui.lines.length,6);say.replaceChildren(...ui.lines.map(([t,bg])=>{const l=el('li',t);if(bg)l.className='big';return l}))},
     wakeFx:m=>{const w=ui.wake;const g=(typeof Lore!=='undefined'&&Lore.GIFTS&&Lore.GIFTS[m.gift])||{nm:'A gift wakes',say:''};w.replaceChildren(el('b',m.name),el('span',g.nm));w.classList.add('on');ui.say(`${m.name}: ${g.say||'something wakes.'}`,1);gl.ink={t:0,m};gl.V.foc=m.seed}};
@@ -329,7 +332,7 @@ function scenery(B){let s=1+((C.S.t*7919|0)^((B.party.id+'').length*977))%214748
 /* ---- the picture ---- */
 function size(){const{cv,ov,V}=gl,r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);V.dpr=d;V.w=Math.max(2,Math.round(r.width*d));V.h=Math.max(2,Math.round(r.height*d));if(cv.width!==V.w||cv.height!==V.h){cv.width=ov.width=V.w;cv.height=ov.height=V.h}}
 const pr=p=>Paint.project(gl.V,p[0],p[1],p[2]);
-function draw(B){const F=Fx(),{V,cam}=gl;size();const sx=cam.shake*(cam.dir==null?F.rr(-.05,.05):.05*Math.cos(cam.dir)),sy=cam.shake*(cam.dir==null?F.rr(-.05,.05):.05*Math.sin(cam.dir)),z=cam.z*(1+cam.punch);
+function draw(B){const F=Fx(),{V,cam}=gl;size();const sx=cam.shake*(cam.dir==null?Math.random()*.1-.05:.05*Math.cos(cam.dir)),sy=cam.shake*(cam.dir==null?Math.random()*.1-.05:.05*Math.sin(cam.dir)),z=cam.z*(1+cam.punch);
   Object.assign(V,{yaw:cam.yaw,pitch:cam.pitch,x:cam.x+sx,y:cam.y+sy,z:.5,ppm:z*V.dpr});const near=cam.z>58,Cc=Math.cos(V.yaw),Sn=Math.sin(V.yaw),se=Math.sin(V.pitch),hw=V.w/V.ppm/2+3,hh=V.h/V.ppm/2+3;
   const vis=(x,y,r=0)=>{const dx=x-V.x,dy=y-V.y;return Math.abs(dx*Cc-dy*Sn)<hw+r&&Math.abs((dx*Sn+dy*Cc)*se)<hh+r};let n=0;
   for(const m of F.men){m.row=-1;if(m.gone||!vis(m.x,m.y,m.z>1?6:0)||n>=Paint.MAXM)continue;Draw.man(m,n++,near)}
@@ -377,7 +380,7 @@ function inkStep(dt){const k=gl.ink;if(!k){gl.V.ink=0;return}const F=Fx();k.t+=d
 
 /* ---- the loop ---- */
 let raf=0,last=0,cur=null;
-function frame(now){if(!cur||cur.stopped)return;raf=requestAnimationFrame(frame);if(document.hidden){last=now;return}const raw=now-last;last=now;const dt=Math.min(.04,raw/1000),B=cur,F=Fx(),gp=gl;
+function frame(now){if(!cur||cur.stopped)return;raf=requestAnimationFrame(frame);if(document.hidden){last=now;return}const raw=Math.max(0,now-last);last=now;/* a frame's own time can lie before the moment the fight was set up; a step backwards flings every man off the field */const dt=Math.min(.04,raw/1000),B=cur,F=Fx(),gp=gl;
   gp.avg+=(Math.min(raw,120)-gp.avg)*.05;if(++gp.frames%45===0&&gp.frames>90){if(gp.avg>25&&gp.V.ss>.7){gp.V.ss=Math.max(.7,gp.V.ss-.2);gp.avg=18}else if(gp.avg<14&&gp.V.ss<gp.V.max)gp.V.ss=Math.min(gp.V.max,gp.V.ss+.1)}
   inkStep(dt);const n=Battle.speed>1&&!B.done?2:1;for(let i=0;i<n;i++)F.step(dt*Math.min(1,Battle.speed));
   camera(B,dt);draw(B);hud(B,dt);
@@ -391,17 +394,20 @@ function results(B){const rep=finishOnce(B),root=ui.root;gl.ink=null;gl.V.ink=0;
   const title=rep.won?'Victory':rep.fled?'You pulled out':'Defeat';c.append(el('h2',title));
   const sb=el('p',rep.won?`${rep.foesDead} of ${rep.foes} of the enemy fell. The rest scattered.`:rep.fled?'You broke off and got your men away.':'Your men were beaten. The field is theirs.','sub');sb.style.color=rep.won?'#1c6a45':rep.fled?'#7a5410':'';c.append(sb);
   const ul=el('ul'),li=(t,cls)=>ul.append(el('li',t,cls));
-  li(`${rep.survived+(rep.crawled.length?rep.crawled.length:0)+(B.reserve||[]).length} of ${rep.fought} came through.`);
-  if(rep.fell.length)li(`${rep.fell.length-rep.crawled.length} fell: ${rep.fell.filter(n=>!rep.crawled.includes(n)).join(', ')}.`,'bad');
+  li(`${rep.alive} of ${rep.fought} came through.`);
+  if(rep.fell.length)li(`${rep.fell.length} fell: ${rep.fell.join(', ')}.`,'bad');
+  for(const[n,part]of rep.maimed)li(`${n} lost his ${part} and leaves the company.`,'bad');
   if(rep.crawled.length)li(`${rep.crawled.join(', ')} ${rep.crawled.length>1?'were':'was'} found alive, badly hurt.`,'nice');
   if(rep.hurt.length)li(`Wounded and resting: ${rep.hurt.join(', ')}.`);
   if(rep.top&&rep.top.kills>0)li(`${rep.top.name} cut down ${rep.top.kills}.`);
   for(const n of rep.woke)li(`Something woke in ${n}.`,'nice');
-  if(rep.won&&rep.loot)li(`Loot: ${rep.loot} coins.`,'nice');if(rep.robbed)li(`They took ${rep.robbed} coins from you.`,'bad');
+  if(rep.won&&rep.loot)li(`Loot: ${rep.loot} coins.`,'nice');if(rep.took.length)li(`Recovered ${rep.took.join(', ')}. Hand out trophies on the Men screen.`,'nice');if(rep.robbed)li(`They took ${rep.robbed} coins from you.`,'bad');
   if(rep.renown>0)li(`Renown +${rep.renown}.`,'nice');
   if(rep.me&&rep.me.dead)li(`${first(B.me)} is dead.`,'bad');
   c.append(ul);const b=el('button','Ride on','go');b.style.justifySelf='start';b.onclick=()=>leave(B);c.append(b);wrap.append(c);root.append(wrap);setTimeout(()=>b.focus(),30)}
 function finishOnce(B){if(!B.report)finish(B);return B.report}
+/* the tab may close while the results are up: put them in the save now, whole. Mid-fight nothing is saved, so the meeting happens again. */
+if(hasDOM)addEventListener('pagehide',()=>{if(cur&&cur.report)close(cur,cur.report)});
 function leave(B){const rep=B.report;cur=null;B.stopped=true;cancelAnimationFrame(raf);layer(false);if(ui){ui.root.querySelectorAll('.bres').forEach(e=>e.remove());ui.wake.classList.remove('on')}
   restoreHooks();close(B,rep);}
 
@@ -414,7 +420,7 @@ function restoreHooks(){const F=Fx();if(savedHooks){for(const k in savedHooks)F.
 
 /* =============================================================== entry points ============ */
 /* launch(): from the dialog (or Camp.Battle.fight) into the fight */
-function launch(party,o={}){dlgClose();const u=hasDOM?build():null;if(!u){return Battle.headless(party,o)}
+function launch(party,o={}){dlgClose();const u=hasDOM?build():null;if(!u){return Battle.headless(party,o)}C.save();C.hold=true;
   u.load.hidden=false;u.load.querySelector('b').style.width='0';progress=f=>{u.load.querySelector('b').style.width=Math.round(f*100)+'%'};layer(true);
   ensureAssets().then(()=>{try{go(party,o)}catch(e){console.error(e);noScreen(party,o)}},()=>noScreen(party,o))}
 function go(party,o){const u=ui;u.load.hidden=true;progress=null;
@@ -435,7 +441,7 @@ Battle.fight=(party,o)=>{if(Battle.active)return;Battle.active=true;launch(party
 Battle.start=(o={})=>{const party=o.party;if(!party||Battle.active||!C.S||C.S.over)return false;
   /* nothing to meet (a held-off or empty party): tell the map it can carry on */
   if(foeRolls(party).length===0&&party.kind!=='patrol'||party.hold&&C.S.t<party.hold&&!o.force){C.emit('battleEnd',{party,result:{won:false,fled:false,ignored:true,kills:0,lost:0}});return false}
-  Battle.active=true;if(!hasDOM)return true;ensureAssets();showDialog(party,o);return true};
+  C.hold=false;Battle.active=true;if(!hasDOM)return true;ensureAssets();showDialog(party,o);return true};
 C.on('encounter',e=>{if(e&&e.party)Battle.start({party:e.party})});
 Battle._t={setup,tick,finish,standing,fleeChance,payCost,showDialog,power,get cur(){return cur},get gl(){return gl},get ui(){return ui},ensureAssets,noScreen};
 })();

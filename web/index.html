@@ -17,7 +17,7 @@ button:hover,summary:hover{background:light-dark(#0f303b,#174050)}button[aria-pr
 header{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between;padding:11px max(14px,2vw)}
 #st{position:relative;flex:1 1 auto;min-height:440px;overflow:hidden;background:#d9c998}
 #st canvas{position:absolute;inset:0;width:100%;height:100%;display:block}#ov{pointer-events:none}#cv{touch-action:none;cursor:grab}#cv:active{cursor:grabbing}
-#bar{position:absolute;left:12px;right:12px;bottom:14px;display:flex;flex-wrap:wrap;gap:8px 10px;justify-content:center;pointer-events:none}#bar>*{pointer-events:auto}
+#bar{position:absolute;left:12px;right:12px;bottom:14px;display:flex;flex-wrap:wrap;gap:8px 10px;justify-content:center;pointer-events:none}#bar>*{pointer-events:auto}#arrows::first-letter{text-transform:uppercase}
 #who,#solo{position:absolute;left:14px;top:14px}#solo{max-width:min(460px,52vw)}#who summary{display:flex;align-items:center;width:max-content;list-style:none}#who summary::-webkit-details-marker{display:none}
 #who form{margin-top:4px;background:var(--deep);border-radius:4px;padding:12px;display:grid;grid-template-columns:auto 1fr 1fr;gap:6px 8px;align-items:center;width:min(400px,calc(100vw - 28px))}#who form b{font-size:16px}#who select{background:var(--teal);width:100%}
 #say{position:absolute;right:14px;top:14px;width:min(330px,44vw);margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;pointer-events:none}#say li{background:color-mix(in srgb,var(--deep) 86%,transparent);padding:6px 11px;border-radius:4px;font-size:16px;line-height:1.3}#say li:nth-child(n+4){opacity:.6}#say li.big{background:var(--saf);color:var(--ink);font-weight:700}
@@ -28,9 +28,9 @@ header{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-cont
 #hint{padding:8px max(14px,2vw);color:var(--soft);font-size:16px}
 #card{max-height:calc(100% - 92px);overflow:auto}
 @media(max-width:760px){button,select,summary{padding:0 9px;font-size:15px}header{padding:8px 12px 10px;gap:6px}h1{font-size:25px}#st{min-height:400px}
-#bar{bottom:8px;gap:6px;left:8px;right:8px}#bar #again{order:-1}#solo,#who{left:8px;top:8px;max-width:calc(100% - 16px)}
-#say{top:auto;bottom:114px;left:8px;right:8px;width:auto}#say li{font-size:15px;padding:4px 9px}#say li:nth-child(n+3){display:none}
-#card{left:8px;right:8px;width:auto;top:auto;bottom:112px;max-height:44%;padding:12px 14px;gap:7px}#card h2{font-size:26px}#card dl{font-size:15px}#hint{font-size:15px;padding:6px 12px}}
+#bar{bottom:8px;left:8px;right:8px}#solo,#who{left:8px;top:8px;max-width:calc(100% - 16px)}
+#say{top:auto;bottom:calc(var(--bar,44px) + 14px);left:8px;right:60px;width:auto}#say li{font-size:15px;padding:4px 9px}#say li:nth-child(n+3){display:none}
+#card{left:8px;right:8px;width:auto;top:auto;bottom:calc(var(--bar,44px) + 16px);max-height:50%;padding:12px 14px;gap:7px}#card h2{font-size:26px}#card dl{font-size:15px}#hint{font-size:15px;padding:6px 12px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 header a.camp{font:700 16px/1 "Alegreya Sans",Optima,sans-serif;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:4px;background:var(--saf);color:var(--ink);text-decoration:none;margin-right:auto}header a.camp:hover{background:#f3bb58}
 </style></head><body>
@@ -39,7 +39,8 @@ header a.camp{font:700 16px/1 "Alegreya Sans",Optima,sans-serif;display:inline-f
 <details id="who"><summary>Choose the fighters</summary><form id="fm"></form></details>
 <div class="set" id="solo" role="group" aria-label="Who stands alone" hidden><button data-v="legend" aria-pressed="true">Legend</button><button data-v="gifted" aria-pressed="false">Gifted recruit</button><button data-v="veteran" aria-pressed="false">Veteran</button><button data-v="recruit" aria-pressed="false">Recruit</button></div>
 <section id="card" aria-live="polite" hidden></section><ul id="say"></ul><div id="wake" role="status"></div>
-<div id="bar"><button id="arrows">Loose arrows</button><button id="slow" aria-pressed="false">Slow motion</button><div class="set" role="group" aria-label="Camera"><button id="tl">Turn left</button><button id="tr">Turn right</button><button id="zo" aria-label="Zoom out">−</button><button id="zi" aria-label="Zoom in">+</button></div><button id="again">Start again</button><select id="look" aria-label="Look"><option value="1">Look: modern</option><option value="0">Look: painted</option></select><select id="gore" aria-label="How much gore"><option value="2">Gore: full</option><option value="1">Gore: blood only</option><option value="0">Gore: off</option></select></div>
+<div id="bar"><button id="slow" aria-pressed="false">Slow<span class="w"> motion</span></button><button id="arrows"><span class="w">Loose </span>arrows</button><button id="again">Start again</button><select id="look" aria-label="Look"><option value="1">Look: modern</option><option value="0">Look: painted</option></select><select id="gore" aria-label="How much gore"><option value="2">Gore: full</option><option value="1">Gore: blood only</option><option value="0">Gore: off</option></select></div>
+<div id="rail" role="group" aria-label="Camera"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button><button id="tl" aria-label="Turn left">⟲</button><button id="tr" aria-label="Turn right">⟳</button></div>
 <div id="load" role="status"><span id="lt">Getting the men ready</span><i><b id="lb"></b></i></div></main>
 <p id="hint"></p>
 <script src="mat.js"></script><script src="paint.js"></script><script src="light.js"></script><script src="body.js"></script><script src="lore.js"></script><script src="lore2.js"></script><script src="fight.js"></script><script src="moves2.js"></script><script src="ranks.js"></script><script src="ranks_green.js"></script><script src="ranks_master.js"></script><script src="ranks_gift.js"></script><script src="band.js"></script><script src="orders.js"></script><script src="field.js"></script><script src="ranged.js"></script><script src="ranged2.js"></script><script src="gait.js"></script><script src="weight.js"></script><script src="defense.js"></script><script src="clash.js"></script>
@@ -49,5 +50,5 @@ header a.camp{font:700 16px/1 "Alegreya Sans",Optima,sans-serif;display:inline-f
 <script src="arms_axes.js"></script>
 <script src="arms_spear.js"></script><script src="fx2.js"></script><script src="life.js"></script>
 <script src="strike.js"></script><script src="motion.js"></script><script src="binds.js"></script><script src="feel.js"></script><script src="tactics.js"></script>
-<script src="sound.js"></script><script src="inspector.js"></script><script src="draw.js"></script><script src="gore.js"></script><script src="main.js"></script>
+<script src="sound.js"></script><script src="inspector.js"></script><script src="hud.js"></script><script src="draw.js"></script><script src="gore.js"></script><script src="main.js"></script>
 <script>/* lead: gore level, remembered in this browser */(()=>{const el=document.getElementById('gore');let v=2;try{const x=localStorage.getItem('battlehold.gore');if(x!==null)v=+x}catch(e){}if(![0,1,2].includes(v))v=2;el.value=String(v);Fight.gore=v;el.onchange=()=>{Fight.gore=+el.value;try{localStorage.setItem('battlehold.gore',el.value)}catch(e){}}})()</script><script>/* lead: look (modern or painted), remembered in this browser */(()=>{const el=document.getElementById('look');let v=1;try{const x=localStorage.getItem('battlehold.look');if(x!==null)v=+x}catch(e){}v=v?1:0;el.value=String(v);Paint.style=v;el.onchange=()=>{Paint.style=+el.value;try{localStorage.setItem('battlehold.look',el.value)}catch(e){}}})()</script></body></html>
