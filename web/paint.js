@@ -17,7 +17,9 @@ void main(){vec3 p=aP*uS,n=aN;vM=int(aM.x+.5);vAO=aM.y/255.;vQ=aQ*4.;vO=p;vON=n;
  else if(uMode==1){if(uBone==1){float u=clamp(p.x,0.,1.);p.y+=u*.13*(sin(p.x*4.2-uT*5.5+iB.y*6.)+.4*sin(p.z*5.+uT*3.));p.z+=u*.04*sin(p.x*3.-uT*4.);}
   float c=cos(iA.z),s=sin(iA.z);p*=iA.w;w=vec3(c*p.x-s*p.y+iA.x,s*p.x+c*p.y+iA.y,p.z);n=vec3(c*n.x-s*n.y,s*n.x+c*n.y,n.z);}
  else{if(iA.w>0.)p.y*=iA.w;vec3 y=normalize(iB.xyz),x=normalize(cross(y,vec3(.01,.02,1.))),z=cross(x,y);w=iA.xyz+x*p.x+y*p.y+z*p.z;n=x*n.x+y*n.y+z*n.z;}
- vN=n;vW=w;gl_Position=cam(w);}`;
+ vN=n;vW=w;gl_Position=cam(w);
+ /* the thigh runs just under the skirt: drawn a few centimetres deeper, it cannot prick through cloth that lies on it */
+ if(!uShadow&&uMode==0&&uBone<0&&vM==4)gl_Position.z+=.075*smoothstep(.56,.74,aP.z*uS)/uPit.w;}`;
 const LIT=`uniform highp sampler2D uSh;uniform mat4 uL2;uniform vec3 uSun;uniform float uPx;
 float shade(vec3 w,vec3 n,float b){vec4 l=uL2*vec4(w+n*b,1);vec3 s=l.xyz*.5+.5;if(s.x<0.||s.y<0.||s.x>1.||s.y>1.||s.z>1.)return 1.;float q=0.,e=1.1/2048.;for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)q+=texture(uSh,s.xy+vec2(i,j)*e).r+.0011<s.z?0.:1.;return q/9.;}`;
 const FM=`#version 300 es

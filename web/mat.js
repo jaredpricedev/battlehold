@@ -14,6 +14,14 @@ float mring(vec2 p){vec2 f=fract(p)-.5;float d=abs(length(f)-.30);return smooths
 `;
 const F1=`
  if(uStyle==1){
+  /* from afar (a man under some 60 pixels) every weave, ring and scratch is smaller than a pixel: one noise and the plain material values
+     stand in for them, with the materials pulled further apart in value so steel, cloth and leather still read */
+  if(uPx<34.){float q=ns(vO*11.+seed*5.);float mm=smoothstep(.55,.0,vW.z+.3*q);bool cl=M==3||M==4||M==25||M==27||M==16||M==11;
+   if(M==8){c*=1.08;rough=.24;metal=.95;}else if(M==7){c*=.98;rough=.42;metal=.8;}else if(M==9){c*=.62+.35*q;rough=.42;metal=.62;}else if(M==13){rough=.3;metal=.9;}
+   else if(M==1||M==30){c*=1.04;rough=.55;sss=.7;}else if(M==5){c*=.70+.28*q;rough=.6;}else if(M==12){c*=.7+.6*q;rough=.92;}else if(M==15){rough=.1;}
+   else if(cl||M==10){float l=dot(c,vec3(.3,.59,.11));c=max(l+(c-l)*1.14,0.)*(.90+.2*q);rough=M==10?.6:.92;sss=M==10?0.:.12;}
+   c=mix(c,vec3(.25,.19,.13),mm*.55);metal*=1.-mm*.8;
+  }else{
   vec3 mo=vO;vec3 ma=abs(vON);vec2 uv=mtp(mo,ma);float hg=0.,bs=1.;
   float cv=length(fwidth(n))*uPx*.012;float edge=smoothstep(.35,1.6,cv);
   float lum0=dot(c,vec3(.3,.59,.11));
@@ -52,8 +60,8 @@ const F1=`
    vec2 p=uv*70.;float tw=sin((p.x+p.y)*3.1416);c*=1.+.05*mfd(.014)*tw;
    rough=.97;sss=.22;}
   else if(M==12){
-   float cl=ns(mo*46.),fz=ns(mo*210.);float fr=mfd(.005);
-   c*=.62+.78*cl;c=mix(c,c*1.35,.45*fr*smoothstep(.55,.9,fz));c*=.88+.24*fz*fr+.12*(1.-fr);hg+=.003*fr*(fz-.5)+.004*(cl-.5);
+   /*locks of hair hanging down, not spots*/float cl=ns(vec3(mo.xy*62.,mo.z*15.)+ns(mo*19.)*1.6),fz=ns(vec3(mo.xy*260.,mo.z*46.));float fr=mfd(.005);
+   c*=.58+.80*cl;c=mix(c,c*1.35,.45*fr*smoothstep(.55,.9,fz));c*=.88+.24*fz*fr+.12*(1.-fr);hg+=.003*fr*(fz-.5)+.004*(cl-.5);
    rough=.92;sss=.3;mudk=.6;}
   else if(M==5){
    float gr=ns(mo*170.),gr2=ns(mo*61.);float fr=mfd(.0045);
@@ -83,15 +91,15 @@ const F1=`
     float sc=smoothstep(.80,.93,ns(vec3(uv*vec2(60.,8.)+vec2(seed*9.,0.),1.)))+smoothstep(.82,.94,ns(vec3(uv.yx*vec2(48.,6.),seed)));
     if(M==13){
      c*=.85+.30*dent;c=mix(c,c*vec3(.80,.74,.60),.35*smoothstep(.55,.85,ns(mo*23.))*fr);/*tarnish*/
-     c*=1.+.12*fr*(br-.5);rough=.33+.12*dent;metal=.85;mudk=.35;}
+     c*=1.+.12*fr*(br-.5);rough=.26+.12*dent;metal=.92;c*=1.12;mudk=.35;}
     else{
      bool st=M==8;
      c=mix(c,vec3(lum0),.35);c*=.88+.24*dent+(st?.05:.04)*fr*(br-.5)*2.;
      hg+=.0012*(dent-.5)+.0004*fr*(hammer-.5)*2.;
      c=mix(c,c*1.5+.04,clamp(sc,0.,1.)*.45*fr);/*scratches*/
-     float wear=clamp(edge*1.4,0.,1.);c=mix(c,c*vec3(1.25,1.25,1.3)+.05,wear*.7);/*bright worn edges*/
+     float wear=clamp(edge*.6,0.,.6);c=mix(c,c*vec3(1.16,1.16,1.18)+.02,wear*.5);/*bright worn edges; gentle, the measure is one value per triangle*/
      if(!st){float rs=smoothstep(.60,.82,mfb(mo*14.+seed*6.));c=mix(c,vec3(.36,.20,.11)*(.8+.4*lum0),rs*.55);rough=.46+.4*rs;metal=.72*(1.-.8*rs);}
-     else{float rs=smoothstep(.76,.9,mfb(mo*11.+seed*6.));c=mix(c,vec3(.34,.24,.17)*(.9+.5*lum0),rs*.35);rough=.27+.1*(1.-br)+.5*rs;metal=.85*(1.-.6*rs);}
+     else{float rs=smoothstep(.76,.9,mfb(mo*11.+seed*6.));c=mix(c,vec3(.34,.24,.17)*(.9+.5*lum0),rs*.35);rough=.25+.1*(1.-br)+.5*rs;metal=.95*(1.-.6*rs);c*=1.08;}
      mudk=.55;}}
    }
   else if(M==10){
@@ -110,6 +118,6 @@ const F1=`
   /*bump: the height hg is in metres, the gradient comes from screen derivatives*/
   {vec3 dpx=dFdx(vW),dpy=dFdy(vW);vec3 r1=cross(dpy,n),r2=cross(n,dpx);float det=dot(dpx,r1);
    if(abs(det)>1e-12){vec3 gr=sign(det)*(dFdx(hg)*r1+dFdy(hg)*r2);n=normalize(abs(det)*n-gr*bs);}}
- }
+ }}
 `;
 return{F0,F1}})();

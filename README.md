@@ -96,6 +96,7 @@ See `docs/helper-briefs/1-engine-notes.md` and `docs/helper-briefs/3-movement-an
 ```
 cd tools/models && g++ -O3 -march=native -shared -fPIC model.cpp -o model.so
 python3 mkmesh.py && python3 mkworld.py && python3 mkbows.py && python3 mkstake.py && python3 fixprops.py
+python3 touchup.py men.json
 ```
 
 The scripts write `men.json` and `world.json` next to themselves and into `out/`. Copy them into `web/`.
