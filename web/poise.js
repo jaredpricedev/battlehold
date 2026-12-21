@@ -20,6 +20,7 @@ const STY={wall:1.15,brawler:1.1,drill:1,duelist:.92,dancer:.86,reaper:1.06,twin
 function init(m){const C=Poise.cfg,st=m.st|0,arm=[1,.74,.60][st]||1,bd=Math.sqrt((m.bk||1)*(m.k||1));
   let mx=C.base[st]*bd*(1+(1-arm)*.5)*(STY[m.style]||1)*(m.awake?1.15:1)*(m.gift==='still'&&m.awake?1.2:1)*(shieldy(m)?1.10:1);
   return m.po={mx,v:mx,t:-9,brk:-9,half:0,fl:0,fs:1,fol:null,verdict:null,vT:-9}}
+F.season(init({st:1,sh:null}));
 /* what he has right now: a tired or hurt man has less */
 const cap=m=>{const p=m.po||init(m);return p.mx*(.62+.38*(m.stam==null?1:m.stam))*(.82+.18*clamp(m.hp/(m.max||1),0,1))};
 /* a guard in the air is worth more: shield up, or a man set in a shield block */

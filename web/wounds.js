@@ -193,7 +193,7 @@ function clutch(m,wp){const L=m.lost||0,lostR=L&(1<<5)||L&(1<<6),lostL=L&(1<<3)|
 const PLAN={arm:()=>['fallArm','kneel','crawl'],leg:()=>r()<.6?['fallLeg','drag']:['fallBack','writhe','reach'],gut:()=>r()<.55?['fallGut','kneel','topBack','writhe','reach']:['fallGut','kneel','crawl'],
   dying:()=>{const u=r();return u<.35?['fallGut','kneel','crawl']:u<.7?['fallBack','reach']:['fallGut','kneel','topBack','writhe']},head:()=>['fallBack','reach']};
 const LEN={kneel:[1.4,3],writhe:[1.8,3.6],crawl:[1e9,1e9],drag:[1e9,1e9],reach:[1e9,1e9]};
-function startPuppet(m,k,j){const A=Float32Array.from(m.Q),c={name:'maimed',t:0,keys:[[0,A,0],[1e4,A,0]],dur:1e4,Ti:1e9,weak:1,down:1,maim:1,rate:36};
+function startPuppet(m,k,j){const A=Float32Array.from(m.Q),c=F.clipOf('maimed',[[0,A,0],[1e4,A,0]],{dur:1e4,weak:1,down:1,maim:1,rate:36});
   const lostR=(m.lost||0)&((1<<5)|(1<<6)),lostL=(m.lost||0)&((1<<3)|(1<<4)),lostLeg=(m.lost||0)&((1<<7)|(1<<8)|(1<<10)|(1<<11));
   let plan=(PLAN[k]||PLAN.dying)();if(lostLeg&&plan.includes('crawl'))plan=['fallLeg','drag'];if(lostR&&lostL)plan=plan.map(x=>x==='crawl'?'reach':x);
   const g=lostR?1:lostL?-1:j>=10||j===5||j===6?1:j===7||j===8||j===3||j===4?-1:r()<.5?1:-1;

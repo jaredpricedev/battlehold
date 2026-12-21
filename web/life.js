@@ -27,6 +27,7 @@ const rd=L=>(L.s=L.s*16807%2147483647)/2147483647;
 function init(m){const L=m.myLife={t:-9,s:(m.ph*7919|0)%2147483000+17,S:new Float64Array(NC),V:new Float64Array(NC),D:new Float64Array(NC),om2:new Float64Array(NC),zw:new Float64Array(NC),nc:NC,c4:0,d4:new Float64Array(4),dP:new Float64Array(30),sn:new Float64Array(30),
   kz:0,kv:0,pu:[1,1],bph:m.ph*3,gt:1,gy:0,gya:0,gh:0,gz:null,lw:0,h0:m.h,wh:0,sag:0,hpf:0,fa:1,acc:0,pvf:0,still:9,lc:null,bur:0,fn:2,lod:0,skip:0,dtA:0,rk:-1,w0:null,hv:1,bd:1};
   L.gt=1+rd(L)*3;L.fn=1+rd(L)*3;L.side=m.ph*7%1<.5?-1:1;setup(m,L);return L}
+F.season(init({ph:1,h:0,clip:null,st:1}));
 function setup(m,L){const r=rk(m),b=m.bk||1,w=W[m.w],hv=w?clamp(.8+.45*(w.L-.6)+(w.kind==='two'?.15:0),.8,1.5):1,lag=(r===0?1.15:r===1?1:.85)*(1+.3*(b-1));
   L.rk=r;L.w0=m.w;L.hv=hv;L.nc=m.sh?NC:NA;for(let i=0;i<NC;i++){const g=GRP[i],lg=lag*(i>=12&&i<15?hv:i>=16?1+.3*(hv-1):1),om=g[0]/Math.sqrt(lg);L.om2[i]=om*om;L.zw[i]=2*g[1]*om}
   L.bd=r===0?1.15:r===1?1:.8}
@@ -52,8 +53,8 @@ function posture(m,P,L,dt,fa,ft,gate,r,shoot){const tired=clamp(1-m.stam,0,.9),h
 const POSEW=PLUG.pose;
 PLUG.pose=(m,P,dt,T)=>{if(POSEW)POSEW(m,P,dt,T);if(!LIFE.on||!(dt>0))return;const L=m.myLife||init(m),lv=level(m);
   /* cached frames first: far men (every 4th frame computed) and near battle men (every other frame) reuse the last additions */
-  if(lv===2&&L.lod===2&&T-L.t<.35){L.dtA+=dt;L.t=T;if((L.c4=(L.c4+1)&3)!==0){const d4=L.d4;P[HZ]+=d4[0];P[LEAN]+=d4[1];P[HPIT]+=d4[2];P[HYAW]+=d4[3];return}}
-  else if(lv===1&&L.lod===1&&T-L.t<.35&&(L.c4^=1)){L.dtA+=dt;L.t=T;const q=L.dP;for(let i=0;i<30;i++)P[i]+=q[i];return}
+  if(lv===2&&L.lod===2&&T-L.t<.35&&m.pace===1){L.dtA+=dt;L.t=T;if((L.c4=(L.c4+1)&3)!==0){const d4=L.d4;P[HZ]+=d4[0];P[LEAN]+=d4[1];P[HPIT]+=d4[2];P[HYAW]+=d4[3];return}}
+  else if(lv===1&&L.lod===1&&m.pace===1&&T-L.t<.35&&(L.c4^=1)){L.dtA+=dt;L.t=T;const q=L.dP;for(let i=0;i<30;i++)P[i]+=q[i];return}
   if(T-L.t>.35||T<L.t){for(let i=0;i<NC;i++){L.S[i]=P[CHP[i]];L.V[i]=0;L.D[i]=0}L.d4.fill(0);L.dP.fill(0);L.kz=L.kv=0;L.h0=m.h;L.acc=0;L.dtA=0;L.pu[0]=m.feet[0].u>=1?1:0;L.pu[1]=m.feet[1].u>=1?1:0;L.lc=m.clip}
   if(L.w0!==m.w||L.rk!==rk(m))setup(m,L);L.t=T;
   const c=m.clip,r=L.rk,shoot=m.shoots&&!m.side||m.rig;if(L.lod===2&&lv<2){for(let i=0;i<NC;i++){L.S[i]=P[CHP[i]];L.V[i]=0;L.D[i]=0}L.dtA=0;L.h0=m.h}L.lod=lv;
