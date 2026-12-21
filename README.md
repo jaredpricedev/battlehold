@@ -34,6 +34,8 @@ The game is saved in the browser.
 |---|---|
 | `web/index.html`, `web/main.js` | Page, scenes, camera and controls |
 | `web/paint.js`, `web/draw.js`, `web/body.js` | WebGL2 renderer, drawing and the body skinning |
+| `web/lod.js` | Makes the lighter copies of every mesh, in a worker while the page loads |
+| `web/pace.js` | Keeps the frame rate by changing how many pixels are drawn |
 | `web/men.json`, `web/world.json`, `web/men_extra.json` | Pre-built meshes: men, gear, the castle, props |
 | `web/fight.js` | Fight engine: poses, clips, IK, contact steering, duels |
 | `web/lore.js`, `web/lore2.js` | Names, gifts and traits |

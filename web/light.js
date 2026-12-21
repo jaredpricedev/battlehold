@@ -119,8 +119,9 @@ function init(g,h){gl=g;hdr(g);samp=g.createSampler();for(const[k,v]of[[g.TEXTUR
   vao=g.createVertexArray();try{P={ao:h.pr(VQ,AOS),br:h.pr(VQ,BRS),bl:h.pr(VQ,BLS)}}catch(e){console.error('light: '+e.message);P=null}}
 /* every scene program: the shadow sampler (unit 8, compare mode), quality, view direction */
 const SUNZ=.6573;/*paint.js sun height (z of its normalised sun vector)*/
-function com(g,u,ts,R,V){if(u.uLgS){g.uniform3fv(u.uLgS,K.sun.map(x=>x*K.sunI*SUNZ));g.uniform3fv(u.uLgK,K.sky.map(x=>x*K.skyI));g.uniform1f(u.uLgA,K.gAlb)}if(!u.uShC)return;g.activeTexture(g.TEXTURE8);g.bindTexture(g.TEXTURE_2D,ts);g.bindSampler(8,samp);g.uniform1i(u.uShC,8);g.activeTexture(g.TEXTURE0);
-  g.uniform4f(u.uShP,.5/R,.5/70,0,0);g.uniform1i(u.uQ,Q);const se=Math.sin(V.pitch),ce=Math.cos(V.pitch);g.uniform3f(u.uVw,-Math.sin(V.yaw)*ce,-Math.cos(V.yaw)*ce,se);g.uniform3fv(u.uSunC,K.sun.map(x=>x*K.sunI));g.uniform3fv(u.uSkyC,K.sky.map(x=>x*K.skyI));g.uniform3fv(u.uGndC,K.gnd.map(x=>x*K.skyI));g.uniform3fv(u.uFill,K.sky.map(x=>x*K.fill));if(u.uGA)g.uniform1f(u.uGA,K.gAlb);if(u.uGW)g.uniform1f(u.uGW,K.wet)}
+const mu=(g,l,a,k)=>g.uniform3f(l,a[0]*k,a[1]*k,a[2]*k);
+function com(g,u,ts,R,V){if(u.uLgS){mu(g,u.uLgS,K.sun,K.sunI*SUNZ);mu(g,u.uLgK,K.sky,K.skyI);g.uniform1f(u.uLgA,K.gAlb)}if(!u.uShC)return;g.activeTexture(g.TEXTURE8);g.bindTexture(g.TEXTURE_2D,ts);g.bindSampler(8,samp);g.uniform1i(u.uShC,8);g.activeTexture(g.TEXTURE0);
+  g.uniform4f(u.uShP,.5/R,.5/70,0,0);g.uniform1i(u.uQ,Q);const se=Math.sin(V.pitch),ce=Math.cos(V.pitch);g.uniform3f(u.uVw,-Math.sin(V.yaw)*ce,-Math.cos(V.yaw)*ce,se);mu(g,u.uSunC,K.sun,K.sunI);mu(g,u.uSkyC,K.sky,K.skyI);mu(g,u.uGndC,K.gnd,K.skyI);mu(g,u.uFill,K.sky,K.fill);if(u.uGA)g.uniform1f(u.uGA,K.gAlb);if(u.uGW)g.uniform1f(u.uGW,K.wet)}
 function tgt(g,w,h,f){const t=g.createTexture();g.bindTexture(g.TEXTURE_2D,t);const hf=f&&hd;g.texImage2D(g.TEXTURE_2D,0,hf?g.RGBA16F:g.RGBA8,w,h,0,g.RGBA,hf?g.HALF_FLOAT:g.UNSIGNED_BYTE,null);
   for(const[k,v]of[[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,k,v);
   const f2=g.createFramebuffer();g.bindFramebuffer(g.FRAMEBUFFER,f2);g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,t,0);g.drawBuffers([g.COLOR_ATTACHMENT0]);return{t,f:f2,w,h}}

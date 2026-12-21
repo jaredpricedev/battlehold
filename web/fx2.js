@@ -172,22 +172,23 @@ function sc(q){const f=q*3,i=Math.min(2,f|0),u=f-i,a=SC[i],b=SC[i+1];return[a[0]
 
 function draw2(g,pr,k,V,mode){
   const t0=performance.now(),kk=V.ppm/V.dpr;if(kk<14)return;const S=sprites(),W=V.w/V.dpr,Hh=V.h/V.dpr,se=Math.sin(V.pitch),pad=80;
-  g.save();
+  g.save();const B=g.getTransform(),bs=B.a,at=(x,y,a,b,c,d)=>g.setTransform(bs*a,bs*b,bs*c,bs*d,bs*x+B.e,bs*y+B.f),home=()=>g.setTransform(bs,0,0,bs,B.e,B.f);/* one matrix call a sprite, not save, move, turn, restore */
   /* haze first: wide, low and faint, thinner the closer the camera */
   if(HZ.length){const fa=cl(1.25-kk/230,.2,1),base=(F.mode==='battle'?.27:.18)*fa;
-    for(const h of HZ){const p=pr([h.x,h.y,h.z]),r=kk*h.r;if(p[0]<-r||p[0]>W+r||p[1]<-r||p[1]>Hh+r)continue;g.globalAlpha=base*h.a;g.save();g.translate(p[0],p[1]);g.scale(1,.62);g.rotate(h.rot*.3);g.drawImage(S.haze,-r,-r,r*2,r*2);g.restore()}}
+    for(const h of HZ){const p=pr([h.x,h.y,h.z]),r=kk*h.r;if(p[0]<-r||p[0]>W+r||p[1]<-r||p[1]>Hh+r)continue;g.globalAlpha=base*h.a;const co=Math.cos(h.rot*.3),si=Math.sin(h.rot*.3);at(p[0],p[1],co,.62*si,-si,.62*co);g.drawImage(S.haze,-r,-r,r*2,r*2)}home()}
   /* ground rings of dust */
   for(const s of RG){const q=s.t/s.l,r=s.r0+(s.r1-s.r0)*(1-(1-q)*(1-q)),p=pr([s.x,s.y,.03]),R=kk*r*1.25;if(R<2)continue;g.globalAlpha=.7*s.a*(1-q)*(1-q);g.save();g.translate(p[0],p[1]);g.scale(1,se);g.drawImage(S.ring,-R,-R,R*2,R*2);g.restore()}
   /* dust and smoke */
   for(let i=0;i<P.length;i++){const s=P[i];if(s.k>1||hid(s))continue;const q=s.t/s.l,p=pr([s.x,s.y,s.z]),r=kk*s.r*(.55+(s.r1-.55)*Math.sqrt(q))*cl(42/kk,1,2.2);if(r<1.5||p[0]<-r||p[0]>W+r||p[1]<-r||p[1]>Hh+r)continue;
     const a=(1-q)*(1-q)*Math.min(1,q*10+.15)*(s.k?.34:.62)*(s.a??1)*(F.mode==='battle'?1.5:1);g.globalAlpha=a;const im=s.k?S.smoke:S.dust[s.v||0];
-    if(s.rot){g.save();g.translate(p[0],p[1]);g.rotate(s.rot);g.drawImage(im,-r,-r,r*2,r*2);g.restore()}else g.drawImage(im,p[0]-r,p[1]-r,r*2,r*2)}
+    const co=Math.cos(s.rot||0),si=Math.sin(s.rot||0);at(p[0],p[1],co,si,-si,co);g.drawImage(im,-r,-r,r*2,r*2)}
+  home();
   /* wood chips and splinters (shaded, tumbling) */
-  for(let i=0;i<P.length;i++){const s=P[i];if(s.k!==3||hid(s))continue;const q=s.t/s.l,p=pr([s.x,s.y,s.z]);const al=q>.75?(1-q)/.25:1;if(al<=0)continue;
+  for(let i=0;i<P.length;i++){const s=P[i];if(s.k!==3||hid(s))continue;const q=s.t/s.l,p=pr([s.x,s.y,s.z]);const al=q>.75?(1-q)/.25:1;if(al<=0||p[0]<-pad||p[0]>W+pad||p[1]<-pad||p[1]>Hh+pad)continue;
     const L=Math.max(1.4,kk*s.s*(s.sp?1:1)),cs=Math.cos(s.ph),w=s.sp?Math.max(1.1,L*.2):Math.max(1,L*Math.abs(cs)*.7),lit=cs>0?1:.72;
-    const sh=lit*(.85+.3*s.c),pn=s.pt===0?0:s.pt===1?1:-1,r=(pn<0?s.sp?168:122:pn?128:48)*sh|0,gg=(pn<0?s.sp?128:86:pn?40:104)*sh|0,b=(pn<0?s.sp?84:54:pn?30:122)*sh|0;/*lead: darker wood; fresh splinters are pale, paint flakes keep the shield's colour*/g.globalAlpha=al;g.save();g.translate(p[0],p[1]);g.rotate(s.rot);g.fillStyle=`rgb(${r},${gg},${b})`;
-    if(s.sp){g.beginPath();g.moveTo(-L*.5,0);g.lineTo(L*.5,-w*.5);g.lineTo(L*.5,w*.5);g.closePath();g.fill()}else{g.fillRect(-L*.5,-w*.5,L,w);g.fillStyle=`rgba(255,226,168,${.5*lit})`;g.fillRect(-L*.5,-w*.5,L,Math.max(.6,w*.25))}
-    g.restore()}
+    const sh=lit*(.85+.3*s.c),pn=s.pt===0?0:s.pt===1?1:-1,r=(pn<0?s.sp?168:122:pn?128:48)*sh|0,gg=(pn<0?s.sp?128:86:pn?40:104)*sh|0,b=(pn<0?s.sp?84:54:pn?30:122)*sh|0;/*lead: darker wood; fresh splinters are pale, paint flakes keep the shield's colour*/g.globalAlpha=al;const co=Math.cos(s.rot),si=Math.sin(s.rot);at(p[0],p[1],co,si,-si,co);g.fillStyle=`rgb(${r},${gg},${b})`;
+    if(s.sp){g.beginPath();g.moveTo(-L*.5,0);g.lineTo(L*.5,-w*.5);g.lineTo(L*.5,w*.5);g.closePath();g.fill()}else{g.fillRect(-L*.5,-w*.5,L,w);g.fillStyle=`rgba(255,226,168,${.5*lit})`;g.fillRect(-L*.5,-w*.5,L,Math.max(.6,w*.25))}}
+  home();
   /* everything that glows */
   g.globalCompositeOperation='lighter';g.lineCap='round';
   for(let i=0;i<P.length;i++){const s=P[i];if(s.k!==2||hid(s))continue;const q=s.t/s.l,tl=.022+.02*s.w,p=pr([s.x,s.y,s.z]),b=pr([s.x-s.vx*tl,s.y-s.vy*tl,s.z-s.vz*tl]),c=sc(Math.min(.99,.12+q*.88)),al=q>.6?(1-q)/.4:1,wd=Math.max(.9,kk*.0055*(1-q*.4));

@@ -317,7 +317,7 @@ function ensureAssets(){if(assets||!hasDOM)return assets;assets=(async()=>{const
   const[men,ex,wo,g,p]=await Promise.all([bytes('men.json',1.63e6),bytes('men_extra.json',1e6),bytes('world.json',1.6e6),pic('a/p_ground.webp'),pic('a/paper.webp')]);
   Draw.load(men);for(const n in ex)Paint.addMesh(n,ex[n]);for(const n in wo)Paint.addMesh(n,wo[n]);Paint.texImg('g',g);Paint.texImg('p',p,true);
   let s=9;const r=()=>(s=(s*16807)%2147483647)/2147483647,tf=[];for(let i=0;i<9000;i++){const x=r()*136-68+C0[0],y=r()*134-92+C0[1]+27;tf.push(x,y,.10+r()*.16,r())}Paint.tufts(new Float32Array(tf));
-  gl={cv:u.cv,ov:u.ov,ox:u.ov.getContext('2d'),V:{yaw:-PI/4,pitch:.5,x:0,y:0,z:.5,ppm:100,w:2,h:2,ss:1,dpr:1,ink:0,foc:0,max:(devicePixelRatio||1)>=1.75?1:1.5},cam:{yaw:-PI/4,pitch:.5,z:50,x:C0[0],y:C0[1],orbit:false,mode:'fight',shake:0,punch:0,zu:0},ink:null,PR:[],avg:16,frames:0};
+  gl={cv:u.cv,ov:u.ov,ox:u.ov.getContext('2d'),V:{yaw:-PI/4,pitch:.5,x:0,y:0,z:.5,ppm:100,w:2,h:2,ss:1,dpr:1,ink:0,foc:0,max:(devicePixelRatio||1)>=1.75?1:1.5},cam:{yaw:-PI/4,pitch:.5,z:50,x:C0[0],y:C0[1],orbit:false,mode:'fight',shake:0,punch:0,zu:0},ink:null,PR:[],pace:Pace.make(),cost:8};
   gl.V.ss=gl.V.max>1?1.25:1;Fx().view=gl.V;/* lead: the camera, for files that need to know what is on screen */return true})();assets.catch(e=>{console.warn('camp_battle: renderer unavailable ('+e.message+'); fights will be settled without the picture.')});return assets}
 /* start loading a few seconds after the game starts, so the first encounter does not wait */
 if(hasDOM){const pre=()=>setTimeout(()=>{try{ensureAssets()}catch(e){}},2500);for(const e of['new','load'])C.on(e,pre)}
@@ -333,7 +333,7 @@ function scenery(B){let s=1+((C.S.t*7919|0)^((B.party.id+'').length*977))%214748
 function size(){const{cv,ov,V}=gl,r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);V.dpr=d;V.w=Math.max(2,Math.round(r.width*d));V.h=Math.max(2,Math.round(r.height*d));if(cv.width!==V.w||cv.height!==V.h){cv.width=ov.width=V.w;cv.height=ov.height=V.h}}
 const pr=p=>Paint.project(gl.V,p[0],p[1],p[2]);
 function draw(B){const F=Fx(),{V,cam}=gl;size();const sx=cam.shake*(cam.dir==null?Math.random()*.1-.05:.05*Math.cos(cam.dir)),sy=cam.shake*(cam.dir==null?Math.random()*.1-.05:.05*Math.sin(cam.dir)),z=cam.z*(1+cam.punch);
-  Object.assign(V,{yaw:cam.yaw,pitch:cam.pitch,x:cam.x+sx,y:cam.y+sy,z:.5,ppm:z*V.dpr});const near=cam.z>58,Cc=Math.cos(V.yaw),Sn=Math.sin(V.yaw),se=Math.sin(V.pitch),hw=V.w/V.ppm/2+3,hh=V.h/V.ppm/2+3;
+  Object.assign(V,{yaw:cam.yaw,pitch:cam.pitch,x:cam.x+sx,y:cam.y+sy,z:.5,ppm:z*V.dpr});const near=Paint.near(cam.z),Cc=Math.cos(V.yaw),Sn=Math.sin(V.yaw),se=Math.sin(V.pitch),hw=V.w/V.ppm/2+3,hh=V.h/V.ppm/2+3;
   const vis=(x,y,r=0)=>{const dx=x-V.x,dy=y-V.y;return Math.abs(dx*Cc-dy*Sn)<hw+r&&Math.abs((dx*Sn+dy*Cc)*se)<hh+r};let n=0;
   for(const m of F.men){m.row=-1;if(m.gone||!vis(m.x,m.y,m.z>1?6:0)||n>=Paint.MAXM)continue;Draw.man(m,n++,near)}
   const lod=near?'_near':'_far',an='arrow'+lod,bn='arrow_bolt'+lod;for(const a of F.arrows)Paint.put(a.k==='bolt'?bn:an,a.p[0]+a.v[0]*a.t,a.p[1]+a.v[1]*a.t,a.p[2]+a.v[2]*a.t-4.9*a.t*a.t,0,a.v[0],a.v[1],a.v[2]-9.8*a.t,0);
@@ -380,10 +380,10 @@ function inkStep(dt){const k=gl.ink;if(!k){gl.V.ink=0;return}const F=Fx();k.t+=d
 
 /* ---- the loop ---- */
 let raf=0,last=0,cur=null;
-function frame(now){if(!cur||cur.stopped)return;raf=requestAnimationFrame(frame);if(document.hidden){last=now;return}const raw=Math.max(0,now-last);last=now;/* a frame's own time can lie before the moment the fight was set up; a step backwards flings every man off the field */const dt=Math.min(.04,raw/1000),B=cur,F=Fx(),gp=gl;
-  gp.avg+=(Math.min(raw,120)-gp.avg)*.05;if(++gp.frames%45===0&&gp.frames>90){if(gp.avg>25&&gp.V.ss>.7){gp.V.ss=Math.max(.7,gp.V.ss-.2);gp.avg=18}else if(gp.avg<14&&gp.V.ss<gp.V.max)gp.V.ss=Math.min(gp.V.max,gp.V.ss+.1)}
+function frame(now){if(!cur||cur.stopped)return;raf=requestAnimationFrame(frame);if(document.hidden){last=now;return}const raw=Math.max(0,now-last);if(gl.pace.skip(raw))return;last=now;/* a frame's own time can lie before the moment the fight was set up; a step backwards flings every man off the field */const dt=Math.min(.04,raw/1000),B=cur,F=Fx(),gp=gl;
+  gp.pace.frame(gp.V,raw,gp.cost,Paint.gpuMs);const t0=performance.now();
   inkStep(dt);const n=Battle.speed>1&&!B.done?2:1;for(let i=0;i<n;i++)F.step(dt*Math.min(1,Battle.speed));
-  camera(B,dt);draw(B);hud(B,dt);
+  camera(B,dt);draw(B);hud(B,dt);gp.cost=performance.now()-t0;
   if(B.done&&!B.shown){B.shown=true;results(B)}}
 let hudT=0;function hud(B,dt){hudT-=dt;if(hudT>0)return;hudT=.15;const a=standing(B,0).length,b=standing(B,1).length;ui.cy.textContent=`Your men ${B.mine.filter(m=>!m.dead).length+B.reserve.length}`;ui.cf.textContent=`Enemy ${b+(B.foeReserve||[]).length}`;
   const me=B.me;if(me){const f=Math.max(0,me.hp/me.max);ui.you.replaceChildren(el('b',`${first(me)} (you): ${ROLE_NAME[B.role]||'Fighter'}`),el('span',ROLE_TEXT[B.role]||''),(()=>{const h=el('div',null,'hpb');const i=el('i');i.style.width=(f*100)+'%';h.append(i);return h})());ui.you.hidden=false}
@@ -432,7 +432,7 @@ function go(party,o){const u=ui;u.load.hidden=true;progress=null;
   if(B.me)B.note(B.role==='fighter'?`${first(B.me)} fights in front. Watch the gold ring.`:B.role==='commander'?`${first(B.me)} steadies the men near him.`:B.role==='paymaster'?`${first(B.me)} is no fighter. Keep him safe.`:`${first(B.me)} fights beside you.`);
   else if(B.sideline)B.note(`${first(B.sideline.roll)} is hurt and stays out of it.`);
   if(B.caught)B.note('They caught you in the open!');
-  layer(true);last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(frame)}
+  gl.pace.fresh(gl.V);layer(true);last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(frame)}
 /* no WebGL 2: settle it with the engine and no picture, then show the same results card */
 function noScreen(party,o){const u=ui;if(u)u.load.hidden=true;layer(false);const r=Battle.headless(party,{...o,emit:false});const B=r.B;B.shown=true;cur=B;
   layer(true);const root=ui?ui.root:null;if(root){root.hidden=false;const bl=el('div',null,'bhud');root.append(bl)}

@@ -233,18 +233,21 @@ const oW=PLUG.wound;PLUG.wound=(a,d,q,C,dir,dmg)=>{if(oW)oW(a,d,q,C,dir,dmg);if(
 const INK='#2a0b09',BR='#cf2218',DK='#8a1611',WET='#a3160f',OLD='#6d100c';/* modern look: blood in the air is dark and small, not red confetti */
 /*r9 looks: drops are drawn as short motion streaks along their flight (no more round balls); in the modern look without ink, smaller,
   and the fresh splashes on the ground are small and soft */
+/* seen from afar every drop is the same hairline: those go out as one path per colour instead of two strokes each. bat: x,y (drop), x,y (tail) */
+const bat=[[],[]];function thin(g,L,col,w){if(!L.length)return;g.globalAlpha=1;g.strokeStyle=col;g.lineWidth=w*.55;g.beginPath();for(let i=0;i<L.length;i+=4){g.moveTo(L[i],L[i+1]);g.lineTo(L[i+2],L[i+3])}g.stroke();
+  g.lineWidth=w;g.beginPath();for(let i=0;i<L.length;i+=4){g.moveTo(L[i],L[i+1]);g.lineTo(L[i]+(L[i+2]-L[i])*.25,L[i+1]+(L[i+3]-L[i+1])*.25)}g.stroke();L.length=0}
 function draw(g,pr,k,V){if(gore()<1||!api.on||(!P.length&&!LAND.length))return;const kk=V&&V.ppm?V.ppm/V.dpr:k;if(kk<14)return;const t0=api.prof?performance.now():0;g.save();g.lineCap='round';g.lineJoin='round';
-  const md=typeof Paint!=='undefined'&&Paint.style===1;
-  for(let i=0;i<LAND.length;i++){const l=LAND[i],q=l.t/l.l,p=pr([l.x,l.y,.02]),r=Math.max(1.2,kk*l.r*(md?.7:1)*(1-q*.3));g.globalAlpha=md?(1-q)*.85:1-q*q;g.fillStyle=md?DK:BR;g.beginPath();g.ellipse(p[0],p[1],r*l.e,r*.62,-Math.atan2(Math.sin(l.ang)*.5,Math.cos(l.ang))*.4,0,TAU);g.fill();if(!md){g.strokeStyle=INK;g.lineWidth=Math.max(.8,kk*.006);g.stroke()}}
+  const md=typeof Paint!=='undefined'&&Paint.style===1,sw=V&&V.w?V.w/V.dpr+30:1e5,sh=V&&V.w?V.h/V.dpr+30:1e5,off=p=>p[0]<-30||p[0]>sw||p[1]<-30||p[1]>sh;
+  for(let i=0;i<LAND.length;i++){const l=LAND[i],q=l.t/l.l,p=pr([l.x,l.y,.02]);if(off(p))continue;const r=Math.max(1.2,kk*l.r*(md?.7:1)*(1-q*.3));g.globalAlpha=md?(1-q)*.85:1-q*q;g.fillStyle=md?DK:BR;g.beginPath();g.ellipse(p[0],p[1],r*l.e,r*.62,-Math.atan2(Math.sin(l.ang)*.5,Math.cos(l.ang))*.4,0,TAU);g.fill();if(!md){g.strokeStyle=INK;g.lineWidth=Math.max(.8,kk*.006);g.stroke()}}
   g.globalAlpha=1;
-  for(let i=0;i<P.length;i++){const s=P[i];if(s.z>.3&&self.Feel&&(s.A||s.D)&&(Feel.behind(s.A,s.x,s.y,s.z)||Feel.behind(s.D,s.x,s.y,s.z)))continue;const p=pr([s.x,s.y,s.z]);
+  for(let i=0;i<P.length;i++){const s=P[i],p=pr([s.x,s.y,s.z]);if(off(p)||s.z>.3&&self.Feel&&(s.A||s.D)&&(Feel.behind(s.A,s.x,s.y,s.z)||Feel.behind(s.D,s.x,s.y,s.z)))continue;
     if(s.k===2){const q=s.t/s.l;g.globalAlpha=(1-q)*(md?.5:.8);g.fillStyle=md?WET:BR;g.beginPath();g.arc(p[0],p[1],Math.max(.9,kk*s.r*(md?.8:1)),0,TAU);g.fill();continue}
     const w=Math.max(md?1.1:1.6,kk*s.r*(md?s.k===3?.95:.8:s.k===3?1.9:1.5)),col=md?s.col?OLD:WET:s.col?DK:BR,q=s.t/s.l,sp=Math.hypot(s.vx,s.vy,s.vz);g.globalAlpha=q>.8?(1-q)/.2:1;
     const tl=Math.min(sp*(s.k===1?.035:md?.02:.014),s.k===1?.15:md?.09:.06);
-    if(tl*kk>w*.6){const b=pr([s.x-s.vx/sp*tl,s.y-s.vy/sp*tl,s.z-s.vz/sp*tl]);if(!md&&s.k===3){g.strokeStyle=INK;g.lineWidth=w+Math.max(1.2,kk*.006);g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(b[0],b[1]);g.stroke()}
+    if(tl*kk>w*.6){const b=pr([s.x-s.vx/sp*tl,s.y-s.vy/sp*tl,s.z-s.vz/sp*tl]);if(md&&w===1.1&&q<=.8){bat[s.col?1:0].push(p[0],p[1],b[0],b[1]);continue}if(!md&&s.k===3){g.strokeStyle=INK;g.lineWidth=w+Math.max(1.2,kk*.006);g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(b[0],b[1]);g.stroke()}
       g.strokeStyle=col;g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(b[0],b[1]);g.lineWidth=w*.55;g.stroke();g.lineWidth=w;g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(p[0]+(b[0]-p[0])*.25,p[1]+(b[1]-p[1])*.25);g.stroke();continue}
     g.fillStyle=col;g.beginPath();g.arc(p[0],p[1],w*.5,0,TAU);g.fill();if(!md){g.strokeStyle=INK;g.lineWidth=Math.max(1,kk*.005);g.stroke()}}
-  g.restore();if(api.prof)api.ms=performance.now()-t0}
+  thin(g,bat[0],WET,1.1);thin(g,bat[1],OLD,1.1);g.restore();if(api.prof)api.ms=performance.now()-t0}
 if(typeof FX!=='undefined'&&FX.draw){const oD=FX.draw;FX.draw=function(g,pr,k,V,mode){oD.call(this,g,pr,k,V,mode);try{draw(g,pr,k,V)}catch(e){api.err=e}}}
 /* ---- wound rows for the man shader: called through Marks.draw, after the men's rows are known and before Paint.frame ---- */
 let lastN=0;
