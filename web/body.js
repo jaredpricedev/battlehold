@@ -1,6 +1,6 @@
-/* A man's pose is 25 numbers. solve() turns it into 16 joint matrices, with arms and legs that reach for exact points. */
+/* A man's pose is 25 numbers (and slot 29, PELV: how far the hips turn on their own, against the shoulders). solve() turns it into 16 joint matrices, with arms and legs that reach for exact points. */
 const Body=(()=>{
-const N=25,HX=0,HY=1,HZ=2,LEAN=3,ROLL=4,TWIST=5,HYAW=6,HPIT=7,HL=8,HR=11,WD=14,SN=17,ED=20,PL=23,PR=24;
+const PELV=29,N=25,HX=0,HY=1,HZ=2,LEAN=3,ROLL=4,TWIST=5,HYAW=6,HPIT=7,HL=8,HR=11,WD=14,SN=17,ED=20,PL=23,PR=24;
 const sin=Math.sin,cos=Math.cos,sq=Math.sqrt;
 /* a frame is 12 numbers: x axis, y axis, z axis, origin */
 const set=(f,o,ax,ay,az,bx,by,bz,cx,cy,cz,x,y,z)=>{f[o]=ax;f[o+1]=ay;f[o+2]=az;f[o+3]=bx;f[o+4]=by;f[o+5]=bz;f[o+6]=cx;f[o+7]=cy;f[o+8]=cz;f[o+9]=x;f[o+10]=y;f[o+11]=z};
@@ -15,7 +15,7 @@ function frames(P,st,fl,fr,cloak,wide=1,lh=0,rig=null){const f=F,sl=sin(-P[LEAN]
   /* torso turn = turn z by twist, then x by -lean, then y by roll */
   const r=(x,y,z,q)=>{const a=cr*x+sr*z,c=-sr*x+cr*z,b=cl*y-sl*c,d=sl*y+cl*c;q[0]=ct*a-st_*b;q[1]=st_*a+ct*b;q[2]=d};const X=[0,0,0],Y=[0,0,0],Z=[0,0,0];r(1,0,0,X);r(0,1,0,Y);r(0,0,1,Z);
   const hx=P[0],hy=P[1],hz=P[2],at=(x,y,z,k)=>(k===0?hx:k===1?hy:hz)+X[k]*x+Y[k]*y+Z[k]*z;
-  const pt=P[TWIST]*.35,ps=sin(pt),pc=cos(pt);set(f,0,pc,ps,0,-ps,pc,0,0,0,1,hx,hy,hz);set(f,12,X[0],X[1],X[2],Y[0],Y[1],Y[2],Z[0],Z[1],Z[2],hx,hy,hz);
+  const pt=P[TWIST]*.35+(P[PELV]||0),ps=sin(pt),pc=cos(pt);set(f,0,pc,ps,0,-ps,pc,0,0,0,1,hx,hy,hz);set(f,12,X[0],X[1],X[2],Y[0],Y[1],Y[2],Z[0],Z[1],Z[2],hx,hy,hz);
   {const a=P[HYAW]-P[TWIST]*.8,b=-(P[HPIT]-P[LEAN]*.7),ca=cos(a),sa=sin(a),cb=cos(b),sb=sin(b);/* Rz(a)*Rx(b) inside the torso */const m=[[ca,sa,0],[-sa*cb,ca*cb,sb],[sa*sb,-ca*sb,cb]];for(let i=0;i<3;i++)for(let k=0;k<3;k++)f[24+i*3+k]=X[k]*m[i][0]+Y[k]*m[i][1]+Z[k]*m[i][2];for(let k=0;k<3;k++)f[33+k]=at(0,.012,.60,k)}
   const s=SW[st]*wide,tw=P[TWIST]*.7,tc=cos(tw),ts=sin(tw);
   let wq=0,wl=null;for(let q=0;q<2;q++){const i=rig&&rig.bow!=null?q:1-q,g=i?1:-1,h=i?HR:HL,sx=at(g*s,0,.47,0),sy=at(g*s,0,.47,1),sz=at(g*s,0,.47,2);let px=g*.7,py=i?-.6:-.5,pz=i?-.5:-.6;const qx=tc*px-ts*py,qy=ts*px+tc*py;let hx_=P[h],hy_=P[h+1],hz_=P[h+2];if(rig){if(i&&rig.elb){/* drawing arm: elbow up and back */}if(i&&rig.bow!=null&&rig.bw>0){const w=rig.bw,f_=f;hx_+=(f_[165]-f_[159]*rig.bow-hx_)*w;hy_+=(f_[166]-f_[160]*rig.bow-hy_)*w;hz_+=(f_[167]-f_[161]*rig.bow-hz_)*w}else if(rig.R){if(i){hx_+=(rig.R[0]-hx_)*rig.fr;hy_+=(rig.R[1]-hy_)*rig.fr;hz_+=(rig.R[2]-hz_)*rig.fr}else{const a=P[HR]+wq[3]*lh,b=P[HR+1]+wq[4]*lh,c=P[HR+2]+wq[5]*lh;hx_=a+(rig.L[0]-a)*rig.fl;hy_=b+(rig.L[1]-b)*rig.fl;hz_=c+(rig.L[2]-c)*rig.fl}}}
@@ -51,4 +51,4 @@ function brace(m,P,w){
   const k=Math.min(.115,L-.575)*w/L;
   P[HX]+=dx*k;P[HY]+=dy*k;P[HZ]+=dz*k;
 }
-return{brace,N,HX,HY,HZ,LEAN,ROLL,TWIST,HYAW,HPIT,HL,HR,WD,SN,ED,PL,PR,solve,world,local,turnD,BI,toBind}})();
+return{brace,PELV,N,HX,HY,HZ,LEAN,ROLL,TWIST,HYAW,HPIT,HL,HR,WD,SN,ED,PL,PR,solve,world,local,turnD,BI,toBind}})();

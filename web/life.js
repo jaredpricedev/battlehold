@@ -44,11 +44,11 @@ function glanceTarget(m,L){const a=F.men,n=a.length;if(n<2)return null;const o=a
 /* posture (fatigue, wounds) and breath */
 function posture(m,P,L,dt,fa,ft,gate,r,shoot){const tired=clamp(1-m.stam,0,.9),hpf=m.max>0?clamp(1-m.hp/m.max,0,1):0;
   const ks=Math.min(1,dt*1.2);L.sag+=(tired-L.sag)*ks;L.hpf+=(hpf-L.hpf)*ks;const hw=L.hpf,pst=L.sag*(r===2?.7:r===1?.9:1.1);
-  P[HZ]-=(.060*pst+.045*hw)*ft*gate;P[LEAN]+=(.15*pst+.17*hw)*ft*gate;P[HPIT]+=(.30*pst+.16*hw)*gate;
+  P[HZ]-=(.075*pst+.045*hw)*ft*gate;P[LEAN]+=(.21*pst+.17*hw)*ft*gate;P[HPIT]+=(.30*pst+.16*hw)*gate;
   if(!shoot){P[HR+2]-=.09*pst*fa*gate;P[HL+2]-=.08*pst*fa*gate;P[WD+2]-=.18*pst*fa*gate;P[HX]+=L.side*.016*hw*ft*gate;P[ROLL]+=L.side*.05*hw*ft*gate}
   L.bph+=(2.0+5.2*tired+(m.fight?.8:0))*L.bd*dt;if(L.bph>6.2832)L.bph-=6.2832;
-  const s=sin(L.bph),ab=(.010+.034*tired)*(r===2?.8:1)*gate;P[LEAN]+=s*ab;P[HZ]-=(.5+.5*s)*(.004+.014*tired)*gate;P[HPIT]+=s*(.008+.05*tired)*gate;
-  if(!shoot){const q=s*(.007+.024*tired)*fa*gate;P[HR+2]+=q;P[HL+2]+=q}}
+  const s=sin(L.bph),/* a spent man heaves with his whole back */ab=(.010+.060*tired*tired+.02*tired)*(r===2?.8:1)*gate;P[LEAN]+=s*ab;P[HZ]-=(.5+.5*s)*(.004+.014*tired)*gate;P[HPIT]+=s*(.008+.05*tired)*gate;
+  if(!shoot){const q=s*(.007+.036*tired)*fa*gate;P[HR+2]+=q;P[HL+2]+=q}}
 const POSEW=PLUG.pose;
 PLUG.pose=(m,P,dt,T)=>{if(POSEW)POSEW(m,P,dt,T);if(!LIFE.on||!(dt>0))return;const L=m.myLife||init(m),lv=level(m);
   /* cached frames first: far men (every 4th frame computed) and near battle men (every other frame) reuse the last additions */
@@ -76,7 +76,9 @@ function full(m,P,L,dt,T,c,fa,ft,gate,r,shoot){
   if(L.kz>-1e-5&&L.kz<1e-5&&L.kv>-1e-4&&L.kv<1e-4){L.kz=L.kv=0}else{L.kv+=(-700*L.kz-16.6*L.kv)*dt;L.kz+=L.kv*dt}if(L.kz<-.07){L.kz=-.07;if(L.kv<0)L.kv=0}else if(L.kz>.02)L.kz=.02;
   /* knees give: the hips only drop (a raised pelvis would pull a planted foot off the ground) */
   P[HZ]+=(L.kz<0?L.kz:0)*gate*(c&&!c.soft&&!c.guarding?.5:1);
-  P[LEAN]+=clamp(-L.acc*.0085,-.06,.07)*ft*gate;
+  /* he throws his weight forward to get going, sits back on his heels to stop, and leans into a turn at speed */
+  P[LEAN]+=clamp(L.acc*.022,-.17,.20)*ft*gate*(c&&!c.soft||m.duel?.4:1);
+  P[ROLL]-=clamp(L.wh*vf*.022,-.20,.20)*ft*gate;
   P[TWIST]-=clamp(L.wh*.035,-.16,.16)*ft*gate;P[HYAW]+=clamp(L.wh*.05,-.3,.3)*gate;
   head(m,P,L,dt,c,gate,0);
   if(!shoot)habits(m,P,L,dt,T,c,fa,gate,r);
