@@ -49,7 +49,9 @@ PLUG.tough=(d,dmg,a)=>{const c=d.gift==='rise'?.6:d.st===2?.22:master(d)?.42:0;r
 PLUG.land=(a,d,q,how,du)=>{if(how!=='hit'&&master(d)&&!d.dead&&!du&&R()<.8)d.rq=[a,F.T];if(how==='dodge'&&green(a)&&!a.dead&&R()<.5){const f=F.one(CLIPS.stumble);play(a,'stumble',f(R()<.5?1:-1),{weak:1});F.shove(a,a.h,.34)}if(how!=='hit'&&(q.heavy||d.gift==='thunder')){}if(a.gift==='thunder'&&!a.awake&&how!=='dodge'&&how!=='hit'&&!q.tip)F.shove(d,a.h,.5)};
 PLUG.kill=(a,d)=>{if(!master(a))return;let b=null,bd=2.5;for(const e of F.men)if(e.t!==a.t&&!e.dead&&!e.see){const g=gap(a,e);if(g<bd){bd=g;b=e}if(g<4.6&&green(e)){e.awe=F.T+rr(.9,1.9);if(R()<.55&&!busy(e))play(e,'waver',F.one(CLIPS.waver),{soft:1})}}if(b)a.rq=[b,F.T]};
 /* ---- a master deals with everyone around him ---- */
-PLUG.tick=(dt,men,T)=>{for(const m of men){if(m.dead||m.see||m.shoots||!master(m)||!m.fight)continue;const c=m.clip,free=!busy(m)||!c.weak&&!c.dead&&!c.locked&&c.t>c.Ti+.10;
+const masters=[];/* the few legends and awake men on the field, listed once a step for every file that asks */
+PLUG.tick=(dt,men,T)=>{masters.length=0;for(const m of men)if((m.st===2||m.awake)&&!m.dead&&!m.see&&!m.shoots)masters.push(m);
+ for(const m of masters){if(m.dead||m.shoots||!m.fight)continue;const c=m.clip,free=!busy(m)||!c.weak&&!c.dead&&!c.locked&&c.t>c.Ti+.10;
   if(m.rq){const[e,t]=m.rq;if(e.dead||T-t>1.1)m.rq=null;else if(free&&gap(m,e)<F.reachOf(m)+.7){m.rq=null;F.attack(m,e,{quick:1});continue}}
   if(m.duel&&!busy(m)&&R()<dt*1.3){const foe=m.duel.a===m?m.duel.b:m.duel.a;let b=null,bd=F.reachOf(m)+.35;for(const e of men)if(e.t!==m.t&&!e.dead&&!e.see&&e!==foe){const g=gap(m,e);if(g<bd){bd=g;b=e}}if(b)F.attack(m,b,{quick:1})}
   if(R()<dt*2)for(const e of men)if(e.t!==m.t&&green(e)&&!e.dead&&!busy(e)&&!(e.awe>T)&&gap(m,e)<2.9&&Math.abs(ang(Math.atan2(e.y-m.y,e.x-m.x)-m.h))<.6&&R()<.30)e.awe=T+rr(.4,1.1)}};
@@ -75,4 +77,4 @@ function show(m){if(busy(m))return;const k=kindOf(m),g=m.gift&&R()<.45;m.flashin
 const NERVES=[[[.3,{hp:.30,hl:[-.10,.30,1.06],hr:[.14,.28,1.04],lean:.10},0],[.9,{hp:.34,hl:[-.06,.28,1.10],hr:[.10,.28,1.08],lean:.12},0],[1.3,{},0]],[[.25,{hy:.75,twist:.2},1],[.7,{hy:.8,twist:.2},0],[.95,{hy:-.7,twist:-.1},1],[1.5,{hy:-.7,twist:-.1},0],[1.9,{},0]],[[.3,{hip:[.07,0,.93],roll:.08},0],[.6,{hip:[-.07,0,.93],roll:-.08},0],[.9,{hip:[.07,0,.93],roll:.08},0],[1.2,{hip:[-.07,0,.93],roll:-.08},0],[1.6,{},0]]],
  CALM=[[[.8,{hy:.45,hp:-.04},0],[2.2,{hy:.45,hp:-.04},0],[3,{},0]],[[.9,{hy:-.40},0],[2.4,{hy:-.40},0],[3.2,{},0]]];
 PLUG.amb=m=>m.shoots?null:m.st===2||m.awake?CALM:green(m)&&R()<.6?NERVES:null;
-return{show,tap,GUARD,GIFT,CLIPS,POSE,FLASH,PLAIN,master,green,crowd,TG,TM,TF}})();
+return{masters,show,tap,GUARD,GIFT,CLIPS,POSE,FLASH,PLAIN,master,green,crowd,TG,TM,TF}})();

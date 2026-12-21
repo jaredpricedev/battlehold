@@ -25,8 +25,8 @@ const pers=m=>{
   return m.lesson==='cautious'?{...p,vo:p.vo*factor,gu:p.gu*factor}:{...p,fe:p.fe*factor,ba:p.ba*factor};
 };
 /* ---------- memory: what each man has seen of the other ---------- */
-const bm=m=>m.bm||(m.bm={foe:null,fam:{},tr:{},prev:null,ff:0,par:{},last:null,last2:null,parriedAt:-9,cap:[],cl:null,fbite:0,frec:0,rest:-9,baitSeen:0,noteAt:-9,pend:null,pk:null});
-const meet=(m,foe)=>{const b=bm(m);if(b.foe!==foe){b.foe=foe;b.fam={};b.tr={};b.prev=null;b.ff=0;b.par={};b.fbite=0;b.frec=0;b.baitSeen=0}return b};
+const bm=m=>m.bm||(m.bm={foe:null,fam:{},tr:{},prev:null,ff:0,par:{},last:null,last2:null,parriedAt:-9,cap:[],cl:null,fbite:0,frec:0,hurt:{},rest:-9,baitSeen:0,noteAt:-9,pend:null,pk:null});
+const meet=(m,foe)=>{const b=bm(m);if(b.foe!==foe){b.foe=foe;b.fam={};b.tr={};b.prev=null;b.ff=0;b.par={};b.fbite=0;b.frec=0;b.hurt={};b.baitSeen=0}return b};
 /* ---------- names of blows for captions ---------- */
 const LBL={over:'overhead',neck:'neck cut',zwerch:'cross-cut',moulinet:'moulinet',mbeat:'beat',c_whip:'backhand',right:'cut from the right',back:'backhand',flick:'flick',rise:'rising cut',low:'low cut',reap:'low cut',thrust:'thrust',imbrocata:'thrust',cleave:'cleave',sweep:'sweep',hook:'low hook',shigh:'high thrust',slow:'low thrust',haymaker:'haymaker',slide:'slash',offcut:'off-hand cut',cross:'cross cut',lift:'lift',pincer:'pincer',c_upcut:'upcut',c_twoback:'backswing',passata:'thrust',drop:'drop thrust',twirl:'low cut',under:'low thrust',lunge:'lunge',leap:'leap',spin:'spinning cut',c_spincut:'spinning cut',c_vault:'vaulting cut'};
 const label=q=>(q&&LBL[q.n])||(!q?'blow':q.tip?'thrust':q.h==='head'?'high cut':q.h==='legs'?'low cut':'flank cut');
@@ -36,7 +36,9 @@ const sig=x=>1/(1+Math.exp(-x));
 function timing(a,d,q,o){const W=F.W[a.w]||{spd:1},tired=1-a.stam,rk=master(a)?Rk.TM:green(a)?Rk.TG:{w:1};
   const v=Math.max(.3,W.spd*(1+.25*a.skill-.22*tired+a.q.spd)/(q.fast||1)),Tw=(o.quick?.20:.36)*(q.tw||1)*rk.w/v,Ts=(q.tip?.13:.155)/v;return{Tw,Ti:Tw+Ts+(q.turn?.16:0)}}
 const reactT=d=>Math.max(.04,(.16-.10*d.skill)*(1+.9*(1-d.stam))*(d.gift==='sight'&&d.awake?.6:1)*(d.awe>F.T?1.4:1)*(d.blind>F.T?2.2:1));
-function readP(d,a,q,o,b){let p=.36+.62*d.skill-.18*a.skill;const fam=b.fam[q.n]||0;p+=Math.min(.14,.045*fam)*(d.gift==='hands'&&d.awake?2:1);p-=.20*(1-d.stam);if(o.rip||o.riposte)p-=.07;if(q.heavy)p+=.05;
+/* cut twice on the same line by this man, and not stopped it since: he waits for it now, and meets it another way */
+const wary=(b,q)=>(b.hurt[q.h]||0)>=2;
+function readP(d,a,q,o,b){let p=.36+.62*d.skill-.18*a.skill;const fam=b.fam[q.n]||0;p+=Math.min(.14,.045*fam)*(d.gift==='hands'&&d.awake?2:1);if(wary(b,q))p+=.22;p-=.20*(1-d.stam);if(o.rip||o.riposte)p-=.07;if(q.heavy)p+=.05;
   if(d.gift==='sight'&&d.awake)p+=.10;if(d.gift==='still'&&d.awake)p+=.05;if(a.gift&&a.awake)p-=.04;if(d.blind>F.T)p-=.3;if(d.awe>F.T)p-=.1;if(shieldy(d))p+=.04;return clamp(p,.12,.96)}
 function habit(b){if(!b.prev)return null;let best=null,tot=0,bc=0;for(const k in b.tr){if(k.startsWith(b.prev+'>')){const c=b.tr[k];tot+=c;if(c>bc){bc=c;best=k.slice(b.prev.length+1)}}}return bc>=2&&bc/tot>=.5?{n:best,s:bc/tot}:null}
 /* a look-alike of this blow: other height on the same side, or the other side at the same height */
@@ -54,7 +56,7 @@ function guard(d,q){const S=F.STYLES[d.style]||F.STYLES.drill,low=q.h==='legs',z
   if(shieldy(d)&&!q.kick&&!q.body)z.shield=(low?3:5)*S.def.shield*(d.gift==='wind'&&d.awake?.3:1);
   if(!q.shield&&!q.kick&&!q.body&&!q.dirt&&F.W[d.w])z.parry=(kindOf(d)==='spear'?1.2:3)*S.def.parry;
   if(kindOf(d)==='dual'&&!q.shield&&!q.kick&&!q.body)z.off=S.def.off||1.5;
-  z.dodge=.3*S.def.dodge;if(q.kick||q.body)return'dodge';const h=pick(z);return h||'parry'}
+  z.dodge=.3*S.def.dodge;if(d.bm&&wary(d.bm,q)){if(z.shield)z.shield*=2;else if(F.canBack(d))z.dodge+=4}if(q.kick||q.body)return'dodge';const h=pick(z);return h||'parry'}
 function sample(L,gf,gs){let t=0;const w=L.map(x=>{const v=x.w*(x.fail?gf:gs);t+=v;return v});let r=R()*t;for(let i=0;i<L.length;i++){r-=w[i];if(r<=0)return L[i]}return L[L.length-1]}
 /* decide this blow: returns {how,leaf}. pace: a hit chance fixed by the pace controller (clash.js), or null for the engine */
 function decide(d,a,q,o,pace,tr){const R_=leaves(d,a,q,o);
@@ -70,7 +72,7 @@ function cap(m,txt,pri,delay,kind){if(!live()||!m.duel)return;const b=bm(m),L=b.
   if(l&&l.at+.8>at){if(p>l.p){l.end=Math.min(l.end||9e9,at+.3)}else if(p===l.p&&p>1){at=l.at+.8;if(at-T0>1.0)return}else return}
   else if(p<2&&R()<.3)return;
   if(L.length>3)L.shift();L.push({at,txt,k:kind||'n',p,end:9e9})}
-function noteLog(s){if(!live()||F.T-(Brain.noteAt||-9)<2.4)return;Brain.noteAt=F.T;F.note(s)}
+function noteLog(s){if(!live()||F.T>=(Brain.noteAt||0)&&F.T-(Brain.noteAt||-9)<2.4)return;Brain.noteAt=F.T;F.note(s)}
 Brain.cap=cap;
 const STORY={
  read:(d,a,q,x)=>[`reads the ${label(q)}`,1,'g'],guessok:(d,a,q)=>[`knew the ${label(q)} was coming`,2,'g'],recover:()=>['sees the feint, recovers',2,'g'],void:(d,a,q)=>[q.tip?'steps out of the thrust':`voids the ${label(q)}`,2,'b'],
@@ -84,9 +86,9 @@ const ol=PLUG.like;PLUG.like=(a,q,d)=>{let w=ol?ol(a,q,d):1;if(!d||!a.duel||a.du
 PLUG.brainW=(x,n)=>{if(!x.duel)return 1;const y=x.duel.a===x?x.duel.b:x.duel.a,b=bm(x),by=bm(y);let w=1;if(b.foe===y)w/=1+.5*(b.par[n]||0);if(by.foe===x)w/=1+.22*(by.fam[n]||0);if(n===b.last2)w*=.5;return w};
 const ok=PLUG.keys;PLUG.keys=(a,d,q,keys,inf)=>{const r=ok?ok(a,d,q,keys,inf):undefined;if(a.duel&&a.duel===d.duel&&!q.tap){const b=meet(d,a),ba=bm(a);b.fam[q.n]=(b.fam[q.n]||0)+1;if(b.prev)b.tr[b.prev+'>'+q.n]=(b.tr[b.prev+'>'+q.n]||0)+1;b.prev=q.n;if(inf.o&&inf.o.feint)b.ff++;if(ba.last&&ba.last!==q.n)ba.last2=ba.last;ba.last=q.n}return r};
 /* ---------- hooks: the defender ---------- */
-function setPend(d,a,dec,q,o){if(F.inspecting)d.reading={at:F.T,k:dec.leaf.k,chance:dec.defense};const b=bm(d),L=dec.leaf;b.pend={a,T:F.T,k:L.k,q2:L.q2||null,late:L.late?(.07+.06*R()):0,void:L.k==='void',graze:L.fail&&R()<(L.k==='late'?Brain.cfg.grazeP:L.k==='mis'||L.k==='guessbad'?Brain.cfg.grazeM:0),feint:o.feint||null};
-  const [txt,pri,kind]=(STORY[L.k]||STORY.read)(d,a,q,L);const at=Math.max(.02,dec.tm.Tw*Brain.cfg.tell+dec.rt);
-  if(!(L.k==='read'&&(o.fl||o.quick)&&R()<.7)){cap(d,txt,pri,at,kind)}
+function setPend(d,a,dec,q,o){if(F.inspecting)d.reading={at:F.T,k:dec.leaf.k,chance:dec.defense};const b=bm(d),L=dec.leaf;const learnt=!L.fail&&L.k==='read'&&wary(b,q);b.pend={a,T:F.T,k:L.k,q2:L.q2||null,late:L.late?(.07+.06*R()):0,void:L.k==='void',graze:L.fail&&R()<(L.k==='late'?Brain.cfg.grazeP:L.k==='mis'||L.k==='guessbad'?Brain.cfg.grazeM:0),feint:o.feint||null};
+  const [txt,pri,kind]=learnt?[`has learned the ${label(q)}`,2,'g']:(STORY[L.k]||STORY.read)(d,a,q,L);if(learnt)st('learned');const at=Math.max(.02,dec.tm.Tw*Brain.cfg.tell+dec.rt);
+  if(learnt||!(L.k==='read'&&(o.fl||o.quick)&&R()<.7)){cap(d,txt,pri,at,kind)}
   switch(L.k){case'read':st('reads');break;case'guessok':st('reads');st('guesses');break;case'recover':st('reads');st('recovers');break;case'void':st('reads');st('voids');break;case'mis':st('misreads');break;case'bite':st('bites');break;case'late':st('lates');if(b.pend.graze)st('grazes');break;case'guessbad':st('guesses');st('misreads');break}
   if(L.fail&&pri>1&&!o.fl){if(L.k==='bite')noteLog(`${d.name} bites on ${a.name}'s feint.`);else if(L.k==='mis')noteLog(`${d.name} takes the ${label(q)} for a ${label(L.q2)}.`);else if(L.k==='late')noteLog(`${d.name} is a beat late.`)}
   else if(L.k==='void'&&pri>1)noteLog(`${d.name} steps out of reach.`)}
@@ -112,8 +114,8 @@ const od=PLUG.defend;PLUG.defend=(d,a,q,how,inf)=>{const b=d.bm;let p=b&&b.pend;
     play(d,'parry',[[be+L,{},0],[De+L*.6,{hip:[0,-.02,q2.h==='legs'?.80:.90],lean:.06,twist:q2.s>0?.35:-.15,wd:pd,hr:[lc[0]-pd[0]*rp,lc[1]-pd[1]*rp,lc[2]-pd[2]*rp]},1],[De+L+.14,{wd:[pd[0]-.3*(q2.s||1),pd[1]+.2,pd[2]]},1],[De+L+.40,{},0]],{Ti:De+L*.6,face:fh});return true}
   return od?od(d,a,q,how,inf):false};
 const oland=PLUG.land;PLUG.land=(a,d,q,how,du)=>{if(oland)oland(a,d,q,how,du);if(!du||!live()||q.tap||a.clip&&a.clip.probe)return;const b=meet(a,d),bd=bm(d),k=a.clip&&a.clip.bk;
-  if(how!=='hit'){b.par[q.n]=(b.par[q.n]||0)+1;if(how!=='dodge')bd.parriedAt=F.T;if(k==='recover')b.frec++}
-  else{b.par[q.n]=Math.max(0,(b.par[q.n]||0)-2);if(k==='bite')b.fbite++;if(a.clip&&a.clip.rip||F.T-bd.parriedAt<1.3&&a.clip&&a.clip.name&&0){noteLog(`${a.name}'s riposte lands.`)}}};
+  if(how!=='hit'){b.par[q.n]=(b.par[q.n]||0)+1;if(how!=='dodge')bd.parriedAt=F.T;if(k==='recover')b.frec++;const r=meet(d,a);if(r.hurt[q.h])r.hurt[q.h]=Math.max(0,r.hurt[q.h]-.75)}
+  else{b.par[q.n]=Math.max(0,(b.par[q.n]||0)-2);if(k==='bite')b.fbite++;const r=meet(d,a);r.hurt[q.h]=(r.hurt[q.h]||0)+1;if(a.clip&&a.clip.rip){noteLog(`${a.name}'s riposte lands.`)}}};
 const odm=PLUG.dmg;PLUG.dmg=(a,d)=>(odm?odm(a,d):1)*(a.clip&&a.clip.graze?Brain.cfg.graze:1);
 /* ---------- the tired man breaks measure; clips he starts show as thoughts ---------- */
 const CLIPCAP={c_breath:['breaks measure to breathe',2,'b'],breathe:['breaks measure to breathe',2,'b'],c_feint:['feints',1,'a'],c_leapback:['springs clear',1,'b'],c_bind:['binds the blades',1,'n'],c_spinout:['spins out of reach',1,'b'],c_turn:['turns his back on him',2,'a']};

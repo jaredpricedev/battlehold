@@ -41,13 +41,15 @@ let tk=0;
 const NB=10,nx=new Float32Array(NB),ny=new Float32Array(NB),nvx=new Float32Array(NB),nvy=new Float32Array(NB),nR=new Float32Array(NB);
 const AN=[0,.4,-.4,.85,-.85,1.4,-1.4],AS=[1,.5];
 const H=1.4;
-function pen(vx,vy,k){let c=0;
+/* lim: the cost already beaten; every term adds, so stop there */
+function pen(vx,vy,k,lim){let c=0;
   for(let i=0;i<k;i++){
     const px=nx[i],py=ny[i],R=nR[i],ux=vx-nvx[i],uy=vy-nvy[i],uu=ux*ux+uy*uy,pl=hyp(px,py);
     let t=uu>1e-6?(px*ux+py*uy)/uu:0;if(t<0)t=0;else if(t>H)t=H;
     const dm=hyp(px-ux*t,py-uy*t);
     if(dm<R)c+=3.2*(R-dm)/R/(.35+t);
-    if(pl<R)c+=2.5*(R-pl)/R+Math.max(0,(px*ux+py*uy)/pl)*1.5}
+    if(pl<R)c+=2.5*(R-pl)/R+Math.max(0,(px*ux+py*uy)/pl)*1.5;
+    if(c>=lim)return c}
   return c}
 function avoid(m,dt,rad){
   const b=m.bd,c=C(m),tg=b?b.tg:null;
@@ -65,7 +67,7 @@ function avoid(m,dt,rad){
     let R=ri+(two(o)?.55:.4)+.04;if(o.t!==m.t){R-=.08;if(o.bd&&master(o)&&b&&!master(m)&&(!tg||o!==tg))R=3.0}
     nx[k]=ex;ny[k]=ey;nvx[k]=o.duel||o.clip&&!o.clip.soft&&!o.clip.guarding?0:o.vx||0;nvy[k]=o.duel||o.clip&&!o.clip.soft&&!o.clip.guarding?0:o.vy||0;nR[k]=R;k++}
   if(!k){c.vx=v0x;c.vy=v0y;return false}
-  if(v0>.05&&pen(v0x,v0y,k)<.02){c.vx=v0x;c.vy=v0y;return false}
+  if(v0>.05&&pen(v0x,v0y,k,.02)<.02){c.vx=v0x;c.vy=v0y;return false}
   /* pick the velocity */
   let best=1e9,bx=v0x,by=v0y;const base=Math.atan2(v0y,v0x),sp0=v0>.05?v0:Math.min(cap,1.2)*.0;
   const nS=v0>.05?2:1,nA=v0>.05?7:1;
@@ -73,7 +75,7 @@ function avoid(m,dt,rad){
     for(let ai=0;ai<nA;ai++){
       const a=base+AN[ai],vx=cos(a)*sp,vy=sin(a)*sp;
       let cost=hyp(vx-v0x,vy-v0y)+.45*hyp(vx-c.vx,vy-c.vy)+(AN[ai]>0?.0:.05*Math.abs(AN[ai]));
-      cost+=pen(vx,vy,k);
+      if(cost>=best)continue;cost+=pen(vx,vy,k,best-cost);
       if(cost<best){best=cost;bx=vx;by=vy}}}
   c.vx=bx;c.vy=by;
   const moved=hyp(bx-v0x,by-v0y)>.12;
@@ -87,7 +89,7 @@ let nt=null,nr=0;
 function near3(e){let n=0;near(e.x,e.y,3.2,o=>{if(o.t===e.t&&o!==e&&++n>=2)return true});return n>=2}
 function slots(men,T,BS){
   for(let n=0;n<men.length;n++){const m=men[n];
-    if(m.dead||!m.bd||m.see||m.shoots||m.duel)continue;const b=m.bd;if(b.go>T||b.bbp&&T<b.bbT)continue;
+    if(m.dead||m.routed||!m.bd||m.see||m.shoots||m.duel)continue;const b=m.bd;if(b.go>BS.t||b.bbp&&BS.t<b.bbT)continue;
     if(m.clip&&!m.clip.soft&&!m.clip.guarding)continue;
     const p=m.pr;if(p&&(p.hu>T||p.help))continue;
     const tg=b.tg;if(!tg||tg.dead||!tg.duel)continue;
@@ -96,7 +98,7 @@ function slots(men,T,BS){
     if(b.role==='flank'&&!OFFF.flank){
       const s=b.side||1,r=Math.max(1.35,Math.min(2,F.reachOf(m)*.9+.1));
       /* with his own line beside him the enemy is taken from the side; alone, he is wrapped from behind */
-      const fa=near3(tg)?FA:FA2;
+      const fa=b.slot===2?PI*.94:near3(tg)?FA:FA2;/* the third man on a master goes behind him, not into the second man's place */
       m.tx=tg.x+ux*r*cos(fa)-uy*s*r*sin(fa);m.ty=tg.y+uy*r*cos(fa)+ux*s*r*sin(fa);ST.flank++}
     else if(b.role==='wait'&&!OFFF.queue){
       const cf=C(f);if(cf.qs!==tk){cf.qs=tk;cf.q=0}
@@ -132,9 +134,18 @@ const SLK=self.CROWDSLK||1.4,CAPN=self.CROWDCAPN||999;
 /* ---------- lanes: pairs keep room beside each other and the front stays straight ---------- */
 const lane=[];
 const PAIRD=self.CROWDPD||1.9;
+/* two pairs whose lines of fight cross: in a quiet moment for all four the men take the one in front of them instead */
+const calm=d=>d.age>.8&&!d.q&&!F.busy(d.a)&&!F.busy(d.b)&&!F.orders?.player(d.a)&&!F.orders?.player(d.b);
+const turn=(p,q,r)=>(q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x);
+function uncross(){for(let i=0;i<lane.length;i++){const p=lane[i];if(!calm(p))continue;
+  for(let j=i+1;j<lane.length;j++){const q=lane[j],dx=q.cx-p.cx,dy=q.cy-p.cy;if(dx*dx+dy*dy>9||!calm(q))continue;
+    const a=p.a.t?p.b:p.a,b=p.a.t?p.a:p.b,c=q.a.t?q.b:q.a,e=q.a.t?q.a:q.b;
+    if(turn(a,b,c)*turn(a,b,e)>=0||turn(c,e,a)*turn(c,e,b)>=0||F.gap(a,e)>3.4||F.gap(c,b)>3.4)continue;
+    F.unpair(p);F.unpair(q);lane.splice(j,1);lane.splice(i,1);lane.push(F.pair(a,e),F.pair(c,b));a.bd.tg=e;e.bd.tg=a;c.bd.tg=b;b.bd.tg=c;ST.uncross=(ST.uncross||0)+1;return}}}
 function lanes(dt,BS){
   lane.length=0;
   for(const d of F.duels){const a=d.a,b=d.b;if(!a.bd||a.dead||b.dead||d.cho||a.lk||a.see)continue;lane.push(d)}
+  if(tk%10===0)uncross();
   const k=Math.min(1,dt*5),n=lane.length;
   for(let i=0;i<n;i++){const p=lane[i];
     for(let j=i+1;j<n;j++){const q=lane[j];let dx=q.cx-p.cx,dy=q.cy-p.cy;const d2=dx*dx+dy*dy;if(d2>=PAIRD*PAIRD)continue;
@@ -154,25 +165,27 @@ function lanes(dt,BS){
     for(let i=0;i<n;i++){const p=lane[i],mv=p.sd*Math.min(1,dt*1.2)-tilt*(p.lam-ml)*Math.min(1,dt*.9);p.cx+=BS.ux*mv;p.cy+=BS.uy*mv}}
 }
 
+let led=null;const steady=m=>{if(m!==led&&m.t===led.t&&m.morale<1&&(m.bd||m.c!==undefined)&&m.steadied!==tk){m.steadied=tk;F.orders.rally(m,.015)}};
 const old=PLUG.tick;
 PLUG.tick=(dt,men,T)=>{
   if(old)old(dt,men,T);
   const q0=self.CROWDTIME?performance.now():0;
   try{
     tk++;const qb=q0?performance.now():0;build(men);if(q0)ST.msb=(ST.msb||0)+performance.now()-qb;
-    const md=F.mode,S=self.__t&&self.__t.S,BS=S&&S.T&&S.T.px!==undefined&&S.T.ph>=2?S.T:null;
+    const md=F.mode,BS=Band.live();
     if(BS&&(md==='band'||md==='skirmish'||md==='alone'||md==='shoot')){if(!OFFF.respace)respace(men,BS);slots(men,T,BS);if(!OFFF.lane)lanes(dt,BS)}
-    if(F.orders)for(const m of men)if(m.bd)F.orders.position(m);
+    if(F.orders&&md!=='battle')for(const m of men)if(m.bd)F.orders.position(m);
     if(!OFFF.avoid)for(let n=0;n<men.length;n++){const m=men[n];
       if(m.dead||m.see||m.duel||m.hero===undefined&&0)continue;
       const c=m.clip;if(c&&!c.soft&&!c.guarding&&!c.locked)continue;
       if(md==='battle'&&!m.run)continue;
-      if(!m.run&&hyp(m.tx-m.x,m.ty-m.y)<.12&&!(m.bd&&m.bd.go<=T))continue;
+      if(!m.run&&hyp(m.tx-m.x,m.ty-m.y)<.12&&!(BS&&m.bd&&m.bd.go<=BS.t))continue;
       ST.moved++;
       /* in the 500-man battle every second man steers each step and keeps his last bend in between */
       if(md==='battle'&&((n+tk)&1)){const q=C(m);if(q.bent){m.tx=m.x+q.vx*.2;m.ty=m.y+q.vy*.2}continue}
       C(m).bent=avoid(m,dt,2.0)}
-    if(F.orders&&tk%12===0)for(const m of men)if((m.bd||m.c!==undefined)&&!m.dead&&m.morale<1&&nearest(m.x,m.y,5,e=>e!==m&&!e.routed&&e.t===m.t&&(e.officer||e.st===2)))F.orders.rally(m,.015);
+    /* an officer or a legend steadies the men about him: ask from the few leaders, not from every shaken man */
+    if(F.orders&&tk%12===0)for(const e of men)if((e.officer||e.st===2)&&!e.dead&&!e.routed&&!e.see&&!e.maim){led=e;near(e.x,e.y,5,steady)}
   }catch(e){if(self.CROWDDBG)console.error(e)}
   if(q0){ST.ms+=performance.now()-q0;ST.n++}
 };
