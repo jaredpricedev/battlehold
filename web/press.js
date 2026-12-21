@@ -143,6 +143,7 @@ const ot=PLUG.tick;
 PLUG.tick=(dt,men,T)=>{if(ot)ot(dt,men,T);const q0=self.PRESSTIME?performance.now():0;try{const md=F.mode;if(md==='battle')battle(dt,men,T);else if(md==='band'||md==='skirmish')bandTick(dt,men,T)}catch(e){if(self.PRESSDBG)console.error(e)}if(q0){ST.ms+=performance.now()-q0;ST.n++}};
 const ok=PLUG.kill;
 PLUG.kill=(a,d)=>{if(ok)ok(a,d);try{const md=F.mode;
+  if(d.bd){F.orders?.pulse(d,d.officer||d.st===2?-.46:-.23);if(a.officer||a.st===2)F.orders?.pulse(a,.4)}
   if(md==='battle'&&d.c!==undefined){const i=d.c*NF+d.f,t=1-d.t;sg[t*N+i]=Math.min(1.2,sg[t*N+i]+.9);if(d.f>0)sg[t*N+i-1]=Math.min(1.2,sg[t*N+i-1]+.45);if(d.f<7)sg[t*N+i+1]=Math.min(1.2,sg[t*N+i+1]+.45)}
   else if(!OFFF.kill&&(md==='band'||md==='skirmish')&&a&&d.bd){const T=F.T;
     for(const du of F.duels){for(const[m,e]of[[du.a,du.b],[du.b,du.a]]){if(m.dead||e.dead||du.cho)continue;const D=hyp(e.x-m.x,e.y-m.y)||1;

@@ -87,12 +87,12 @@ function setup(party,o={}){const F=Fx();if(!F)throw Error('no fight engine');
   return B}
 
 /* =============================================================== the fight: tick ============ */
-const standing=(B,t)=>B.all.filter(m=>m.t===t&&!m.dead&&!m.flee);
+const standing=(B,t)=>B.all.filter(m=>m.t===t&&!m.dead&&!m.routed&&!m.flee);
 function flee(B,m,delay){if(m.dead||m.flee)return;m.flee=1;m.fleeAt=B.t+(delay||0);if(m.duel)Fx().unpair(m.duel)}
 function aura(B){const F=Fx(),me=B.me;if(!me||me.dead||B.role!=='commander')return;
   for(const m of B.mine){if(m===me||m.dead||!m.q0)continue;const near=Math.hypot(m.x-me.x,m.y-me.y)<6.5;m.near=near;m.q.steady=m.q0.steady+(near?.6:0);m.q.timid=Math.max(-.6,m.q0.timid-(near?.7:0));m.q.dmg=m.q0.dmg*(near?1.14:1);m.q.def=m.q0.def+(near?.12:0)}}
 /* a badly hurt captain gets one chance: a man at his side hauls him out of the line. He lives, hurt, and is out of the fight (Battle.rescue = chance, 0 turns it off) */
-function rescue(B){const me=B.me;if(!me||me.dead||B.rescued||me.flee||me.hp>=me.max*.4)return;const ally=B.mine.find(m=>m!==me&&!m.dead&&!m.flee&&Math.hypot(m.x-me.x,m.y-me.y)<6);B.rescued=1;
+function rescue(B){const me=B.me;if(!me||me.dead||B.rescued||me.flee||me.hp>=me.max*.4)return;const ally=B.mine.find(m=>m!==me&&!m.dead&&!m.routed&&!m.flee&&Math.hypot(m.x-me.x,m.y-me.y)<6);B.rescued=1;
   if(ally&&R()<Battle.rescue){me.hp=Math.max(me.hp,me.max*.22);me.flee=1;me.rest=1;me.fleeAt=B.t;if(me.duel)Fx().unpair(me.duel);B.note(`${first(ally)} hauls ${first(me)} out of the line, alive.`);Fx().slowmo(.9,.3)}}
 function fleeMove(B,m){if(B.t<m.fleeAt)return;if(m.clip&&!m.clip.soft)return;const sg=m.t?-1:1;if(m.rest){m.fight=false;m.run=2.8;m.tx=m.x;m.ty=C0[1]+sg*15;m.hh=Math.atan2(m.ty-m.y,m.tx-m.x);if(Math.abs(m.y-m.ty)<1)m.run=0;return}m.fight=false;m.run=3.6;m.tx=m.x+(m.x>C0[0]?1:-1)*3;m.ty=C0[1]+sg*60;m.hh=Math.atan2(m.ty-m.y,m.tx-m.x);
   if(Math.abs(m.y-C0[1])>30&&!m.gone){m.gone=1;const F=Fx(),i=F.men.indexOf(m);if(i>=0)F.men.splice(i,1)}}
@@ -110,7 +110,7 @@ function tick(B,dt){const F=Fx();B.t+=dt;
     if(B.retreatAt>=0){if(B.t>=B.retreatAt)endIt(B.mine.some(m=>!m.dead)?'fled':'lost')}
     else if(a.length===0||b.length===0)endIt(a.length>0||b.length===0&&a.length===0?'won':'lost')
   }
-  const act=B.all.filter(m=>!m.dead&&!m.flee);
+  const act=B.all.filter(m=>!m.dead&&!m.routed&&!m.flee);
   for(const m of B.all)if(m.flee&&!m.dead&&!m.gone)fleeMove(B,m);
   if(B.phase==='fight'){const A=act.filter(m=>m.t===0),Bb=act.filter(m=>m.t===1);if(A.length&&Bb.length)Band.tick(dt,act,B.T);if(typeof Ranged!=='undefined')Ranged.tick(dt,F.men)}
   else{B.endT+=dt;if(!B.endDone){B.endDone=1;for(const d of[...F.duels])F.unpair(d)}
@@ -261,7 +261,7 @@ function build(){if(ui||!hasDOM)return ui;const root=$('battle');if(!root)return
   const zm=el('div',null,'set',{role:'group','aria-label':'Camera'}),bl=b('⟲',()=>turn(-1),null,'Turn left'),br=b('⟳',()=>turn(1),null,'Turn right'),bo=b('−',()=>zoom(.8),null,'Zoom out'),bi=b('+',()=>zoom(1.25),null,'Zoom in');zm.append(bl,br,bo,bi);
   const bf=b('Follow me',()=>{gl.cam.mode=gl.cam.mode==='me'?'fight':'me';gl.cam.zu=0;bf.textContent=gl.cam.mode==='me'?'Watch the fight':'Follow me'});
   const rt=b('Retreat',()=>{if(!rt.dataset.sure){rt.dataset.sure=1;rt.textContent='Sure? Retreat';setTimeout(()=>{delete rt.dataset.sure;rt.textContent='Retreat'},3000)}else{Battle.retreat();delete rt.dataset.sure;rt.textContent='Retreat'}},'danger');
-  bb.append(sp,zm,bf,rt);Fx().soundButton(bb);
+  bb.append(sp,zm,bf,rt);Fx().soundButton(bb);Fx().orders.mount(bb);
   const wake=el('div',null,null,{id:'bwake',role:'status'}),load=el('div',null,null,{id:'bload',role:'status'});load.append(el('span','Getting the men ready'),(()=>{const i=el('i');i.append(el('b'));return i})());load.id='bload';load.hidden=true;
   root.replaceChildren(cv,ov,side,say,bb,wake,load);
   ui={root,cv,ov,cy,cf,you,say,bb,bs,bf,rt,wake,load,lines:[],
@@ -339,7 +339,7 @@ function over(B){const F=Fx(),{V,cam,ox:g}=gl,d=V.dpr,k=cam.z;g.setTransform(d,0
 /* ---- the camera ---- */
 function camera(B,dt){const F=Fx(),{cam,V}=gl;self.FX2&&FX2.cam0(cam);/*fx2*/cam.shake*=Math.exp(-dt*9);cam.punch*=Math.exp(-dt*7);
   if(goalYaw!=null){cam.yaw+=(goalYaw-cam.yaw)*(1-Math.exp(-dt*7));if(Math.abs(goalYaw-cam.yaw)<.002)goalYaw=null}
-  const act=B.all.filter(m=>!m.dead&&!m.flee&&!m.gone);const L=act.length?act:B.all.filter(m=>!m.gone);let x,y,rad=8;
+  const act=B.all.filter(m=>!m.dead&&!m.routed&&!m.flee&&!m.gone);const L=act.length?act:B.all.filter(m=>!m.gone);let x,y,rad=8;
   if(L.length){x=y=0;for(const m of L){x+=m.x;y+=m.y}x/=L.length;y/=L.length;const ds=L.map(m=>Math.hypot(m.x-x,m.y-y)).sort((p,q)=>p-q);rad=Math.max(rad,ds[Math.min(ds.length-1,Math.floor(ds.length*.85))]*1.15)}else{x=cam.x;y=cam.y}
   const w=V.w/V.dpr,h=V.h/V.dpr;let zt=clamp(Math.min(w/(rad*2.6+6),h/((rad*2.6+6)*.62)),Math.min(30,w/14),82);
   let mode=cam.mode;if(mode==='me'&&(!B.me||B.me.dead))mode='fight';

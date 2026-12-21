@@ -23,6 +23,7 @@ function start(S,men){
   for(let t=0;t<2;t++){const n=T[t].length||1;c[t].x/=n;c[t].y/=n}
   let ux=c[1].x-c[0].x,uy=c[1].y-c[0].y;const l=hyp(ux,uy)||1;ux/=l;uy/=l;if(l<.01){ux=1;uy=0}
   S.c=c;S.ux=ux;S.uy=uy;S.px=-uy;S.py=ux;
+  F.orders?.setup(S,men);
   for(let t=0;t<2;t++){const a=T[t],n=a.length;for(const m of a){m.bd=newB();m.fight=true;m.bd.lat=(m.x-c[t].x)*S.px+(m.y-c[t].y)*S.py}
     a.sort((p,q)=>p.bd.lat-q.bd.lat);const rk=n>8,cols=rk?Math.ceil(n/2):n;
     a.forEach((m,i)=>{const b=m.bd,col=rk?i>>1:i,r=rk?i&1:0;b.l=(col-(cols-1)/2)*1.75+(rk&&r?.8:0);b.dp=rr(-.5,.3)-r*1.7;b.sp=rr(1.8,2.3)})}
@@ -53,7 +54,7 @@ function score(m,e,S){
     if(g.ex-own>=g.cap)s+=40;else s+=1.2+(g.ex-own)*2.2;
     const th=(1-p.hp/p.max)*2.5+(p.bd.att>=2?1.5:0)+(hl(p)?2:0);s-=th*(1+.5*m.q.loyal)}
   else s+=(g.pur-(b.tg===e?1:0))*2.4;
-  if(b.tg===e)s-=2;
+  if(b.tg===e)s-=2;if(!m.t&&F.orders?.order==='Focus Archers'&&e.shoots)s-=16;
   return s}
 
 /* ---- extras ---- */
@@ -174,7 +175,7 @@ function seek(m,S,foes,own){
     for(const e of foes){const s=score(m,e,S);if(s<bs){bs=s;best=e}}
     if(best&&best!==tg){if(b.role==='flank'||b.role==='wait')b.role='';b.tg=tg=best;b.tgT=t;b.side=0;if(!best.duel)best.bd.pur++}
   }
-  if(!tg)return;
+  if(!tg||tg.routed){b.tg=null;return}
   const d=gap(m,tg);m.hh=at2(tg.y-m.y,tg.x-m.x);
   if(!tg.duel){
     if(b.role==='flank'||b.role==='wait')b.role='';
@@ -187,7 +188,7 @@ function seek(m,S,foes,own){
 }
 function act(m,S,foes,own,dt){
   const b=m.bd,t=S.t;
-  if(m.shoots&&!m.side&&!m.duel)return;
+  if(F.orders?.player(m)||m.shoots&&!m.side&&!m.duel)return;
   if(t<b.go){m.tx=b.hx;m.ty=b.hy;m.run=0;return}
   if(m.duel){
     m.duel.tempo=S.tempo||1.5;b.role='duel';m.run=0;b.tg=oth(m.duel,m);
@@ -226,7 +227,7 @@ function tick(dt,men,S){
   if(!S.st)start(S,men);
   dtOf=dt;const t=S.t+=dt;
   const L=S.L,all=S.all,L0=L[0],L1=L[1];L0.length=L1.length=all.length=0;
-  for(let i=0;i<men.length;i++){const m=men[i];if(m.dead)continue;const b=m.bd||(m.bd=newB());(m.t?L1:L0).push(m);all.push(m);b.att=0;b.ex=0;b.pur=0;b.wn=0;b.cap=1}
+  for(let i=0;i<men.length;i++){const m=men[i];if(m.dead||m.routed)continue;const b=m.bd||(m.bd=newB());(m.t?L1:L0).push(m);all.push(m);b.att=0;b.ex=0;b.pur=0;b.wn=0;b.cap=1}
   if(S.q&&t-S.ln>=1.5){if(t<S.q.e){F.note(S.q.s);S.ln=t}S.q=null}
   if(!L0.length||!L1.length){
     if(!S.done){S.done=1;for(const m of all){m.bd.ch=t+rr(.6,2.2);m.run=0;m.tx=m.x;m.ty=m.y}}

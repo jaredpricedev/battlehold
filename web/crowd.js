@@ -162,6 +162,7 @@ PLUG.tick=(dt,men,T)=>{
     tk++;const qb=q0?performance.now():0;build(men);if(q0)ST.msb=(ST.msb||0)+performance.now()-qb;
     const md=F.mode,S=self.__t&&self.__t.S,BS=S&&S.T&&S.T.px!==undefined&&S.T.ph>=2?S.T:null;
     if(BS&&(md==='band'||md==='skirmish'||md==='alone'||md==='shoot')){if(!OFFF.respace)respace(men,BS);slots(men,T,BS);if(!OFFF.lane)lanes(dt,BS)}
+    if(F.orders)for(const m of men)if(m.bd)F.orders.position(m);
     if(!OFFF.avoid)for(let n=0;n<men.length;n++){const m=men[n];
       if(m.dead||m.see||m.duel||m.hero===undefined&&0)continue;
       const c=m.clip;if(c&&!c.soft&&!c.guarding&&!c.locked)continue;
@@ -171,6 +172,7 @@ PLUG.tick=(dt,men,T)=>{
       /* in the 500-man battle every second man steers each step and keeps his last bend in between */
       if(md==='battle'&&((n+tk)&1)){const q=C(m);if(q.bent){m.tx=m.x+q.vx*.2;m.ty=m.y+q.vy*.2}continue}
       C(m).bent=avoid(m,dt,2.0)}
+    if(F.orders&&tk%12===0)for(const m of men)if(m.bd&&!m.dead&&m.morale<1&&nearest(m.x,m.y,5,e=>e!==m&&!e.routed&&e.t===m.t&&(e.officer||e.st===2)))F.orders.rally(m,.015);
   }catch(e){if(self.CROWDDBG)console.error(e)}
   if(q0){ST.ms+=performance.now()-q0;ST.n++}
 };

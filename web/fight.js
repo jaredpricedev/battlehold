@@ -78,7 +78,7 @@ function look(st,style,b){const hair=pick({h_bowl:3,h_long:2.5,h_knot:style==='b
   return{hair:helm==='none'?hair:helm==='m_kettle'||helm==='m_hood'||helm==='m_fur'?'h_back':helm==='m_wolf'||helm==='m_great'||helm==='m_crest'||helm==='m_cap'?'none':'h_back',top:hair,beard:helm==='m_great'?'none':beard,helm,cloak:st===2?R()<.8:R()<.07,fur:st===2?R()<.65:R()<.05,pat:+pick(st===0?{0:5,7:2.5,6:1,3:.8}:{0:3,1:2,2:1.6,3:1.6,4:1.6,5:1.2,6:2}),shd:R()*8|0,war:(style==='brawler'||style==='dancer')&&R()<.30}}
 /* add up everything he is into the numbers the engine uses */
 function tally(m){const o={dmg:1,spd:0,hp:1,reg:1,agg:STYLES[m.style]?.agg||1,def:0,luck:0,steady:0,feint:STYLES[m.style]?.feint||0,flank:1,arrow:0,loyal:0,timid:0,rip:STYLES[m.style]?.rip||0,crush:W[m.w]?.crush||0,dodge:1,crit:0},add=q=>{if(!q)return;for(const k of['dmg','hp','reg','agg','flank','dodge'])if(q[k])o[k]*=q[k];for(const k of['spd','def','luck','steady','feint','arrow','loyal','timid','rip','crush','crit'])if(q[k])o[k]+=q[k]};add(m.b);add(STYLES[m.style]?.bal);(m.tr||[]).forEach(t=>add(TRAITS[t]));if(m.awake)add(GIFTS[m.gift]);m.q=o;m.max=HP[m.st]*o.hp*(m.hero||1);return o}
-function man(o){const m={x:0,y:0,h:0,hh:0,vx:0,vy:0,tx:0,ty:0,t:0,st:0,sh:'sh_plank',w:'w_spear',style:'drill',tr:[],gift:null,b:BUILDS[0],look:{hair:'h_bowl',beard:'none',helm:'none',pat:0,shd:0},hue:R(),skill:.35,seed:R(),k:1,bk:1,hd:1,sw:1,air:0,scars:0,shieldHP:1,dents:0,grey:0,kills:0,g:0,gt:rr(1,4),fight:false,clip:null,duel:null,dead:false,P:new Float32Array(NP),Q:null,M:new Float32Array(192),fl:[0,0,0,0],fr:[0,0,0,0],cl:[0,0],clv:[0,0],J:new Float32Array(6),V:new Float32Array(6),fall:0,slide:0,ph:R()*9,amb:rr(0,6),trail:[],stam:1,last:'',name:'',insp:0,blind:0,...o};
+function man(o){const m={x:0,y:0,h:0,hh:0,vx:0,vy:0,tx:0,ty:0,t:0,st:0,sh:'sh_plank',w:'w_spear',style:'drill',tr:[],gift:null,b:BUILDS[0],look:{hair:'h_bowl',beard:'none',helm:'none',pat:0,shd:0},hue:R(),skill:.35,seed:R(),k:1,bk:1,hd:1,sw:1,air:0,scars:0,morale:1,shieldHP:1,dents:0,grey:0,kills:0,g:0,gt:rr(1,4),fight:false,clip:null,duel:null,dead:false,P:new Float32Array(NP),Q:null,M:new Float32Array(192),fl:[0,0,0,0],fr:[0,0,0,0],cl:[0,0],clv:[0,0],J:new Float32Array(6),V:new Float32Array(6),fall:0,slide:0,ph:R()*9,amb:rr(0,6),trail:[],stam:1,last:'',name:'',insp:0,blind:0,...o};
  tally(m);m.hp=m.max;m.h=m.hh=o.h??0;m.tx=m.x;m.ty=m.y;m.lh=W[m.w]?.lh||0;m.Q=Float32Array.from(guard(m));m.feet=[foot(m,0),foot(m,1)];men.push(m);return m}
 const guard=m=>{const g=guard0(m);return PLUG.guard?PLUG.guard(m,g):g},guard0=m=>{if(m.w==='')return m.fight?BPR:BP;const k=kindOf(m);if(k==='xbow')return m.fight?XPR:XP;if(!m.fight)return k==='two'?RP2:k==='dual'?RPD:RP[m.w==='w_spear'?0:Math.max(1,m.st)];const a=(k==='blade'||k==='axe')&&GSP[m.style]&&(m.style!=='wall'||shieldy(m))?GSP[m.style]:GP[k];return a[m.g%a.length]};
 const STF={_:[[-.15,.25],[.17,-.21]],wall:[[-.17,.22],[.20,-.18]],duelist:[[-.10,-.24],[.10,.32]],dancer:[[-.11,.22],[.12,-.20]],brawler:[[-.21,.20],[.23,-.18]],reaper:[[-.18,.26],[.20,-.24]],bow:[[-.05,.24],[.10,-.20]],xbow:[[-.11,.22],[.16,-.18]],kneel:[[-.13,.30],[.15,-.34]],xload:[[-.19,-.04],[.12,.20]]},STR=[[-.14,.06],[.15,-.06]];
@@ -115,6 +115,12 @@ function attack(a,d,o={}){PLUG.begin&&PLUG.begin(a,d,o);const w=W[a.w],c=choices
   const fh=Math.atan2(a.y-d.y,a.x-d.x),off=Math.abs(ang(fh-d.h)),feint=o.feint,side=(off>2?.34:off>1?.16:0)*(PLUG.side?PLUG.side(d):1);
   let p=.56+.34*(d.skill-a.skill)+(shieldy(d)?.10:0)+E.def+(d.insp>T?.12:0)-.18*(1-d.stam)-(feint?.16:0)-side*M.flank-(d.blind>T?.34:0)-(q.kick||q.shield||q.body?.12:0)+(q.edge||0)+(o.edge||0)-(a.insp>T?.06:0)-rk.p+(PLUG.def?PLUG.def(d,a,q,o):0);let how='hit';
   if(d.clip&&!d.clip.soft&&!o.force)p=PLUG.caught&&PLUG.caught(d)?p*.85:d.clip.name==='cover'?.3:d.clip.down?0:.06;
+  if(d.bd&&side)Fight.orders?.rally(d,-side*M.flank*.64);
+  if(!d.t&&Fight.orders?.order==='Shield Wall'&&shieldy(d))p+=.12;
+  if(Fight.orders?.player(d)){
+    const guard=Fight.orders.guard,expected=q.h==='legs'?'low':q.h==='head'?'over':q.s<0?'back':'right';
+    p+=guard===expected?.42:guard?-.08:-.22;
+  }
   if(R()<p){const z={},S=STYLES[d.style]||STYLES.drill,dk=kindOf(d),low=q.h==='legs';if(shieldy(d)&&!q.kick&&!q.body)z.shield=(low?3:5)*S.def.shield*(d.gift==='wind'&&d.awake?.3:1);if(!q.shield&&!q.kick&&!q.body&&!q.dirt&&W[d.w])z.parry=(dk==='spear'?1.2:3)*S.def.parry;if(dk==='dual'&&!q.shield&&!q.kick&&!q.body)z.off=S.def.off||1.5;z.dodge=(q.kick||q.body?4:q.tip?1.6:1.1+d.skill)*S.def.dodge*E.dodge;how=pick(z)}
   if(o.how)how=o.how;if(how==='shield'&&!shieldy(d))how='parry';if(how==='off'&&kindOf(d)!=='dual')how='parry';
   const D={x:d.x,y:d.y,h:fh,k:d.k},sp=SPOT[q.h](q.s),lc=how==='shield'?sp[0]:how==='parry'||how==='off'?sp[1]:sp[2],C=toW(D,[lc[0]+rr(-.03,.03),lc[1],lc[2]+rr(-.05,.05)]);
@@ -154,7 +160,7 @@ function land(a,d,q,n,how,C,o){if(d.dead)return;const dir=Math.atan2(d.y-a.y,d.x
   if(mode==='duel'||q.heavy)hit(stop);
 
   if(how==='shield'){jolt(d,{0:-1.6*push,3:-1.5*push,4:-.8,2:-2*(q.s||.4)});jolt(a,{2:-2.2*(q.s||.5),3:-.6});shove(d,dir,.16*push);chips(C,dir,q.shield?3:q.heavy?16:9);if(q.heavy){shake(.5)}
-    if(d.shieldHP<=0){d.sh=null;chips(C,dir,26);chips(C,dir,20);hit(.12);hooks.shake?.(.8,dir);self.Arms?.ev('shatter',{d});note(`${a.name||'A blow'} breaks ${d.name?d.name+"'s":'the'} shield!`);stagger(d,dir,.6);return}
+    if(d.shieldHP<=0){Fight.orders?.rally(d,-.33);d.sh=null;chips(C,dir,26);chips(C,dir,20);hit(.12);hooks.shake?.(.8,dir);self.Arms?.ev('shatter',{d});note(`${a.name||'A blow'} breaks ${d.name?d.name+"'s":'the'} shield!`);stagger(d,dir,.6);return}
     say(a,`${q.say}. ${d.name} takes it on his shield.`);if(R()<(q.stag||0)+(q.heavy?.25:0))stagger(d,dir,.5);else if(du&&R()<.14+.32*d.skill+rp)du.q=[d,a,{quick:1}];else if(du&&R()<.20+.3*a.skill)du.q=[a,d,{quick:1}]}
   else if(how==='parry'||how==='off'){jolt(d,{0:-.8*push,2:-2.4*(q.s||.5),3:-.6*push});jolt(a,{2:-2.4*(q.s||.5),0:-.8});sparks(C,dir,q.heavy?18:9);say(a,`${q.say}. ${d.name} ${how==='off'?'catches it on his off hand':'turns the blade'}.`);if(du){if(how==='off'&&R()<.75)du.q=[d,a,{quick:1,edge:-.12}];else if(R()<.15&&blade(a)&&blade(d))du.lock=1;else if(R()<.24+.42*d.skill+rp)du.q=[d,a,{quick:1,edge:-.06}]}}
   else{let dmg=(q.kick||q.shield||q.body?q.dmg*1.2:W[a.w].dmg*(q.dmg||1)*(q.off?.75:1))*M.dmg*rr(.95,1.05)*quality(a,d,q)*(q.h==='head'?1.15:1)*(PLUG.dmg?PLUG.dmg(a,d):1),arm=self.Arms?Arms.arm(a,d,q):[1,.74,.60][d.st]/*lead r9: weapon vs armour*/,crit=R()<M.crit;if(crit)dmg*=1.6,arm=1;dmg*=arm;PLUG.wound?.(a,d,q,C,dir,dmg);self.Arms?.ev('contact',{a,d,q,how,I});say(a,`${q.say}${q.kick||q.body||q.shield||q.n==='cross'?'':` and hits ${d.name}`}${crit?', straight through the gap':''}.`);if(q.heavy||crit||dmg>1.6){hit(stop);hooks.shake?.(.5,dir)}hurt(d,q.h,dmg,dir,a,q,C)
@@ -163,7 +169,7 @@ function land(a,d,q,n,how,C,o){if(d.dead)return;const dir=Math.atan2(d.y-a.y,d.x
 function grow(a,d,n){for(const[x,y,mv]of[[a,d,null],[d,a,n]]){if(x.dead||!x.gift||!x.awake)continue;if(x.gift==='still'){x.skill=Math.min(.99,x.skill+.02);x.stam=1}if(x.gift==='hands'){x.skill=Math.min(.97,x.skill+.022);if(mv){x.learn??={};x.learn[mv]=4}}}d.ex=(d.ex||0)+1;a.ex=(a.ex||0)+1}
 const blade=m=>m.w&&W[m.w].kind!=='spear',shove=(m,dir,v)=>{v/=Math.sqrt(m.bk*m.k);m.kx=(m.kx||0)+Math.cos(dir)*v*9;m.ky=(m.ky||0)+Math.sin(dir)*v*9};
 /* ---- the gift wakes ---- */
-function wake(m){if(!m.gift||m.awake||m.dead)return false;m.awake=true;const f=m.hp/m.max;tally(m);m.hp=Math.max(m.hp,m.max*Math.max(f,.55));m.skill=Math.min(.95,m.skill+.22);m.stam=1;if(GIFTS[m.gift].aura)for(const q of men)if(q.t===m.t&&q!==m&&!q.dead&&gap(q,m)<7){q.insp=T+20;q.hp=Math.min(q.max,q.hp+.8);cheer(q)}hold=Math.max(hold,mode==='battle'?0:.0);hooks.wake?.(m,GIFTS[m.gift]);return true}
+function wake(m){if(!m.gift||m.awake||m.dead)return false;m.awake=true;if(m.bd)Fight.orders?.pulse(m,.5);const f=m.hp/m.max;tally(m);m.hp=Math.max(m.hp,m.max*Math.max(f,.55));m.skill=Math.min(.95,m.skill+.22);m.stam=1;if(GIFTS[m.gift].aura)for(const q of men)if(q.t===m.t&&q!==m&&!q.dead&&gap(q,m)<7){q.insp=T+20;q.hp=Math.min(q.max,q.hp+.8);cheer(q)}hold=Math.max(hold,mode==='battle'?0:.0);hooks.wake?.(m,GIFTS[m.gift]);return true}
 function hurt(d,loc,dmg,dir,a,q,C){if(d.dead)return;d.hp-=dmg;d.stam=Math.max(.1,d.stam-.15);const body=q&&(q.kick||q.shield||q.body);if(C&&!body)drops(C,dir,dmg);else if(body)dust([d.x,d.y,.1],3);hooks.hit?.(d);
   if(d.gift&&!d.awake&&mode!=='sim0'&&d.hp<d.max*.55&&(d.hp<=0?R()<.72:R()<.6)){d.hp=Math.max(d.hp,.4);wake(d)}
   const s=q?q.s:0;if(d.hp<=0){if(d.awake&&d.gift==='rise'&&!d.risen){d.risen=1;d.hp=d.max*.5;d.hh=d.h;note(`${d.name||'He'} is down… and he's getting up!`);play(d,'rise',[[.12,{lean:-.3,hip:[0,-.1,.88],hl:[-.62,.1,1.3],hr:[.64,.0,1.35],fall:.25,slide:.1,loose:.4},1],[.5,{...LIE,fall:1.5,slide:.42},2],[1.5,{...LIE,fall:1.5,slide:.42},0],[2.3,{fall:.75,slide:.30,hip:[0,-.1,.62],lean:.55,hl:[-.45,-.25,.75],hr:[.3,.3,.9],loose:.7},0],[2.9,{hip:[0,0,.60],lean:.5,hp:-.3},0],[3.5,{},0]],{weak:1,down:1});return}return die(d,loc,dir,a,q)}
@@ -238,7 +244,20 @@ const TAUNT=[[[.25,{hl:[-.62,.12,1.2],hr:[.66,.1,1.2],wd:[.5,.1,.85],lean:-.14,h
  [[.16,{hr:[.44,.22,1.2],wd:[.6,.2,.75]},0],[.30,{hr:[.44,.22,1.2],wd:[.5,.2,-.8]},0],[.44,{hr:[.44,.22,1.2],wd:[-.5,.3,-.7]},0],[.58,{hr:[.44,.22,1.2],wd:[-.5,.3,.8]},0],[.8,{},0]],
  [[.22,{hr:[.10,.30,1.62],wd:[.02,.05,1],hip:[0,0,.97],lean:0},1],[.62,{hr:[.10,.30,1.62],wd:[.02,.05,1],hip:[0,0,.97],hp:.15},0],[.86,{hr:[.44,.30,.96],wd:[.4,.6,-.5]},1],[1.1,{},0]],
  [[.2,{roll:.22,hy:.3,hip:[.06,0,.90]},0],[.5,{roll:-.22,hy:-.3,hip:[-.06,0,.90]},0],[.85,{},0]]];
-function tickDuel(d,dt){const{a,b}=d;if(a.dead||b.dead)return unpair(d);d.age+=dt;if(!a.lk&&!(d.resume>T)&&PLUG.duel0&&PLUG.duel0(d,dt))return;const D=gap(a,b),ra=reachOf(a),rb=reachOf(b);const A_=Math.atan2(b.y-a.y,b.x-a.x);a.hh=A_;b.hh=A_+Math.PI;
+function tickDuel(d,dt){const{a,b}=d;if(a.dead||b.dead)return unpair(d);d.age+=dt;
+  const player=Fight.orders?.player;
+  if(!a.lk&&player&&(player(a)||player(b))){
+    const hero=player(a)?a:b,enemy=hero===a?b:a,dist=gap(a,b);
+    hero.hh=Math.atan2(enemy.y-hero.y,enemy.x-hero.x);enemy.hh=hero.hh+Math.PI;
+    if(dist>5)return unpair(d);
+    if(dist>reachOf(enemy)+.2){enemy.tx=hero.x;enemy.ty=hero.y}
+    else{
+      enemy.tx=enemy.x;enemy.ty=enemy.y;
+      if((d.t-=dt)<0&&!busy(enemy)&&!busy(hero)){attack(enemy,hero);d.t=rr(.45,1.2)}
+    }
+    return;
+  }
+  if(!a.lk&&!(d.resume>T)&&PLUG.duel0&&PLUG.duel0(d,dt))return;const D=gap(a,b),ra=reachOf(a),rb=reachOf(b);const A_=Math.atan2(b.y-a.y,b.x-a.x);a.hh=A_;b.hh=A_+Math.PI;
   const near=d.want||Math.max(ra,rb)*.98+.42;if(a.lk){const k=a.lk;k.t+=dt;const p=Math.sin(k.t*5+k.s)*.25+Math.sin(k.t*2.3+k.s)*.35,v=p*(a===k.a?1:-1);const mx=(a.x+b.x)/2+Math.cos(A_)*v*dt*1.2,my=(a.y+b.y)/2+Math.sin(A_)*v*dt*1.2,h=(k.bl?.62:.60)*(a.k+b.k)/2;a.tx=mx-Math.cos(A_)*h;a.ty=my-Math.sin(A_)*h;b.tx=mx+Math.cos(A_)*h;b.ty=my+Math.sin(A_)*h;k.C=[(a.x+b.x)/2,(a.y+b.y)/2,(k.bl?1.46+.05*Math.sin(k.t*7):1.24)*(a.k+b.k)/2];if(k.bl&&R()<dt*9)sparks(k.C,A_,2);
     if(k.t>k.D||a.clip?.name!=='lock'||b.clip?.name!=='lock')resolveLock(d,k);
     return}
@@ -303,7 +322,7 @@ function poseMan(m,dt){const c=m.clip;let g=guard(m),rate=m.fight?10:7,tgt=g;if(
   if(m.footR){const q=m.footR;for(let i=0;i<3;i++)m.fr[i]=mix(m.fr[i],q.p[i],q.w)}
   if(c&&c.kick){const t=c.t,k=sm((t-c.Ti+.22)/.2)*sm((c.Ti+.30-t)/.22);if(k>0){m.fr[0]=mix(m.fr[0],.06,k);m.fr[1]=mix(m.fr[1],.80,k);m.fr[2]=mix(m.fr[2],c.kick,k);P[B.PR]=mix(P[B.PR],c.kick>.5?.9:.3,k);f[1].u=1}}
   const vf=m.vx*Math.cos(m.h)+m.vy*Math.sin(m.h),ct=m.dead?0:clamp(-vf*.34-Math.abs(P[TWIST]-(m.pt||0))/Math.max(dt,.001)*.02,-.50,.1);m.pt=P[TWIST];for(let i=0;i<2;i++){const t=i?clamp(-(P[TWIST]-m.cl[1])*.5,-.4,.4):ct;m.clv[i]+=((t-m.cl[i])*60-m.clv[i]*9)*dt;m.cl[i]=clamp(m.cl[i]+m.clv[i]*dt,i?-.45:-.58,i?.45:.12)}}
-function step(dt){if(hold>0){hold-=dt;dt*=.07}if(cineT>0){cineT-=dt;dt*=cineS}dt*=slow;T+=dt;hooks.tick?.(dt);PLUG.tick?.(dt,men,T);for(let i=duels.length;i--;)if(duels[i])tickDuel(duels[i],dt);tickArrows(dt);
+function step(dt){if(hold>0){hold-=dt;dt*=.07}if(cineT>0){cineT-=dt;dt*=cineS}dt*=slow;T+=dt;hooks.tick?.(dt);PLUG.tick?.(dt,men,T);Fight.orders?.tick(dt,men);for(let i=duels.length;i--;)if(duels[i])tickDuel(duels[i],dt);tickArrows(dt);
   for(const m of men){if(!m.dead)think(m,dt);const c=m.clip;if(c){const was=c.t;c.t+=dt;if(was<c.Ti&&c.t>=c.Ti&&c.on)c.fire=1;if(c.t>=c.dur&&!c.dead)m.clip=null}move(m,dt);feet(m,dt);poseMan(m,dt)}
   for(const m of men)B.solve(m,-1);for(const m of men){const c=m.clip;if(c&&c.fire){c.fire=0;const f=c.on;c.on=null;f()}
     if(c&&c.swing&&c.t>c.Ti-(c.long?.36:.18)&&c.t<c.Ti+.13){const b=c.off?13:14,L=c.off?OFF[m.sh]?.L||.5:W[m.w].L;m.trail.push([B.world(m,b,0,L*.45,0),B.world(m,b,0,L,0),T,c.gold?2:c.heavy?1:0,c.long?.46:.26]);if(m.trail.length>(c.long?34:26))m.trail.shift()}while(m.trail.length&&T-m.trail[0][2]>m.trail[0][4])m.trail.shift()}
@@ -312,4 +331,4 @@ function step(dt){if(hold>0){hold-=dt;dt*=.07}if(cineT>0){cineT-=dt;dt*=cineS}dt
 /* ---- a man's road: gifted men rise fast, ordinary men rise by surviving ---- */
 function promote(m){const g=m.gift&&m.awake,need=m.st===0?(g?1:3):m.st===1?(g?4:12):1e9;if(m.kills<need)return 0;m.st++;const S=STYLES[m.style];if(shieldy(m)||(m.sh===null&&m.hadSh))m.sh=SHS[m.st];if(m.st===2&&m.w==='w_sword')m.w='w_long';if(m.w==='w_club')m.w='w_mace';m.skill=Math.min(.95,m.skill+.15);const b=m.look.beard,pat=m.look.pat;m.look=look(m.st,m.style,m.b);if(b!=='none'&&m.look.helm!=='m_great')m.look.beard=m.st===2&&b==='b_short'?'b_long':b;if(pat&&pat!==7)m.look.pat=pat;if(m.st===2){m.look.cloak=true;m.grey=Math.max(m.grey,rr(.15,.5));m.epi=g?one(Lore.GIFTEPI?.[m.gift]||[GIFTS[m.gift].epi]):one(Lore.EPITHETS||['the Old Guard','Last of the Line','the Patient','Many-Winters','the Stubborn'])}m.shieldHP=1;m.dents=0;m.lh=W[m.w]?.lh||0;const f=m.hp/m.max;tally(m);m.hp=m.max*Math.max(f,.8);return m.st}
 return{leverage,disarm,wear,quality,canBack,obstacles:[],get men(){return men},get duels(){return duels},get arrows(){return arrows},get stuck(){return stuck},get fx(){return fx},get blots(){return blots},get T(){return T},set slow(v){slow=v},get slow(){return slow},set hold(v){hold=v},get hold(){return hold},set mode(v){mode=v},get mode(){return mode},get cine(){return cineT>0?cineS:1},slowmo(t,s){if(t>cineT||s<cineS||cineT<=0){cineT=t;cineS=s}},EASE,sampleClip,ideal,foot,STF,SHN,PAR,OPAR,LIE,GP,GSP,RP,hooks,PLUG,tame,STYLES,over,hit,shake,jolt,man,roll,look,tally,TAUNT,AMB,DEATHS,REACTS,DODGES,LIE,ONE,fxp,dust,sparks,chips,clamp,mix,sm,ang,shove,wake,promote,pair,unpair,attack,lock,shoot,cheer,step,play,W,A,OFF,SHS,kindOf,guard,shieldy,reachOf,choices,nameOf,R,rr,one,pick,gap,busy,down,hurt,fling,stagger,toW,toL,note,
- reset(s){Fight.obstacles=[];cineT=0;men=[];duels=[];arrows=[];stuck=[];fx=[];blots=[];T=0;hold=0;if(s)sd=s}}})();
+ reset(s){Fight.orders?.reset();Fight.obstacles=[];cineT=0;men=[];duels=[];arrows=[];stuck=[];fx=[];blots=[];T=0;hold=0;if(s)sd=s}}})();

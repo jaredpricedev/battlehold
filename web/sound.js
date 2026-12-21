@@ -36,6 +36,7 @@
  Arms.hear.push((name,{a,d,q,how,I})=>{
    if(!on||ctx?.state!=='running')return;
    const t=ctx.currentTime;
+   if(name==='horn'){voice(163,.42,.6);voice(245,.38,.85,false,.3);return}
    if(name==='shatter'){
      for(let j=0;j<5;j++)voice(900+j*540,.48,.19,true,j*.027);
      voice(150,.55,.32,false,0,42);return;
