@@ -1,8 +1,8 @@
 globalThis.self=globalThis;// Weapon table. node armstat.js [fights per row] [seed] [weapons comma list] [foe weapon]
 // For each weapon: a veteran with it fights a swordsman of each rank (recruit, veteran, legend armour).
 // Prints win rate, seconds, the wounds HE makes by look (v), limbs and heads off, his top moves, his blade error, and Arms.stat counters.
-const fs=require('fs');const ex=f=>!(process.env.SKIP||'').split(',').includes(f)&&fs.existsSync('out/'+f+'.js')?fs.readFileSync('out/'+f+'.js','utf8'):'';
-(0,eval)(['body','lore','lore2','fight','moves2','ranks','ranks_green','ranks_master','ranks_gift','band','ranged','ranged2','gait','weight','defense','clash','arms','fx','react','brain','impact','scrape','press','crowd','cloth','poise','marks','wounds','blood','wreck','fury','arms_blades','arms_blunt','arms_axes','arms_spear','life'].map(ex).join('\n')+';globalThis.Fight=Fight;globalThis.Body=Body;');
+const fs=require('fs');const ex=f=>!(process.env.SKIP||'').split(',').includes(f)&&fs.existsSync(__dirname+'/../web/'+f+'.js')?fs.readFileSync(__dirname+'/../web/'+f+'.js','utf8'):'';
+(0,eval)(['body','lore','lore2','fight','moves2','ranks','ranks_green','ranks_master','ranks_gift','band','orders','field','ranged','ranged2','gait','weight','defense','clash','arms','fx','react','brain','impact','scrape','press','crowd','cloth','poise','marks','wounds','blood','wreck','fury','arms_blades','arms_blunt','arms_axes','arms_spear','life','strike','motion','binds','feel','tactics'].map(ex).join('\n')+';globalThis.Fight=Fight;globalThis.Body=Body;');
 const F=Fight,B=Body,N=+process.argv[2]||16,WS=(process.argv[4]||'w_sword,w_long,w_falch,w_great,w_axe,w_pole,w_mace,w_club,w_maul,w_spear').split(','),FOE=process.argv[5]||'w_sword';
 F.reset(+process.argv[3]||5);F.gore=2;let nan=0,sev=0,heads=0,cur=null;
 const oS=F.hooks.sever;F.hooks.sever=(m,j,...r)=>{if(cur&&m!==cur){if(j===2)heads++;else sev++}return oS?oS(m,j,...r):undefined};
