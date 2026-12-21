@@ -6,13 +6,13 @@
    guessok:'Guessed habit',guessbad:'Wrong habit',late:'Too late',void:'Stepped out'};
  let button,panel,pick,subject,stats,caption,detail,timer,roster=[];
  function toggle(){
-   if(!button?.offsetWidth)return;
+   if(!panel?.parentNode.offsetWidth)return;/* the button may be folded away in a menu, so ask the field */
    F.inspecting=!F.inspecting;panel.hidden=!F.inspecting;
    button.setAttribute('aria-pressed',String(F.inspecting));clearInterval(timer);
    if(F.inspecting){update();timer=setInterval(update,120)}
  }
  function update(){
-   if(!button.offsetWidth){F.inspecting=false;panel.hidden=true;button.setAttribute('aria-pressed','false');clearInterval(timer);return}
+   if(!panel.parentNode.offsetWidth){F.inspecting=false;panel.hidden=true;button.setAttribute('aria-pressed','false');clearInterval(timer);return}
    const list=F.men.filter(m=>!m.see&&!m.dead);
    if(list.length!==roster.length||list.some((m,i)=>roster[i]!==m)){
      roster=list;
@@ -44,22 +44,19 @@
      .map(([k,v])=>k+' '+(v>0?'+':'')+(100*v).toFixed(1)).join('  '));
    detail.textContent=lines.join('\n');
  }
- F.mountInspector=parent=>{
+ F.mountInspector=(parent,field)=>{
    const make=(tag,host,text='')=>{const el=document.createElement(tag);el.textContent=text;host.append(el);return el};
    button=make('button',parent,'Inspect (I)');button.onclick=toggle;button.setAttribute('aria-pressed','false');
-   panel=make('aside',parent.parentNode);panel.hidden=true;panel.id='inspector';
-   panel.style.cssText='position:absolute;z-index:9;left:10px;top:12px;width:min(288px,87%);max-height:60%;overflow:auto;background:#102e35f5;color:#fff6de;border:1px solid #c69546;border-radius:7px;padding:10px;font:14px/1.45 system-ui;pointer-events:auto';
-   pick=make('select',panel);pick.style.cssText='width:100%;min-height:34px';pick.setAttribute('aria-label','Inspected fighter');
+   panel=make('aside',field||parent.parentNode);panel.hidden=true;panel.id='inspector';
+   pick=make('select',panel);pick.setAttribute('aria-label','Inspected fighter');
    pick.onchange=()=>{subject=roster[pick.selectedIndex];update()};
-   caption=make('strong',panel);caption.style.color='#ffca71';stats=make('div',panel);
+   caption=make('strong',panel);stats=make('div',panel);
    for(const name of ['Health','Stamina','Poise','Morale','Shield']){
-     const row=make('label',stats);row.style.cssText='display:grid;grid-template-columns:60px 1fr 42px;gap:6px;align-items:center';
-     make('span',row,name);const meter=make('progress',row);meter.style.cssText='accent-color:#e9ab4a;width:100%;height:10px';
+     const row=make('label',stats);make('span',row,name);make('progress',row);
      make('span',row);
    }
-   detail=make('div',panel);detail.style.cssText='white-space:pre-line;margin-top:6px;border-top:1px solid #ffffff40;padding-top:6px;font:13px/1.5 monospace';
+   detail=make('div',panel);detail.className='why';
  };
- const bar=document.querySelector('#bar');if(bar)F.mountInspector(bar);
  window.addEventListener('keydown',e=>{
    if(!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&e.key.toLowerCase()==='i'&&!e.target.closest('input,textarea,[contenteditable]'))toggle();
  });

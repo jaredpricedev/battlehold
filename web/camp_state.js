@@ -98,7 +98,7 @@ Camp.addTrust=(lord,n,why)=>{const T=Camp.S.trust;T[lord]=clamp((T[lord]||0)+n,-
 Camp.canHire=cost=>Camp.alive().length<Camp.cap()&&Camp.S.coin>=cost;
 Camp.hire=(man,cost,where)=>{if(!Camp.canHire(cost))return false;Camp.S.coin-=cost;man.joined=Camp.day();man.hiredAt=where||'';Camp.S.men.push(man);
   Camp.note(`${man.roll.name} joins${where?' at '+where:''} for ${cost} coins.`);Camp.emit('coin',{delta:-cost,why:'hire'});Camp.emit('roster');return true};
-Camp.dismiss=id=>{const m=Camp.find(id);if(!m||m.me)return;m.dead=true;m.gone='dismissed';m.left=Camp.day();Camp.note(`${m.roll.name} is let go.`);Camp.emit('roster')};
+Camp.dismiss=id=>{const m=Camp.find(id);if(!m||m.me||m.dead)return;Camp.keepTrophy(m);m.dead=true;m.gone='dismissed';m.left=Camp.day();Camp.note(`${m.roll.name} is let go.`);Camp.emit('roster')};
 Camp.wound=(id,days)=>{const m=Camp.find(id);if(m){m.woundUntil=Math.max(m.woundUntil,Camp.S.t+days*24);Camp.emit('roster')}};
 Camp.kill=(id,cause)=>{const S=Camp.S,m=Camp.find(id);if(!m||m.dead)return;m.dead=true;m.died=Camp.day();m.cause=cause||'fell';
   Camp.note(`${m.roll.name} is dead${cause?': '+cause:''}. ${m.fights} fights, ${m.kills} killed, ${Camp.day()-m.joined} days with you.`,1);Camp.emit('death',{man:m,cause});
@@ -114,39 +114,53 @@ Camp.nameSuccessor=id=>{const m=Camp.find(id);if(m&&!m.dead&&!m.me){Camp.S.succe
 Camp.condition=m=>({
   scars:m.scars||0,
   shieldHP:m.hadSh&&!m.sh?0:m.shieldHP??1,
-  armorWear:Math.min(9,Math.max(m.armorWear||0,m.wr?.ad||0)+Math.floor(3*(1-Math.max(0,m.hp/m.max)))),
+  armorWear:Math.min(9,Math.round(Math.max(m.armorWear||0,m.wr?.ad||0)+Math.floor(3*(1-Math.max(0,m.hp/m.max))))),
   injury:m.injury||m.hp<m.max*.45
 });
+Camp.mend=r=>{r.injury=false;r.armorWear=0;r.shieldHP=1};
 Camp.treat=()=>{
-  for(const {roll:r} of Camp.alive()){
-    r.injury=false;r.armorWear=0;r.shieldHP=1;
-  }
+  for(const m of Camp.alive())Camp.mend(m.roll);
   Camp.note('The healer tends old wounds and the smith repairs your gear.');
   Camp.emit('roster');Camp.save();
 };
+/* trophies. A man who takes one up leaves his own arms in the wagon (r.kit), so nothing is lost when he puts it down again. */
+Camp.putDown=r=>{
+  if(!r.named)return false;
+  (Camp.S.trophies??=[]).push({name:r.named,w:r.w});
+  const kit=r.kit||{w:'w_sword',sh:null,style:'drill'};/* saves from before the wagon: he gets a plain sword */
+  r.w=kit.w;r.sh=kit.sh;r.style=kit.style;delete r.named;delete r.kit;
+  return true;
+};
 Camp.claimWeapon=(m,i)=>{
-  const list=Camp.S.trophies,item=list?.[i],r=m.roll;
-  if(!item||m.dead||r.shoots)return;
-  const w=FG().W[item.w];if(!w)return;
-  list.splice(i,1);
-  if(r.named)list.push({name:r.named,w:r.w});
+  const list=Camp.S.trophies,item=list?.[i],r=m.roll,w=item&&FG().W[item.w];
+  if(!w||m.dead||r.shoots)return false;
+  list.splice(i,1);Camp.putDown(r);
+  r.kit={w:r.w,sh:r.sh,style:r.style};
   r.w=item.w;r.named=item.name;
   if(w.kind==='two'){r.sh=null;r.style='reaper'}
   else if(r.style==='reaper')r.style='drill';
-  Camp.note(r.name+' takes up '+item.name+'.');Camp.save();
+  else if(r.style==='twin'&&w.kind!=='blade'){r.sh=null;r.style='brawler'}/* a second blade only goes with a first one */
+  Camp.note(r.name+' takes up '+item.name+'.');Camp.emit('roster');Camp.save();return true;
 };
+Camp.ownArms=m=>{const n=m.roll.named;if(m.dead||!Camp.putDown(m.roll))return false;
+  Camp.note(`${m.roll.name} puts ${n} back in the wagon.`);Camp.emit('roster');Camp.save();return true};
+/* he is leaving or lies on a field you hold: his trophy stays with the company */
+Camp.keepTrophy=m=>{const n=m.roll.named;if(Camp.putDown(m.roll))Camp.note(`${n} stays with the company.`)};
 Camp.afterBattle=r=>{const S=Camp.S;for(const x of r.men||[]){const m=Camp.find(x.id);if(!m||m.dead)continue;
-    if(!x.alive){Camp.kill(m.id,x.cause||`cut down ${r.place?'near '+r.place:'in the fight'}`);continue}
+    if(!x.alive){if(r.won)Camp.keepTrophy(m);Camp.kill(m.id,x.cause||`cut down ${r.place?'near '+r.place:'in the fight'}`);continue}
     if(x.condition)Object.assign(m.roll,x.condition);
     m.fights++;m.kills+=x.kills||0;if(x.scars){m.roll.scars=(m.roll.scars||0)+x.scars}if(x.wounded)m.woundUntil=Math.max(m.woundUntil,S.t+24*(x.wounded===true?3:x.wounded));
     if(x.woke&&m.roll.gift&&!m.roll.awake){m.roll.awake=true;m.log.push(`Day ${Camp.day()+1}: his gift woke.`);Camp.note(`Something wakes in ${m.roll.name}.`,1)}
     if(x.kills)m.log.push(`Day ${Camp.day()+1}: killed ${x.kills} ${r.place?'near '+r.place:''}.`);Camp.promote(m)}
   if(r.won){if(r.loot)Camp.addCoin(r.loot,'loot');Camp.addRenown(r.renown??(4*(r.foeStanding||1)),`Victory over ${r.foe||'the enemy'}${r.place?' near '+r.place:''}`,{witnesses:r.witnesses||0})}
   S.morale=clamp(S.morale+(r.won?.06:-.12),0,1);Camp.emit('roster');Camp.save()};
+/* one rank up: the engine changes his look, gear and epithet. It raises st itself and wants to see kills; its battle numbers are not kept. */
+Camp.raise=r=>{const F=FG(),st=r.st,w=r.w;if(F&&F.promote){try{const t={...r,kills:99};F.promote(t);for(const k of['kills','hp','max','q','lh'])delete t[k];Object.assign(r,JSON.parse(JSON.stringify(t)))}catch(e){}}
+  r.st=st+1;if(r.named)r.w=w;if(r.kit&&F&&(r.kit.sh||'').startsWith('sh_'))r.kit.sh=F.SHS[r.st]};
 /* length of service and deeds raise rank; a woken gift opens the way to legend */
 Camp.promote=m=>{const st=m.roll.st,days=Camp.day()-m.joined;let up=false;
   if(st===0&&(m.fights>=6||m.kills>=4)&&days>=20)up=true;else if(st===1&&m.fights>=18&&m.kills>=10&&(days>=90||m.roll.awake))up=true;
-  if(!up)return false;const F=FG();m.roll.st=st+1;if(F&&F.promote){try{const t={...m.roll};F.promote(t);Object.assign(m.roll,JSON.parse(JSON.stringify(t)))}catch(e){}}
+  if(!up)return false;Camp.raise(m.roll);
   m.roll.skill=Math.max(m.roll.skill||0,[.2,.5,.8][st+1]);m.log.push(`Day ${Camp.day()+1}: became a ${['recruit','veteran','legend'][st+1]}.`);
   Camp.note(`${m.roll.name} is a ${st+1===2?'legend':'veteran'} now.`,1);return true};
 
@@ -155,8 +169,13 @@ Camp.note=(text,big)=>{const e={day:Camp.S?Camp.day():0,text,big:!!big};if(Camp.
 
 /* ---------- save / load (local to this browser; may be unavailable) ---------- */
 const KEY='battlehold.save.v1';
-Camp.save=()=>{try{localStorage.setItem(KEY,JSON.stringify(Camp.S))}catch(e){}};
+/* hold: a battle is being settled. Its results reach the save all together (camp_battle.js), never half of them. */
+Camp.hold=false;
+Camp.save=()=>{if(Camp.hold)return;try{localStorage.setItem(KEY,JSON.stringify(Camp.S))}catch(e){}};
+/* saves from before round 16: a promotion could skip a rank (st 3), and his wage then turned the purse into NaN, which JSON writes as null */
+const fix=s=>{const n=(k,d)=>{if(!Number.isFinite(s[k]))s[k]=d};n('coin',0);n('owed',0);n('morale',.5);n('renown',0);
+  for(const m of s.men){if(m.roll.st>2)m.roll.st=2;for(const k of['hp','max','q'])delete m.roll[k]}};
 Camp.hasSave=()=>{try{return!!localStorage.getItem(KEY)}catch(e){return false}};
-Camp.load=()=>{try{const s=JSON.parse(localStorage.getItem(KEY));if(!s||s.v!==Camp.V)return false;Camp.S=s;Camp.seed(s.seed+s.t*7919);Camp.emit('load',s);Camp.emit('roster');return true}catch(e){return false}};
+Camp.load=()=>{try{const s=JSON.parse(localStorage.getItem(KEY));if(!s||s.v!==Camp.V)return false;fix(s);Camp.S=s;Camp.seed(s.seed+s.t*7919);Camp.emit('load',s);Camp.emit('roster');return true}catch(e){return false}};
 Camp.wipe=()=>{try{localStorage.removeItem(KEY)}catch(e){}};
 })();

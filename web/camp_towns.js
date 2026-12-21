@@ -209,7 +209,7 @@ function hurtDays(m){const d=(m.woundUntil-C.S.t)/24;return d>0?Math.max(1,Math.
 function lines(m){const r=m.roll;return h('p',{class:'bh-why'},r.from?`From ${r.from}. `:'',r.why||'')}
 function gearTags(r){const out=[r.named||weaponName(r)];
   if(r.injury)out.push('Lingering injury');
-  if(r.armorWear)out.push('Armor wear '+r.armorWear+'/9');
+  if(r.armorWear)out.push('Armor wear '+Math.round(r.armorWear)+'/9');
   if(r.sh?.startsWith('sh_'))out.push('Shield '+Math.round(100*(r.shieldHP??1))+'%');
   if(r.sh)out.push(SHIELD[r.sh]||'shield');if(r.b&&r.b.n)out.push(r.b.n);const sn=F().STYLES&&F().STYLES[r.style];if(sn&&sn.nm)out.push(sn.nm);for(const t of r.tr||[])out.push(traitName(t));return h('div',{class:'bh-tags'},out.map(x=>h('span',{},x)))}
 function giftLine(m){const g=lore().GIFTS&&lore().GIFTS[m.roll.gift];
@@ -221,7 +221,9 @@ function rosterCard(m,redraw){
   const S=C.S,r=m.roll,hd=hurtDays(m),isSucc=S.successor===m.id,dead=m.dead;
   const days=(dead?(m.died??m.left??C.day()):C.day())-m.joined;
   const acts=[];
-  if(!dead&&!r.shoots)(S.trophies||[]).forEach((item,i)=>acts.push(h('button',{on:{click:()=>{C.claimWeapon(m,i);redraw()}}},'Equip '+item.name)));
+  if(!dead&&!r.shoots&&(S.trophies||[]).length)acts.push(h('select',{'aria-label':'Trophy for '+r.name,on:{change:e=>{if(C.claimWeapon(m,+e.target.value))redraw()}}},
+    h('option',{value:''},`Take a trophy (${S.trophies.length})`),S.trophies.map((x,i)=>h('option',{value:i},x.name))));
+  if(!dead&&r.named)acts.push(h('button',{on:{click:()=>{C.ownArms(m);redraw()}}},'Own arms back'));
   if(!dead&&!m.me){acts.push(h('button',{'aria-pressed':String(isSucc),class:isSucc?'go':'',on:{click:()=>{if(isSucc){S.successor=null;C.note(`${r.name} is no longer named to lead.`)}else C.nameSuccessor(m.id);redraw()}}},isSucc?'Your successor':'Name successor'));
     if(R.confirm===m.id)acts.push(h('span',{},'Let him go?'),h('button',{class:'go',on:{click:()=>{R.confirm=null;C.dismiss(m.id);redraw()}}},'Yes, dismiss'),h('button',{on:{click:()=>{R.confirm=null;redraw()}}},'No'));
     else acts.push(h('button',{on:{click:()=>{R.confirm=m.id;redraw()}}},'Dismiss'))}
@@ -232,7 +234,7 @@ function rosterCard(m,redraw){
     kv([['Days',Math.max(0,days)],['Fights',m.fights],['Kills',m.kills],['Scars',r.scars||0],['Wage',m.me?'none':wagePart(m).replace(' a week','/wk')]]),
     gearTags(r),
     hd&&!dead?h('div',{class:'bh-gift',style:'color:var(--blood);font-weight:700'},`Wounded: ${plural(hd,'day')} to mend`):null,
-    dead?h('div',{class:'bh-gift',style:'color:var(--blood);font-weight:700'},m.gone?(m.gone==='dismissed'?'Let go on day ':'Deserted on day ')+((m.left??0)+1):`Died on day ${(m.died??0)+1}: ${m.cause||'in battle'}`):null,
+    dead?h('div',{class:'bh-gift',style:'color:var(--blood);font-weight:700'},m.gone?(m.gone==='dismissed'?'Let go on day ':m.gone==='maimed'?'Maimed, and left on day ':'Deserted on day ')+((m.left??0)+1):`Died on day ${(m.died??0)+1}: ${m.cause||'in battle'}`):null,
     giftLine(m),
     lg.length?h('details',{class:'bh-log'},h('summary',{},`His story (${lg.length})`),h('ul',{},lg.map(x=>h('li',{},x)))):null,
     acts.length?h('div',{class:'bh-act'},acts):null))}
@@ -476,7 +478,7 @@ T.start=()=>{if(root)return;const ui=doc.getElementById('ui');if(!ui)return;
   C.on('leave',()=>{if(modal&&modal.isPlace)closeModal()});
   C.on('encounter',()=>{T._stop=true;if(modal)closeModal();later()});C.on('battleEnd',later);
   C.on('death',onDeath);C.on('gameover',gameOver);
-  doc.addEventListener('keydown',e=>{if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  doc.addEventListener('keydown',e=>{if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||C.Battle&&C.Battle.active)return;/* in a fight R and C must not open the roster unseen behind it */
     if(e.key==='Escape'){if(modal)closeModal()}
     else if(!startEl&&!overEl&&C.S&&!e.ctrlKey&&!e.metaKey&&!e.altKey){if(e.key==='r'||e.key==='R'){modal&&modal.title==='Your company'?closeModal():T.openRoster()}else if(e.key==='c'||e.key==='C'){modal&&modal.title==='The chronicle'?closeModal():T.openChronicle()}}});
   setInterval(()=>{if(C.S)chromeVisibility()},600);

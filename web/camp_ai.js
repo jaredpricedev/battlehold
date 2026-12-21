@@ -20,7 +20,6 @@ const opt=A.opt={
 const R=()=>Camp.rng(),rr=(a,b)=>Camp.rr(a,b),ri=(a,b)=>Camp.ri(a,b),pick=L=>Camp.pick(L);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,d2=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const S=()=>Camp.S,W=()=>Camp.S.world,P=()=>Camp.S.world.parties;
-const G=globalThis;
 
 /* ---------- strength: one number for a group of rolls ---------- */
 const WT=[1,2.6,6.5];
@@ -206,7 +205,7 @@ Camp.on('battleEnd',({party,result}={})=>{if(!S()||!S().ai||!party)return;const 
         closeContract(c,true,`${town?town.name:'The board'} pays ${c.reward} coins for ${c.targetName}.`);Camp.emit('contractDone',{contract:c})}}}
   else if(r.fled){if(real){real.pause=t+8;st().stats.fled++}}
   else if(real&&r.paid){real.pause=t+72;if(real.kind==='bandits'){real.mode='return';const h=Camp.place(real.home);if(h)go(real,h.x,h.y)}}
-  else if(real){real.pause=t+24;if(real.kind==='bandits'){real.mode='return';const h=Camp.place(real.home);if(h)go(real,h.x,h.y)}else real.renown+=3}});
+  else if(real){real.pause=t+24;if(real.kind==='bandits'){real.mode='return';const h=Camp.place(real.home);if(h)go(real,h.x,h.y)}else{real.renown+=3;leadRival(real)}}});
 Camp.on('encounter',({party}={})=>{if(!S()||!S().ai||!party)return;const p=P().find(q=>q.id===party.id);if(p)p.pause=Math.max(p.pause||0,S().t+1)});
 function removeParty(p){const i=P().indexOf(p);if(i>=0)P().splice(i,1)}
 function failOverdue(){const t=S().t;for(const c of S().contracts){if(c.status!=='taken')continue;
@@ -226,8 +225,10 @@ const rivalCap=r=>Math.min(40,6+Math.floor(r.renown/9));
 const rivalWage=r=>r.men.reduce((s,m)=>s+Camp.WAGE[m.st|0],0);
 A.titleOf=v=>{let t=Camp.TITLES[0][0];for(const[n,a]of Camp.TITLES)if(v>=a)t=n;return t};
 function rivalGain(r,base){const n=Math.round(base*opt.rivalGrowth*10)/10,t0=A.titleOf(r.renown);r.renown+=n;if(A.titleOf(r.renown)!==t0)rumour(r,`${r.name} is called ${A.titleOf(r.renown).toLowerCase()} now.`,'rival')}
-function promoteRival(r){const m=r.men[Math.floor(R()*r.men.length)];if(!m||(m.st|0)>=2||R()>.1)return;const F=G.Fight,was=m.st|0;m.st=was+1;m.skill=Math.max(m.skill||0,[.2,.5,.8][m.st]);
-  if(F&&F.promote){try{const t={...m};delete t.hp;F.promote(t);for(const k in t)if(typeof t[k]!=='number'||Number.isFinite(t[k]))m[k]=t[k];m.st=was+1}catch(e){}}}
+function promoteRival(r){const m=r.men[Math.floor(R()*r.men.length)];if(!m||(m.st|0)>=2||R()>.1)return;Camp.raise(m);m.skill=Math.max(m.skill||0,[.2,.5,.8][m.st])}
+/* a company always has a captain. When he falls in a fight you did not see, the best man left takes his place and his banner. */
+function leadRival(r){if(!r.men.length||r.men.some(m=>m.name===r.captain))return;const was=r.captain,m=r.men.reduce((a,b)=>manW(b)>manW(a)?b:a);r.captain=m.name;
+  r.name=`${m.name}'s ${r.name.split("'s ").pop()}`;r.nemesis=false;rumour(r,`${was} is dead. ${m.name} leads his company now.`,'rival')}
 function rivalRecruit(r,town){let bought=0;const cap=rivalCap(r);
   while(r.men.length<cap&&r.coin>=25&&bought<3){const rec=town&&town.stock&&town.stock.recruits;let roll;
     if(rec&&rec.length){const m=rec.splice(Math.floor(R()*rec.length),1)[0];roll=m.roll;r.coin-=14}
@@ -259,7 +260,7 @@ function rivalStep(r,dt){const t=S().t;if(r.pause>t)return;
     if(Math.floor(r.rt/4)!==Math.floor((r.rt-dt)/4)||!r.path||!r.path.length)go(r,tg.x,tg.y);
     advance(r,dt);if(d2(r,tg)<1.3)rivalFight(r,tg)}}
 function rivalFight(r,tg){const t=S().t,camp=tg.kind==='camp',def=camp?A.campParty(tg.id):tg;
-  const res=A.resolve(r.men,def.men);r.fights++;const won=res.winner==='a';r.men=res.a.men;
+  const res=A.resolve(r.men,def.men);r.fights++;const won=res.winner==='a';r.men=res.a.men;leadRival(r);
   const c=r.contract&&contractOf(r.contract);
   if(won){r.wins++;r.coin+=def.loot||0;
     if(camp)clearCamp(tg,r.captain+"'s company");else{removeParty(def);st().stats.byRival++;rumour(def,`${r.name} ran down ${def.name} near ${nearestNamed(def).name}.`,'rival')}
@@ -270,9 +271,10 @@ function rivalFight(r,tg){const t=S().t,camp=tg.kind==='camp',def=camp?A.campPar
     if(c)c.rival=null;r.contract=null;r.hunt=null;r.renown=Math.max(0,r.renown-2);
     const town=nearestTown(r);r.at=town.id;go(r,town.x,town.y);r.mode='travel';r.wait=ri(48,96)}}
 function rivalWeek(r){const w=rivalWage(r);
-  if(r.coin>=w)r.coin-=w;else{r.coin=0;r.men.sort((a,b)=>(b.st|0)-(a.st|0));r.men.splice(0,Math.min(Math.ceil(r.men.length*.2),Math.max(0,r.men.length-2)))}
+  if(r.coin>=w)r.coin-=w;else{r.coin=0;r.men.sort((a,b)=>(b.name===r.captain)-(a.name===r.captain)||(b.st|0)-(a.st|0));r.men.splice(1,Math.min(Math.ceil(r.men.length*.2),Math.max(0,r.men.length-2)))}/* the best paid walk first, never the captain */
+  r.men.forEach(Camp.mend);/* a week is time enough for his smith too */
   r.coin+=Math.round(w*.3);r.renown+=1.2;/* escort and garrison work between fights *//* a lord's retainer, a merchant's thanks: a rival is never quite broke */
-  if(r.men.length<3){r.coin+=40;rivalRecruit(r,nearestTown(r));while(r.men.length<4)r.men.push(Camp.roll(0,{gift:null}));r.renown*=.9}}
+  if(r.men.length<3){r.coin+=40;rivalRecruit(r,nearestTown(r));while(r.men.length<4)r.men.push(Camp.roll(0,{gift:null}));r.renown*=.9}leadRival(r)}
 
 /* ---------- the ladder: you and the rivals by renown ---------- */
 A.ladder=()=>{const me=Camp.me(),L=[{id:'you',name:me?me.roll.name:'You',you:true,renown:Math.round(S().renown*10)/10,title:Camp.title(),men:Camp.alive().length}];
@@ -285,7 +287,7 @@ function init(){const s=st();if(s.init||!S()||!S().world)return;s.init=1;const w
   for(const c of camps()){const p=spawnParty(c);if(p){const L=w.places.filter(q=>q.kind==='village');if(L.length){const q=pick(L);p.x=(p.x+q.x)/2;p.y=(p.y+q.y)/2;p.path=[];pickTarget(p)}}}
   for(let i=0;i<opt.rivals;i++)makeRival(i);
   refreshBoards()}
-Camp.on('new',()=>{RG=null;init()});Camp.on('load',()=>{RG=null;init()});
+Camp.on('new',()=>{RG=null;init()});Camp.on('load',()=>{RG=null;init();for(const r of rivals()){for(const m of r.men)if(m.st>2)m.st=2;leadRival(r)}});
 
 function daily(){for(const c of camps())growCamp(c);
   const bp=banditParties(),cnt={};for(const p of bp)cnt[p.home]=(cnt[p.home]||0)+1;

@@ -48,6 +48,9 @@ The game is saved in the browser.
 | `web/cloth.js` | Verlet cloaks, tunic skirts, tabards and banners, drawn through the painted shader |
 | `web/marks.js` | Persistent ground marks (decal buffer) and dropped weapons and shields |
 | `web/fx.js` | Impact effects on the overlay |
+| `web/orders.js`, `web/field.js` | Company orders, morale and the possessed captain; wooden hurdles that can be broken |
+| `web/hud.js`, `web/inspector.js` | The control row, camera rail and touch pad; the combat inspector |
+| `web/sound.js` | Synthesized sound: a bank of short sounds, layered by weapon, target and force |
 | `web/campaign.html`, `web/camp_state.js` | Campaign page and the shared rules: coin, wages, renown, trust, men, death and succession, saving |
 | `web/camp_world.js` | The painted map: world generation, travel, time, encounters |
 | `web/camp_towns.js` | The interface: start screen, top bar, roster, chronicle, village, town, castle and camp screens |
@@ -68,6 +71,8 @@ Run these from anywhere with Node 18 or newer:
 | `node tools/simx.js 30` | Duel stats by rank pair: length, contacts, blade error. It must print `bad 0`. |
 | `node tools/simr.js 20` | One man against many. It must print `bad 0`. |
 | `node tools/sim.js 200` | The original duel test |
+| `node tools/rounds.js` | Focused checks of orders, shields, hooks, the inspector and campaign wear |
+| `node tools/campaign/check.js` | Campaign rules without a screen: promotion, trophies, old saves, rivals over 200 days; every sound finite and click-free |
 
 The page tools (`tq.py`, `film.py`, `fcap.py`, `t15.py`) use Python with Playwright and Pillow, and serve `web/` themselves. `python3 tools/tq.py` runs every scene in the page and reports the cost of each step.
 
@@ -95,13 +100,35 @@ The scripts write `men.json` and `world.json` next to themselves and into `out/`
 
 ## Battle controls and campaign equipment
 
-In company battles, give orders along the bottom of the screen. Scroll the command row on small screens. Hold keeps current positions, Shield Wall closes ranks, Wedge Charge pushes the middle forward, and Flank sends the wings around. Focus Archers changes target selection. Rally Horn restores morale and takes 18 seconds to recharge. The 500-man scene uses fixed files and reinforcements, so orders adjust their positions and archers keep their posts.
+One row of controls sits at the foot of the fight, on the fight page and in campaign battles. It holds the company orders, the scene's own buttons and **More** (look, gore, sound, inspector). On phones and narrow windows the orders fold into an **Orders** button. The camera buttons are at the right edge.
 
-Choose **Possess Captain** for keyboard control. Use WASD to move, arrow keys to strike, Shift plus an arrow to guard, F plus an arrow to feint, and K to kick. Move within reach to land a blow. Select the button again to return control to the AI.
+Orders apply in 5 against 5, one against many, 20 against 20, 500 men and campaign battles:
 
-Press **I** or choose **Inspect** and select a fighter. The inspector records incoming attacks while open. The signed numbers are percentage points. A scripted response or a tell read can override the ordinary defense roll. Sound starts after a gesture and can be muted on either battle screen.
+| Order | What it does |
+|---|---|
+| Hold | Men keep the ground they stand on |
+| Advance | Men close at a run |
+| Shield Wall | Ranks close up, and shields stop more |
+| Wedge Charge | The middle runs ahead of the wings |
+| Flank | The wings swing round the sides |
+| Focus Archers | Men prefer enemy archers as targets |
+| Rally Horn | Raises morale and brings routed men back. It takes 18 seconds to recover. |
+| Possess Captain | You control the captain. Choose it again to give him back. |
 
-Rest at a town inn for a day to repair equipment and treat lingering injuries. Ordinary wounds still take time to heal. Equip recovered weapons on the roster. Surviving rival captains remember prior encounters.
+In the 500-man scene men stand in fixed files, so orders shift their places in the file, and archers keep their posts.
+
+With the captain possessed: WASD moves, the arrow keys strike, Shift plus an arrow guards, F plus an arrow feints, K kicks. A touch screen shows a pad with the same actions. A strike waits half a second for a man to come within reach.
+
+Press **I** or choose **Inspect** under More, then select a fighter. The panel shows the last attack made on him while it was open. The signed numbers are percentage points of defense. A scripted response or a tell he read can override the roll.
+
+Sound is worked out in the browser; there are no recordings. It starts after the first click or key press, and the on/off choice is remembered.
+
+In the campaign:
+
+- Shields, armor and injuries carry over from battle to battle. A day or more at a **town inn** repairs gear and treats lingering injuries. A village barn does not. Days needed to mend a wound still have to pass.
+- Winning a battle recovers the weapon of every fallen enemy **legend**. Hand trophies out on the Men screen. A man's own arms wait in the wagon until he wants them back. A trophy stays with the company when its bearer is dismissed, or falls in a battle you win. It is lost if you lose or flee, or if he deserts.
+- A rival captain who survives a battle against you keeps his surviving men and remembers you: he fights more cautiously after a defeat and more boldly after a win. If he dies in a fight you did not see, his best man takes over the company.
+- The game saves when you meet an enemy and again when the results are settled. Closing the page during a battle takes you back to the meeting.
 
 ## Hook order and deployment
 
@@ -114,6 +141,6 @@ Fight.PLUG.use('wound', 'example', 40, inner => (...args) => {
 })
 ```
 
-Use `Fight.PLUG.order('wound')` to inspect registered layers. Run `node tools/rounds.js` for focused mechanics checks.
+Use `Fight.PLUG.order('wound')` to list the registered layers. Files that still assign `PLUG.x=` directly are not in that list; those loaded later wrap the whole chain.
 
 Publish the contents of `web/` as a static GitHub Pages artifact, or serve the repository root and open `/battlehold/web/`. All game URLs are relative. There is no build or dependency installation step.
