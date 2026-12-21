@@ -119,7 +119,8 @@ vec3 BldR(vec3 c,int M,vec3 o,float seed,inout float rough,inout float metal,ino
 /* ---- particles ---- */
 const CAP=240,P=[],SP=[],LAND=[],POOL=[];
 /* kind: 0 droplet, 1 streak, 2 mist, 3 big drop. col: 0 bright, 1 dark */
-let ring=0;function add(k,x,y,z,vx,vy,vz,r,l,col=0){const o={k,x,y,z,vx,vy,vz,r,l,t:0,col};if(P.length>=CAP){if(k===2)return;P[ring++%CAP]=o;return}P.push(o)}
+let sA=null,sD=null;/* the bleeding man and the one who struck him: drops behind either are not drawn */
+let ring=0;function add(k,x,y,z,vx,vy,vz,r,l,col=0){const o={k,x,y,z,vx,vy,vz,r,l,t:0,col,A:sA,D:sD};if(P.length>=CAP){if(k===2)return;P[ring++%CAP]=o;return}P.push(o)}
 const wpos=(m,j,lp)=>B.world(m,j,lp[0],lp[1],lp[2]);
 const stamp=(shape,x,y,a,b,ang,r)=>{if(typeof Marks!=='undefined'&&Marks.stamp)Marks.stamp(shape,x,y,a,b,ang,r,0,0,0)};
 function land(p){const sp=Math.hypot(p.vx,p.vy),ang=Math.atan2(p.vy,p.vx);
@@ -137,7 +138,7 @@ function mist(x,y,z,dir,n){for(let i=0;i<n;i++){const a=dir+rr(-1,1),s=rr(1,3.4)
 /* ---- spurts: arterial, pulsing about 1.3 times a second ---- */
 const CH={3:4,4:13,5:6,6:14,7:8,8:9,10:11,11:12};
 function spurt(m,j,life,amp,wp,dirv,jet){SP.push({m,j,wp:wp||null,t:0,life,amp,ph:rnd(),d:dirv||null,acc:0,jet:jet||0});if(SP.length>24)SP.shift()}
-function spurtTick(dt){for(let i=SP.length;i--;){const s=SP[i],m=s.m;s.t+=dt;if(s.t>s.life||!m){SP.splice(i,1);continue}
+function spurtTick(dt){for(let i=SP.length;i--;){const s=SP[i],m=s.m;s.t+=dt;sA=m;if(s.t>s.life||!m){SP.splice(i,1);continue}
   const u=1-s.t/s.life,pw=Math.pow(u,1.15)*s.amp;let o,d;
   if(s.wp){o=wpos(m,s.wp.j,s.wp.lp);d=s.d||[0,0,1]}
   else{o=B.world(m,s.j,0,0,0);const c=CH[s.j];if(c!=null){const q=B.world(m,c,0,0,0);d=[q[0]-o[0],q[1]-o[1],q[2]-o[2]];const l=Math.hypot(d[0],d[1],d[2])||1;d=[d[0]/l,d[1]/l,d[2]/l]}else d=[0,0,1]}
@@ -154,7 +155,8 @@ function wvec(m,j,v){const B0=B.BI[m.st|0]||B.BI[0],o=j*12,l0=B0[o]*v[0]+B0[o+1]
   p=B.world(m,j,0,0,0),q=B.world(m,j,l0*.3,l1*.3,l2*.3),x=q[0]-p[0],y=q[1]-p[1],z=q[2]-p[2],h=Math.hypot(x,y,z)||1;return[x/h,y/h,z/h]}
 function spray(x,y,z,d,n,spd,spread,up,r0,r1,big,dark){for(let i=0;i<n;i++){const a=Math.atan2(d[1],d[0])+rr(-spread,spread),h=Math.max(.25,Math.hypot(d[0],d[1])),sp=rr(.55,1)*spd;
   add(rnd()<big?3:0,x+rr(-.04,.04),y+rr(-.04,.04),z+rr(-.05,.05),Math.cos(a)*h*sp,Math.sin(a)*h*sp,(d[2]+rr(-.2,.35))*sp+up*rr(.5,1.2),rr(r0,r1),rr(.7,1.2),rnd()<dark?1:0)}}
-function burstWound(m,w){if(gore()<1||!B)return;const P0=wpos(m,w.j,w.lp),a=w.a,dir=a?Math.atan2(m.y-a.y,m.x-a.x):rnd()*TAU,s=w.s,k=w.k,v=w.stump!=null?'chop':w.v||'slash',x=P0[0],y=P0[1],z=P0[2];
+function burstWound(m,w){sA=m;sD=w.a;try{burst(m,w)}finally{sA=sD=null}}
+function burst(m,w){if(gore()<1||!B)return;const P0=wpos(m,w.j,w.lp),a=w.a,dir=a?Math.atan2(m.y-a.y,m.x-a.x):rnd()*TAU,s=w.s,k=w.k,v=w.stump!=null?'chop':w.v||'slash',x=P0[0],y=P0[1],z=P0[2];
   let tv=null,nv=null;try{tv=wvec(m,w.j,w.dir||[0,0,-1]);nv=wvec(m,w.j,w._n||(w._n=normalOf(m,w)))}catch(e){}
   if(!tv||tv.some(isNaN))tv=[Math.cos(dir),Math.sin(dir),0];if(!nv||nv.some(isNaN))nv=[-Math.cos(dir),-Math.sin(dir),.2];
   const td=Math.atan2(tv[1],tv[0]);
@@ -202,7 +204,7 @@ function tick(dt,men,T){if(gore()<1||!api.on)return;const t0=api.prof?performanc
     if(!dead){if(p.k===2){p.vx*=dr;p.vy*=dr;p.vz=p.vz*dr-1.6*dt}else p.vz-=9.8*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;if(p.z<.02){p.z=.02;dead=true}}
     if(dead){if(p.k!==2)land(p);const l=P.pop();if(i<P.length)P[i]=l}}
   for(let i=LAND.length;i--;){const l=LAND[i];l.t+=dt;if(l.t>l.l){const q=LAND.pop();if(i<LAND.length)LAND[i]=q}}
-  const t1=api.prof?performance.now():0;spurtTick(dt);poolTick(dt);const t2=api.prof?performance.now():0;
+  const t1=api.prof?performance.now():0;spurtTick(dt);sA=null;poolTick(dt);const t2=api.prof?performance.now():0;
   mAcc+=dt;if(++mN%4){if(api.prof){const t3=performance.now();api.cost+=t3-t0;api.steps++;api.seg[0]+=t1-t0;api.seg[1]+=t2-t1}return}const dtm=mAcc;mAcc=0;
   for(let i=0;i<men.length;i++){const m=men[i],b=m.bld,w=m.wnd;
     if(m.dead){if(b&&b.dn)continue;if(!b&&!w&&!(m.gore>0))continue}else if(!w&&!m.maim&&!(b&&(b.w>.3||b.pool)))continue;
@@ -213,7 +215,7 @@ function tick(dt,men,T){if(gore()<1||!api.on)return;const t0=api.prof?performanc
       if(l>.3){const sp=l/dtm;if(sp<.9&&B2.tl<4&&rnd()<.7){const f=1-B2.tl/4,g=Math.min(1,(m.gore||0)+.3);if(rnd()<.55)stamp(5,(m.x+B2.lx)/2,(m.y+B2.ly)/2,l*.3*rr(.5,1)+.05,(.04+.035*g)*f+.015,Math.atan2(dy,dx)+rr(-.25,.25),.6);else stamp(0,m.x+rr(-.05,.05),m.y+rr(-.05,.05),(.05+.05*g)*f+.02,(.04+.04*g)*f+.015,rnd()*6.28,.8);B2.tl+=l}B2.lx=m.x;B2.ly=m.y}}}
     /* drips from the wounds of the living (and a little after death) */
     if(m.wnd&&m.wnd.length&&(!m.dead||T-m.t0<4)&&B){let rate=Math.min(5,(m.bleed||0)*.7);for(let q=m.wnd.length;q--&&q>=m.wnd.length-3;){const w=m.wnd[q];const age=T-w.t;if(age<14&&w.s>.15)rate+=Math.max(0,.9*w.s*(1-age/14))}
-      if(rate>0){B2.acc+=rate*dtm;while(B2.acc>=1){B2.acc-=1;const w=m.wnd[m.wnd.length-1-(rnd()*Math.min(3,m.wnd.length)|0)],o=wpos(m,w.j,w.lp);add(0,o[0],o[1],Math.max(.05,o[2]),(m.vx||0)*.4+rr(-.15,.15),(m.vy||0)*.4+rr(-.15,.15),rr(-.2,.4),rr(.010,.018),1.6,rnd()<.5?1:0)/*r9 looks: smaller drips*/}}}
+      if(rate>0){B2.acc+=rate*dtm;while(B2.acc>=1){B2.acc-=1;const w=m.wnd[m.wnd.length-1-(rnd()*Math.min(3,m.wnd.length)|0)],o=wpos(m,w.j,w.lp);sA=m;add(0,o[0],o[1],Math.max(.05,o[2]),(m.vx||0)*.4+rr(-.15,.15),(m.vy||0)*.4+rr(-.15,.15),rr(-.2,.4),rr(.010,.018),1.6,rnd()<.5?1:0)/*r9 looks: smaller drips*/;sA=null}}}
     /* a bloody blade flings drops when it swings */
     if(B2.w>.3&&!m.dead&&m.clip&&m.row>=0&&B){const L=((F.W&&F.W[m.w]&&F.W[m.w].L)||.8)*(m.k||1),tp=B.world(m,14,0,L*.9,0),pv=tipPrev.get(m);tipPrev.set(m,tp);
       if(pv){const dx=tp[0]-pv[0],dy=tp[1]-pv[1],dz=tp[2]-pv[2],sp=Math.hypot(dx,dy,dz)/dtm;if(sp>5&&rnd()<.5*B2.w){const a=Math.atan2(dy,dx);add(0,tp[0],tp[1],tp[2],Math.cos(a)*sp*.3+rr(-.3,.3),Math.sin(a)*sp*.3+rr(-.3,.3),rr(-.2,1),rr(.014,.022),.8,1)}}}
@@ -228,20 +230,20 @@ const oW=PLUG.wound;PLUG.wound=(a,d,q,C,dir,dmg)=>{if(oW)oW(a,d,q,C,dir,dmg);if(
   const kd=(F.W[a.w]||{}).kind,k=kd==='spear'?'stab':kd==='mace'||kd==='club'||(F.W[a.w]||{}).crush?'crush':'cut',s=cl(.3+(dmg||1)*.18+(q&&q.heavy?.2:0),.2,1),dr=typeof dir==='number'?dir:0;
   F.addWound(d,bj,B.local(d,bj,C,false),s,k,a,[Math.cos(dr),Math.sin(dr),-.1]);d.bleed=Math.min(6,(d.bleed||0)+1.2*s*3)}catch(e){api.err=e}};
 /* ---- drawing: particles and fresh splashes on the overlay (called at the end of FX.draw) ---- */
-const INK='#2a0b09',BR='#cf2218',DK='#8a1611';
+const INK='#2a0b09',BR='#cf2218',DK='#8a1611',WET='#a3160f',OLD='#6d100c';/* modern look: blood in the air is dark and small, not red confetti */
 /*r9 looks: drops are drawn as short motion streaks along their flight (no more round balls); in the modern look without ink, smaller,
   and the fresh splashes on the ground are small and soft */
 function draw(g,pr,k,V){if(gore()<1||!api.on||(!P.length&&!LAND.length))return;const kk=V&&V.ppm?V.ppm/V.dpr:k;if(kk<14)return;const t0=api.prof?performance.now():0;g.save();g.lineCap='round';g.lineJoin='round';
   const md=typeof Paint!=='undefined'&&Paint.style===1;
   for(let i=0;i<LAND.length;i++){const l=LAND[i],q=l.t/l.l,p=pr([l.x,l.y,.02]),r=Math.max(1.2,kk*l.r*(md?.7:1)*(1-q*.3));g.globalAlpha=md?(1-q)*.85:1-q*q;g.fillStyle=md?DK:BR;g.beginPath();g.ellipse(p[0],p[1],r*l.e,r*.62,-Math.atan2(Math.sin(l.ang)*.5,Math.cos(l.ang))*.4,0,TAU);g.fill();if(!md){g.strokeStyle=INK;g.lineWidth=Math.max(.8,kk*.006);g.stroke()}}
   g.globalAlpha=1;
-  for(let i=0;i<P.length;i++){const s=P[i],p=pr([s.x,s.y,s.z]);
-    if(s.k===2){const q=s.t/s.l;g.globalAlpha=(1-q)*(md?.55:.8);g.fillStyle=BR;g.beginPath();g.arc(p[0],p[1],Math.max(.9,kk*s.r*(md?.8:1)),0,TAU);g.fill();continue}
-    const w=Math.max(md?1.3:1.6,kk*s.r*(s.k===3?1.9:1.5)*(md?.85:1)),q=s.t/s.l,sp=Math.hypot(s.vx,s.vy,s.vz);g.globalAlpha=q>.8?(1-q)/.2:1;
-    const tl=Math.min(sp*(s.k===1?.035:.014),s.k===1?.15:.06);
+  for(let i=0;i<P.length;i++){const s=P[i];if(s.z>.3&&self.Feel&&(s.A||s.D)&&(Feel.behind(s.A,s.x,s.y,s.z)||Feel.behind(s.D,s.x,s.y,s.z)))continue;const p=pr([s.x,s.y,s.z]);
+    if(s.k===2){const q=s.t/s.l;g.globalAlpha=(1-q)*(md?.5:.8);g.fillStyle=md?WET:BR;g.beginPath();g.arc(p[0],p[1],Math.max(.9,kk*s.r*(md?.8:1)),0,TAU);g.fill();continue}
+    const w=Math.max(md?1.1:1.6,kk*s.r*(md?s.k===3?.95:.8:s.k===3?1.9:1.5)),col=md?s.col?OLD:WET:s.col?DK:BR,q=s.t/s.l,sp=Math.hypot(s.vx,s.vy,s.vz);g.globalAlpha=q>.8?(1-q)/.2:1;
+    const tl=Math.min(sp*(s.k===1?.035:md?.02:.014),s.k===1?.15:md?.09:.06);
     if(tl*kk>w*.6){const b=pr([s.x-s.vx/sp*tl,s.y-s.vy/sp*tl,s.z-s.vz/sp*tl]);if(!md&&s.k===3){g.strokeStyle=INK;g.lineWidth=w+Math.max(1.2,kk*.006);g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(b[0],b[1]);g.stroke()}
-      g.strokeStyle=s.col?DK:BR;g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(b[0],b[1]);g.lineWidth=w*.55;g.stroke();g.lineWidth=w;g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(p[0]+(b[0]-p[0])*.25,p[1]+(b[1]-p[1])*.25);g.stroke();continue}
-    g.fillStyle=s.col?DK:BR;g.beginPath();g.arc(p[0],p[1],w*.5,0,TAU);g.fill();if(!md){g.strokeStyle=INK;g.lineWidth=Math.max(1,kk*.005);g.stroke()}}
+      g.strokeStyle=col;g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(b[0],b[1]);g.lineWidth=w*.55;g.stroke();g.lineWidth=w;g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(p[0]+(b[0]-p[0])*.25,p[1]+(b[1]-p[1])*.25);g.stroke();continue}
+    g.fillStyle=col;g.beginPath();g.arc(p[0],p[1],w*.5,0,TAU);g.fill();if(!md){g.strokeStyle=INK;g.lineWidth=Math.max(1,kk*.005);g.stroke()}}
   g.restore();if(api.prof)api.ms=performance.now()-t0}
 if(typeof FX!=='undefined'&&FX.draw){const oD=FX.draw;FX.draw=function(g,pr,k,V,mode){oD.call(this,g,pr,k,V,mode);try{draw(g,pr,k,V)}catch(e){api.err=e}}}
 /* ---- wound rows for the man shader: called through Marks.draw, after the men's rows are known and before Paint.frame ---- */
