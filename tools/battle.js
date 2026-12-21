@@ -60,7 +60,7 @@ if(opt.z){T.cam.z=+opt.z;T.cam.zu=1}
 
 // FNV over the numbers themselves, so the smallest difference in the smallest place shows.
 const buf=new Float64Array(1),b32=new Uint32Array(buf.buffer);
-let h=2166136261;const eat=v=>{buf[0]=v===undefined||v===null?-1:+v||0;h=Math.imul(h^b32[0],16777619);h=Math.imul(h^b32[1],16777619)},word=s=>{for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619)};
+let h=2166136261;const eat=v=>{buf[0]=+v||0;h=Math.imul(h^b32[0],16777619);h=Math.imul(h^b32[1],16777619)},word=s=>{for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619)};
 function hash(){h=2166136261;eat(F.T);eat(F.men.length);eat(F.duels.length);
   for(const m of F.men){for(const k of['x','y','h','hh','vx','vy','kx','ky','tx','ty','hp','stam','fall','slide','air','kills','morale','shieldHP','row'])if(k!=='row')eat(m[k]);
     for(const v of m.M)eat(v);for(const v of m.P)eat(v);for(const v of m.Q)eat(v);for(const f of m.feet){eat(f.x);eat(f.y);eat(f.z);eat(f.h);eat(f.u);eat(f.pit)}

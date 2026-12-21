@@ -13,12 +13,13 @@ const lie=(o)=>({...LIE,...o});
 /* ---------- reading the blow ---------- */
 function frame(d,dir){const o=toL(d,[d.x,d.y,0]),p=toL(d,[d.x+Math.cos(dir),d.y+Math.sin(dir),0]);let lx=p[0]-o[0],ly=p[1]-o[1];const l=Math.hypot(lx,ly)||1;return[lx/l,ly/l]}
 function force(a,dmg,q){let f=dmg/1.25;if(q){if(q.heavy)f+=.3;if(q.kick||q.shield)f+=.1;if(q.n==='cross')f*=.9}if(a&&W[a.w]&&W[a.w].kind==='two')f*=1.1;return clamp(f,.25,1.9)}
+const hurts=()=>({leg:0,legS:1,side:0,sideS:0,arm:0,head:0});F.season(hurts());
 const oW=PLUG.wound;
 PLUG.wound=(a,d,q,C,dir,dmg)=>{if(oW)oW(a,d,q,C,dir,dmg);
   if(!d||d.dead)return;const[lx,ly]=frame(d,dir);const f=force(a,dmg,q);
   d.rx={T:F.T,dir,f,dmg,lx,ly,loc:q?q.h:'body',s:q&&q.s||0,q,a,k0:[d.kx||0,d.ky||0],done:0,lat:C?sgn(toL(d,C)[0]||lx):0};
   /* what this blow left behind */
-  const w=d.wm||(d.wm={leg:0,legS:1,side:0,sideS:0,arm:0,head:0});const cl=C?toL(d,C):[0,0,0],lat=C?sgn(cl[0]||lx):sgn(lx||1);
+  const w=d.wm||(d.wm=hurts());const cl=C?toL(d,C):[0,0,0],lat=C?sgn(cl[0]||lx):sgn(lx||1);
   if(q&&q.h==='legs'){w.leg=Math.min(2,w.leg+dmg*.7);w.legS=lat}else if(q&&q.h==='head')w.head=Math.min(1.5,w.head+dmg*.35);else{w.side=Math.min(1.6,w.side+dmg*.5);w.sideS=lat}};
 /* ---------- the clips ---------- */
 /* shorthand: bw = pushed back, fw = pushed forward (hit from behind), sd = pushed toward his right */

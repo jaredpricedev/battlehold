@@ -23,7 +23,8 @@ for(const k in STUBS)STUBS[k].cuts.forEach((c,i)=>{W[STUBS[k].base+i]={L:.30+c*.
 const SHD={sh_plank:{x:.26,y:.26,dur:.95},sh_round:{x:.35,y:.35,dur:1.15},sh_kite:{x:.29,y:.46,dur:1.25},sh_buck:{x:.18,y:.18,dur:.75},sh_tower:{x:.27,y:.52,dur:1.65},sh_heat:{x:.26,y:.42,dur:1.2}};
 /* ---------------------------------------------------------------- per man state */
 const wrBy=new Map(),pend=[],pendSnap=[];
-const S=m=>{let w=m.wr;if(!w){w=m.wr={sd:0,cr:0,nm:0,ad:0,sh:m.sh,w0:m.w,stub:0,helm:null,done:0};wrBy.set(m.seed,m)}return w};
+const blank=m=>({sd:0,cr:0,nm:0,ad:0,sh:m.sh,w0:m.w,stub:0,helm:null,done:0,hit:undefined,snapped:undefined,shBroke:undefined});F.season(blank({}));
+const S=m=>{let w=m.wr;if(!w){w=m.wr=blank(m);wrBy.set(m.seed,m)}return w};
 /* ---------------------------------------------------------------- logic: damage to gear */
 const KIND=a=>W[a.w]?W[a.w].kind:'';
 F.shields=SHD;

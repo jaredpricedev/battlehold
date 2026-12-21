@@ -14,6 +14,7 @@ function init(m){let s=(m.ph*9973|0)%2147483000+11;const g=m.myGait={s,ok:0,run:
   lt:[-9,-9],lf:[.06,.06],o:[0,0,0,0,0,0],hx2:[0,0],hy2:[0,0],yw:[0,0],bx:[0,0],by:[0,0],ste:[0,0],su:[1,1],lg:null,si:null,dust:0,wv:1,lead:0,stop:0,still:0,fr:0,rs:0,bn:0,cap:9,vx:m.vx,vy:m.vy,ac:.8+m.ph%1*.45,lm:0,bad:1,dip:0,fsw:0,
   /* set later, named here so that every man's record has one shape; NaN keeps the number fields numbers */hp:NaN,hq:NaN,hs:NaN,hc:NaN,den:NaN,lnA:0,ic:0,sk:0,tb:null,rr:0,wf:1,lf2:1,ag:0,rk:1,shl:1,two:1,wp:1,gr:0,ma:0,stl:'',stn:0,sti:0,stp:0,ldP:undefined};
   g.wv=green(m)?(rd(g)<.35?.72:rd(g)<.5?1.18:1):1;g.ldN=1+rd(g)*3;return g}
+F.season(init({ph:1,vx:0,vy:0,st:1}));
 const fm=(m,g)=>m.fight?1:0;
 /* where foot i wants to rest, relative to the body (lateral, forward) */
 function info(m,g){const t=STF[m.stance]||STF[m.style]||STF._;g.tb=t;g.rr=t[0][1]<t[1][1]?0:1;g.wf=(!m.stance&&PLUG.wideness?PLUG.wideness(m):1)*g.wv;g.lf2=green(m)?1.12:master(m)?.86:1;g.ic=20+(rd(g)*20|0);g.ag=m.fight?(AG[m.style]||.3):0;g.rk=m.st===2||m.awake?.65:m.st===0&&!m.gift?.5:1;g.shl=m.sh&&m.sh.startsWith('sh_')?.3:1;g.two=m.lh?.2:1;g.wp=m.w?.65:1;g.gr=green(m)?1:0;g.ma=master(m)?1:0;g.stl=m.style;

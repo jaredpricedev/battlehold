@@ -33,6 +33,7 @@ PLUG.use('guard','motion',90,inner=>(m,g)=>{const r=inner?inner(m,g):g,M=m.myMo;
 /* ---- which carriage ---- */
 const rd=M=>(M.r=M.r*16807%2147483647)/2147483647;
 const init=m=>m.myMo={s:0,l:0,v:m.ph%1,r:(m.ph*214748364|0)%2147483000+23,w:0,gz:0,gt:.4+m.ph%1,gs:1,nx:0,fl:m.ph*2,fw:0,gd:0,gv:0,near:1,cg:null,cs:0,cw:'',ch:'',cv:null};
+F.season(init({ph:1}));
 function choose(m,M,wall){const s=m.vx*m.vx+m.vy*m.vy;
   if(m.routed||m.flee&&!m.rest&&!m.fight&&s>1)return ROUT;
   if(!m.fight){const far=(m.tx-m.x)**2+(m.ty-m.y)**2;return s>(M.s>=MARCH?.1:.8)&&(M.s>=MARCH||far>2.2)?m.w==='w_spear'&&s>(M.s===TRAIL?3:6)?TRAIL:MARCH:0}

@@ -29,7 +29,8 @@ function nearest(x,y,r,pred){let b=null,bd=r*r+1e-9;near(x,y,r,(o,d2)=>{if(d2<bd
 function count(x,y,r,t){let n=0;near(x,y,r,o=>{if(t===undefined||o.t===t)n++});return n}
 F.near=near;F.nearest=nearest;
 
-const C=m=>m.myCrowd||(m.myCrowd={vx:0,vy:0,q:0,qs:-1,sl:null,slw:null,hold:0});
+const C=m=>m.myCrowd||(m.myCrowd={vx:0,vy:0,q:0,qs:-1,sl:null,slw:null,hold:0,rank:undefined,dd:undefined,bent:undefined});
+F.season(C({}));
 const oth=(d,m)=>d.a===m?d.b:d.a;
 const hurtc=m=>!!(m.clip&&(m.clip.down||m.clip.weak));
 const two=m=>F.kindOf(m)==='two';

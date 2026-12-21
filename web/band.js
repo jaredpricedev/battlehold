@@ -7,7 +7,7 @@ const gap=(a,b)=>hyp(a.x-b.x,a.y-b.y);
 const hl=m=>!!(m.clip&&(m.clip.down||m.clip.weak));
 const two=m=>F.kindOf(m)==='two';
 const oth=(d,m)=>d.a===m?d.b:d.a;
-const newB=()=>({tg:null,tgT:-9,role:'',nx:0,side:0,rt:0,fell:0,go:0,att:0,ex:0,xl:[null,null],lastX:null,wn:0,pur:0,l:0,dp:0,sp:2,res:null,swap:null,resT:0,swapT:0,fchk:0,fx:0,fy:0,fEnd:0,restT:0,rest0:0,heal:0,bbp:null,bbT:0,bbs:0,bax:0,bay:1,bmx:0,bmy:0,bbL:-9,bbQ:0,bbR:-9,ang:0,angT:0,hx:0,hy:0,beat:0,bAt:0,sur:-99,ch:-1,ph:rr(0,6),pa:0});
+const newB=(ph=rr(0,6))=>({tg:null,tgT:-9,role:'',nx:0,side:0,rt:0,fell:0,go:0,att:0,ex:0,xl:[null,null],lastX:null,wn:0,pur:0,l:0,dp:0,sp:2,res:null,swap:null,resT:0,swapT:0,fchk:0,fx:0,fy:0,fEnd:0,restT:0,rest0:0,heal:0,bbp:null,bbT:0,bbs:0,bax:0,bay:1,bmx:0,bmy:0,bbL:-9,bbQ:0,bbR:-9,ang:0,angT:0,hx:0,hy:0,beat:0,bAt:0,sur:-99,ch:-1,ph,pa:0,slot:undefined,resBy:undefined});F.season(newB(0));
 const cap=e=>e.bd.cap;
 const stub=m=>m.tr&&m.tr.includes('stubborn');
 const runC=m=>3.0+.4*cl(m.q.agg,.5,1.6);
