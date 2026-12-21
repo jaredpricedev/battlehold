@@ -52,7 +52,7 @@ const clone=r=>JSON.parse(JSON.stringify(r));
 
 /* build a battle: B holds everything. party.men are rolls; my men are records (their roll goes in). */
 function setup(party,o={}){const F=Fx();if(!F)throw Error('no fight engine');
-  F.reset(1+C.ri(1,900000));F.mode='band';F.slow=1;F.hold=0;
+  F.mode="band";F.reset(1+C.ri(1,900000));F.slow=1;F.hold=0;
   const B={party,o,t:0,phase:'fight',done:false,endT:0,mine:[],foes:[],all:[],reserve:[],res:null,log:[],sideN:[0,0],start:[0,0],drops:0,woke:new Set(),T:{},role:C.S.role||'balanced',caught:!!o.caught,retreatAt:-1,hp:0,kills:0};
   const ready=myMen().slice(),me=C.me&&C.me(),meReady=me&&ready.includes(me);
   let myL=ready.map(r=>({rec:r,roll:clone(r.roll),me:r.me})),foeL=foeRolls(party).map((r,i)=>({idx:i,roll:clone(r)}));
@@ -287,9 +287,9 @@ function build(){if(ui||!hasDOM)return ui;const root=$('battle');if(!root)return
   const zm=el('div',null,'set',{role:'group','aria-label':'Camera'}),bl=b('⟲',()=>turn(-1),null,'Turn left'),br=b('⟳',()=>turn(1),null,'Turn right'),bo=b('−',()=>zoom(.8),null,'Zoom out'),bi=b('+',()=>zoom(1.25),null,'Zoom in');zm.append(bl,br,bo,bi);
   const bf=b('Follow me',()=>{gl.cam.mode=gl.cam.mode==='me'?'fight':'me';gl.cam.zu=0;bf.textContent=gl.cam.mode==='me'?'Watch the fight':'Follow me'});
   const rt=b('Retreat',()=>{if(!rt.dataset.sure){rt.dataset.sure=1;rt.textContent='Sure? Retreat';setTimeout(()=>{delete rt.dataset.sure;rt.textContent='Retreat'},3000)}else{Battle.retreat();delete rt.dataset.sure;rt.textContent='Retreat'}},'danger');
-  bb.append(sp,zm,bf,rt);Fx().soundButton(bb);Fx().orders.mount(bb);
+  bb.append(sp,zm,bf,rt);Fx().soundButton(bb);
   const wake=el('div',null,null,{id:'bwake',role:'status'}),load=el('div',null,null,{id:'bload',role:'status'});load.append(el('span','Getting the men ready'),(()=>{const i=el('i');i.append(el('b'));return i})());load.id='bload';load.hidden=true;
-  root.replaceChildren(cv,ov,side,say,bb,wake,load);
+  root.replaceChildren(cv,ov,side,say,bb,wake,load);Fx().mountInspector(bb);Fx().orders.mount(bb);
   ui={root,cv,ov,cy,cf,you,say,bb,bs,bf,rt,wake,load,lines:[],
     say:(s,big)=>{ui.lines.unshift([s,big]);ui.lines.length=Math.min(ui.lines.length,6);say.replaceChildren(...ui.lines.map(([t,bg])=>{const l=el('li',t);if(bg)l.className='big';return l}))},
     wakeFx:m=>{const w=ui.wake;const g=(typeof Lore!=='undefined'&&Lore.GIFTS&&Lore.GIFTS[m.gift])||{nm:'A gift wakes',say:''};w.replaceChildren(el('b',m.name),el('span',g.nm));w.classList.add('on');ui.say(`${m.name}: ${g.say||'something wakes.'}`,1);gl.ink={t:0,m};gl.V.foc=m.seed}};

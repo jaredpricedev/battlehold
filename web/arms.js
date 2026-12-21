@@ -48,6 +48,6 @@ const Arms=self.Arms={on:1,P,force:null,fi:0,err:null,stat:{},hear:[],
 /* move weights, both paths: fight.js choices() reads PLUG.like; clash.js choose() calls Arms.like itself */
 {const o=PLUG.like;PLUG.like=(a,q,d)=>(o?o(a,q,d):1)*(q&&q.n?Arms.like(a,q.n):1)}
 /* timing */
-{const o=PLUG.time;PLUG.time=(a,d,q,op)=>{const v=o?o(a,d,q,op):{w:1,r:1,big:1,p:0};if(!Arms.on)return v;const p=P[a.w];if(!p||!(p.tw||p.tr))return v;
-  return{...v,w:v.w*(p.tw||1),r:v.r*(p.tr||1)}}}
+PLUG.use('time','arms',10,o=>(a,d,q,op)=>{const v=o?o(a,d,q,op):{w:1,r:1,big:1,p:0};if(!Arms.on)return v;const p=P[a.w];if(!p||!(p.tw||p.tr))return v;
+  return{...v,w:v.w*(p.tw||1),r:v.r*(p.tr||1)}});
 })();

@@ -172,7 +172,7 @@ PLUG.tick=(dt,men,T)=>{
       /* in the 500-man battle every second man steers each step and keeps his last bend in between */
       if(md==='battle'&&((n+tk)&1)){const q=C(m);if(q.bent){m.tx=m.x+q.vx*.2;m.ty=m.y+q.vy*.2}continue}
       C(m).bent=avoid(m,dt,2.0)}
-    if(F.orders&&tk%12===0)for(const m of men)if(m.bd&&!m.dead&&m.morale<1&&nearest(m.x,m.y,5,e=>e!==m&&!e.routed&&e.t===m.t&&(e.officer||e.st===2)))F.orders.rally(m,.015);
+    if(F.orders&&tk%12===0)for(const m of men)if((m.bd||m.c!==undefined)&&!m.dead&&m.morale<1&&nearest(m.x,m.y,5,e=>e!==m&&!e.routed&&e.t===m.t&&(e.officer||e.st===2)))F.orders.rally(m,.015);
   }catch(e){if(self.CROWDDBG)console.error(e)}
   if(q0){ST.ms+=performance.now()-q0;ST.n++}
 };

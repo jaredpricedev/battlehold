@@ -242,7 +242,7 @@ function defend(d,a,q,how,inf){
   if(!v)return false;
   if(v.myD&&v.myD.lh!==undefined)v.myD.lh0=(W[d.w]&&W[d.w].lh)||0;
   finish(c,nm,v);return true}
-const oldD=PLUG.defend;PLUG.defend=(d,a,q,how,inf)=>{let r=false;try{r=defend(d,a,q,how,inf)}catch(e){F.defErr=(F.defErr||0)+1;F.defErrLast=e;if(F.defDebug)throw e}return r||(oldD?oldD(d,a,q,how,inf):false)};
+PLUG.use('defend','defense',10,oldD=>(d,a,q,how,inf)=>{let r=false;try{r=defend(d,a,q,how,inf)}catch(e){F.defErr=(F.defErr||0)+1;F.defErrLast=e;if(F.defDebug)throw e}return r||(oldD?oldD(d,a,q,how,inf):false)});
 /* the blow drives him back, his knees give */
 const oldC=PLUG.clash;PLUG.clash=(a,d,q,how,C,dir,push)=>{const c=d.clip,my=c&&c.myD;
   if(my&&my.v&&(how==='shield'||how==='parry'||how==='off')){const eng=how==='shield'?.16*push/Math.sqrt(d.bk*d.k):0,extra=my.dist-eng;if(extra>.004)shove(d,dir,extra*Math.sqrt(d.bk*d.k));if(my.pb>.05)jolt(d,{4:-3.6*my.pb*(my.lv===0?1.3:1),0:-1.2*my.pb})}

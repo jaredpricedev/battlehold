@@ -128,8 +128,8 @@ const oT=PLUG.tick;PLUG.tick=(dt,men,T)=>{const r=oT?oT(dt,men,T):undefined;if(!
   }catch(e){F.marksErr=e}
   if(prof){cost+=performance.now()-t0;steps++}
   return r};
-const oW=PLUG.wound;PLUG.wound=(a,d,q,C,dir,dmg)=>{if(oW)oW(a,d,q,C,dir,dmg);if(!on)return;
-  try{if(typeof dir!=='number'||!d)return;const n=1+Math.min(3,(dmg||.3)*4|0);for(let i=0;i<n;i++){const l=rg(.35,1.3),s=dir+rg(-.5,.5),r=rg(.04,.09);stamp(0,d.x+Math.cos(s)*l,d.y+Math.sin(s)*l,r,r*rg(.8,1.4),s,.8,0,0,0)}}catch(e){F.marksErr=e}};
+PLUG.use('wound','marks',20,oW=>(a,d,q,C,dir,dmg)=>{if(oW)oW(a,d,q,C,dir,dmg);if(!on)return;
+  try{if(typeof dir!=='number'||!d)return;const n=1+Math.min(3,(dmg||.3)*4|0);for(let i=0;i<n;i++){const l=rg(.35,1.3),s=dir+rg(-.5,.5),r=rg(.04,.09);stamp(0,d.x+Math.cos(s)*l,d.y+Math.sin(s)*l,r,r*rg(.8,1.4),s,.8,0,0,0)}}catch(e){F.marksErr=e}});
 /* Start again (or another scene) clears the scars. A scene that restarts itself after a battle (20v20, archers, one against many) keeps them. */
 let lastMode=null,clickT=-1e9;const dom=typeof document!=='undefined';
 if(dom)document.addEventListener('click',e=>{const t=e.target;if(t&&(t.id==='again'||t.closest&&t.closest('#mode,#solo,#fm')))clickT=performance.now()},true);

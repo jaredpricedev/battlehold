@@ -62,7 +62,7 @@ function decide(d,a,q,o,pace,tr){const R_=leaves(d,a,q,o);
   if(pace!=null){const want=clamp(pace*(Brain.cfg.hitMul[tr]||1)*clamp(R_.pf/Brain.cfg.pref,.25,3.2),0,.92);gf=R_.pf>1e-4?want/R_.pf:0;gs=R_.pf<.9999?(1-want)/(1-R_.pf):1}
   const leaf=sample(R_.L,gf,gs);let how;
   if(leaf.fail)how='hit';else if(leaf.k==='void')how='dodge';else how=guard(d,q);
-  return{how,leaf,tm:R_.tm,rt:R_.rt}}
+  return{how,leaf,tm:R_.tm,rt:R_.rt,defense:(1-R_.pf)*gs/Math.max(.0001,R_.pf*gf+(1-R_.pf)*gs)}}
 /* ---------- captions ---------- */
 const LIFE=1.5;
 function cap(m,txt,pri,delay,kind){if(!live()||!m.duel)return;const b=bm(m),L=b.cap,T0=F.T+(delay||0);let at=T0;
@@ -84,7 +84,7 @@ const ol=PLUG.like;PLUG.like=(a,q,d)=>{let w=ol?ol(a,q,d):1;if(!d||!a.duel||a.du
 PLUG.brainW=(x,n)=>{if(!x.duel)return 1;const y=x.duel.a===x?x.duel.b:x.duel.a,b=bm(x),by=bm(y);let w=1;if(b.foe===y)w/=1+.5*(b.par[n]||0);if(by.foe===x)w/=1+.22*(by.fam[n]||0);if(n===b.last2)w*=.5;return w};
 const ok=PLUG.keys;PLUG.keys=(a,d,q,keys,inf)=>{const r=ok?ok(a,d,q,keys,inf):undefined;if(a.duel&&a.duel===d.duel&&!q.tap){const b=meet(d,a),ba=bm(a);b.fam[q.n]=(b.fam[q.n]||0)+1;if(b.prev)b.tr[b.prev+'>'+q.n]=(b.tr[b.prev+'>'+q.n]||0)+1;b.prev=q.n;if(inf.o&&inf.o.feint)b.ff++;if(ba.last&&ba.last!==q.n)ba.last2=ba.last;ba.last=q.n}return r};
 /* ---------- hooks: the defender ---------- */
-function setPend(d,a,dec,q,o){const b=bm(d),L=dec.leaf;b.pend={a,T:F.T,k:L.k,q2:L.q2||null,late:L.late?(.07+.06*R()):0,void:L.k==='void',graze:L.fail&&R()<(L.k==='late'?Brain.cfg.grazeP:L.k==='mis'||L.k==='guessbad'?Brain.cfg.grazeM:0),feint:o.feint||null};
+function setPend(d,a,dec,q,o){if(F.inspecting)d.reading={at:F.T,k:dec.leaf.k,chance:dec.defense};const b=bm(d),L=dec.leaf;b.pend={a,T:F.T,k:L.k,q2:L.q2||null,late:L.late?(.07+.06*R()):0,void:L.k==='void',graze:L.fail&&R()<(L.k==='late'?Brain.cfg.grazeP:L.k==='mis'||L.k==='guessbad'?Brain.cfg.grazeM:0),feint:o.feint||null};
   const [txt,pri,kind]=(STORY[L.k]||STORY.read)(d,a,q,L);const at=Math.max(.02,dec.tm.Tw*Brain.cfg.tell+dec.rt);
   if(!(L.k==='read'&&(o.fl||o.quick)&&R()<.7)){cap(d,txt,pri,at,kind)}
   switch(L.k){case'read':st('reads');break;case'guessok':st('reads');st('guesses');break;case'recover':st('reads');st('recovers');break;case'void':st('reads');st('voids');break;case'mis':st('misreads');break;case'bite':st('bites');break;case'late':st('lates');if(b.pend.graze)st('grazes');break;case'guessbad':st('guesses');st('misreads');break}
@@ -92,10 +92,10 @@ function setPend(d,a,dec,q,o){const b=bm(d),L=dec.leaf;b.pend={a,T:F.T,k:L.k,q2:
   else if(L.k==='void'&&pri>1)noteLog(`${d.name} steps out of reach.`)}
 const skipQ=q=>q.kick||q.body||q.shield||q.dirt||q.off;
 const odf=PLUG.def;PLUG.def=(d,a,q,o)=>{const base=odf?odf(d,a,q,o):0;if(!live()||!a.duel||a.duel!==d.duel||d.shoots||!F.W[d.w]||skipQ(q))return base;
-  if(o.how){return base}   /* clash.js decided with PLUG.brain below: only the picture is ours */
+  if(o.how||F.orders?.player(d)){return base}   /* clash.js decided with PLUG.brain below: only the picture is ours */
   if(d.clip&&!d.clip.soft&&!o.force)return base;
   meet(d,a);const dec=decide(d,a,q,o,null);o.how=dec.how;setPend(d,a,dec,q,o);return base};
-PLUG.brain=(S,x,y,q,o,p)=>{if(o.fin||q.kick||q.body||q.shield||q.dirt||!F.W[y.w])return null;
+PLUG.brain=(S,x,y,q,o,p)=>{if(F.orders?.player(y)||o.fin||q.kick||q.body||q.shield||q.dirt||!F.W[y.w])return null;
   if(!o.feint&&!o.how&&x.skill>.45&&kindOf(x)!=='spear'&&kindOf(x)!=='two'&&!q.heavy&&!q.turn&&!q.air){const bx=meet(x,y),pf=(o.fl?.05:.22)*pers(x).fe*(.6+.6*x.skill)*Math.max(.3,1+.5*bx.fbite-.4*bx.frec);if(R()<pf)o.feint=one(kindOf(x)==='axe'?['over','right']:['over','right','back'])}const dec=decide(y,x,q,o,p,S.tr);PLUG._bd=dec;return dec.how};
 PLUG.hitW=(x,y)=>x.clip&&x.clip.graze?Brain.cfg.graze:1;
 /* the picture: wrong guard, late guard, void */

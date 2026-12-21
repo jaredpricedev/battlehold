@@ -92,3 +92,28 @@ python3 mkmesh.py && python3 mkworld.py && python3 mkbows.py && python3 mkstake.
 ```
 
 The scripts write `men.json` and `world.json` next to themselves and into `out/`. Copy them into `web/`.
+
+## Battle controls and campaign equipment
+
+In company battles, give orders along the bottom of the screen. Scroll the command row on small screens. Hold keeps current positions, Shield Wall closes ranks, Wedge Charge pushes the middle forward, and Flank sends the wings around. Focus Archers changes target selection. Rally Horn restores morale and takes 18 seconds to recharge. The 500-man scene uses fixed files and reinforcements, so orders adjust their positions and archers keep their posts.
+
+Choose **Possess Captain** for keyboard control. Use WASD to move, arrow keys to strike, Shift plus an arrow to guard, F plus an arrow to feint, and K to kick. Move within reach to land a blow. Select the button again to return control to the AI.
+
+Press **I** or choose **Inspect** and select a fighter. The inspector records incoming attacks while open. The signed numbers are percentage points. A scripted response or a tell read can override the ordinary defense roll. Sound starts after a gesture and can be muted on either battle screen.
+
+Rest at a town inn for a day to repair equipment and treat lingering injuries. Ordinary wounds still take time to heal. Equip recovered weapons on the roster. Surviving rival captains remember prior encounters.
+
+## Hook order and deployment
+
+Register new combat wrappers using a unique owner per hook. Higher numbers wrap lower numbers. Calling the inner function first runs lower priorities first. Equal priorities sort by owner name. Existing wrappers around the dispatcher keep working.
+
+```js
+Fight.PLUG.use('wound', 'example', 40, inner => (...args) => {
+  inner?.(...args)
+  // Observe the wound after poise, marks and wound processing.
+})
+```
+
+Use `Fight.PLUG.order('wound')` to inspect registered layers. Run `node tools/rounds.js` for focused mechanics checks.
+
+Publish the contents of `web/` as a static GitHub Pages artifact, or serve the repository root and open `/battlehold/web/`. All game URLs are relative. There is no build or dependency installation step.

@@ -16,6 +16,7 @@
    const own=men.filter(m=>!m.t&&living(m)&&!m.routed);
    captain=own.find(m=>m.mine)||own.filter(m=>!m.shoots).sort((a,b)=>b.st-a.st||b.skill-a.skill)[0];
    if(captain)captain.officer=true;
+   if(bar)bar.children[7].disabled=!captain;
    controlled=false;guard='';pending=null;order='';nextHorn=0;
    refresh();
  }
@@ -27,11 +28,12 @@
      for(const m of F.men)if(!m.t&&living(m))rally(m,.55);
      self.Arms?.ev('horn',{});F.note('The rally horn sounds.');
    }else if(name==='Possess Captain'){
-     if(!captain||!living(captain))return;
+     if(!captain||!living(captain)||captain.routed)return;
      controlled=!controlled;guard='';pending=null;
      if(controlled&&captain.shoots&&!captain.side)Ranged.knife(captain);
    }else{
      order=name;side.ph=2;
+     if(side.files){for(const m of F.men)m.holdPost=null;return refresh()}
      const line=F.men.filter(m=>!m.t&&living(m)&&!m.shoots).sort((a,b)=>a.bd.lat-b.bd.lat);
      const x=line.reduce((v,m)=>v+m.x,0)/(line.length||1),y=line.reduce((v,m)=>v+m.y,0)/(line.length||1);
      line.forEach((m,i)=>{
@@ -40,6 +42,20 @@
      });
    }
    refresh();
+ }
+ // The castle has fixed files and a replacement line, unlike a free company.
+ function file(m,x,y){
+   if(!order||m.t||m.duel||F.busy(m)||m.routed)return;
+   const lateral=m.f-3.5;
+   if(order==='Hold'){
+     m.holdPost??=[m.x,m.y];[m.tx,m.ty]=m.holdPost;
+   }else{
+     m.holdPost=null;
+     if(order==='Shield Wall'){m.tx=x-lateral*.27;m.ty=y-m.r*.1}
+     if(order==='Advance')m.ty=y-.55;
+     if(order==='Wedge Charge'){m.ty=y-1.55+Math.abs(lateral)*.46;m.run=3.7}
+     if(order==='Flank'&&(m.c===0||m.c===4)){m.tx=x+(m.c===0?-1:1)*1.5;m.ty=y-1.65}
+   }
  }
  function position(m){
    if(m.t||m.duel||!m.post||!order||m.routed||F.busy(m))return;
@@ -64,9 +80,11 @@
  }
  function tick(dt,men){
    if(!side)return;
+   if(bar&&captain)bar.children[7].disabled=!living(captain)||!!captain.routed;
    if(controlled&&(!living(captain)||captain.routed)){controlled=false;refresh()}
    for(const m of men){
-     if(!living(m)||!m.bd)continue;
+     if(!living(m)||(!m.bd&&m.c===undefined))continue;
+     if(side.files&&m.routed&&Math.abs(m.y-side.line)>13)rally(m,.55);
      if(m.morale<.28&&!m.routed&&m.morale>0){m.run=1.3;m.stam=Math.max(.1,m.stam-.05*dt)}
      if(m.morale<=0&&!m.routed){
        m.routed=true;m.fight=false;
@@ -97,20 +115,22 @@
  }
  function mount(parent){
    bar=document.createElement('div');bar.className='orders';
-   bar.style.cssText='display:flex;gap:4px;max-width:100%;overflow:auto;flex:1 0 100%;padding:3px;background:#112e35eb;border-radius:6px';
+   bar.style.cssText='display:flex;order:5;gap:4px;max-width:100%;box-sizing:border-box;overflow:auto;flex:1 0 100%;padding:3px;background:#112e35eb;border-radius:6px';
    for(const name of [...labels,'Rally Horn','Possess Captain']){
      const b=document.createElement('button');b.textContent=name;b.style.cssText='flex:1 0 auto;min-height:34px;font-size:14px;padding:0 10px';
      b.onclick=()=>issue(name);bar.append(b);
    }
-   help=document.createElement('small');help.style.cssText='background:#112e35;color:white;padding:5px';
+   help=document.createElement('small');help.style.cssText='order:6;background:#112e35;color:white;padding:5px';
    parent.append(bar,help);refresh();
  }
- F.orders={setup,issue,position,player,pulse,rally,tick,mount,get order(){return order},get guard(){return guard},
-   reset(){side=null;controlled=false;keys.clear();if(bar){bar.style.display=['band','skirmish','alone'].includes(F.mode)?'flex':'none';refresh()}}};
+ F.orders={leaveField(){
+   for(let i=F.men.length-1;i>=0;i--)if(F.men[i].routed)F.men.splice(i,1);
+ },setup,issue,position,file,player,pulse,rally,tick,mount,get order(){return order},get guard(){return guard},
+   reset(){side=null;order='';controlled=false;keys.clear();if(bar){bar.style.display=['band','skirmish','alone','battle'].includes(F.mode)?'flex':'none';refresh()}}};
  if(typeof document==='undefined')return;
  const parent=document.querySelector('#bar');if(parent)mount(parent);
  window.addEventListener('keydown',e=>{
-   if(!controlled||e.ctrlKey||e.metaKey||e.altKey)return;
+   if(!controlled||!bar?.offsetWidth||e.ctrlKey||e.metaKey||e.altKey)return;
    const k=e.key.length===1?e.key.toLowerCase():e.key;
    keys.add(k);if(!moves[k])return;
    e.preventDefault();e.stopPropagation();

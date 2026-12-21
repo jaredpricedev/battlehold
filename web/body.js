@@ -39,4 +39,16 @@ const local=(m,b,p,dir)=>{const M=m.M,o=b*12,q=1/(dir?(m.k||1):(m.k||1)**2),x=(p
 const turnD=(m,b,v)=>{const M=m.M,o=b*12;return[M[o]*v[0]+M[o+3]*v[1]+M[o+6]*v[2],M[o+1]*v[0]+M[o+4]*v[1]+M[o+7]*v[2],M[o+2]*v[0]+M[o+5]*v[1]+M[o+8]*v[2]]};
 /* a point in joint b's own space (as local() gives it) to the bind-pose model space of build st, where the mesh vertices live (paint.js vO) */
 const toBind=(st,b,l)=>{const B=BI[st],o=b*12;return[B[o]*l[0]+B[o+3]*l[1]+B[o+6]*l[2]+B[o+9],B[o+1]*l[0]+B[o+4]*l[1]+B[o+7]*l[2]+B[o+10],B[o+2]*l[0]+B[o+5]*l[1]+B[o+8]*l[2]+B[o+11]]};
-return{N,HX,HY,HZ,LEAN,ROLL,TWIST,HYAW,HPIT,HL,HR,WD,SN,ED,PL,PR,solve,world,local,turnD,BI,toBind}})();
+// Shift the hips toward a shield contact beyond arm reach. Use the same
+// shoulder transform as frames(), without lengthening either arm segment.
+function brace(m,P,w){
+  const x=-SW[m.st]*(m.sw||1),a=Math.cos(P[ROLL])*x+Math.sin(P[ROLL])*.47;
+  const c=-Math.sin(P[ROLL])*x+Math.cos(P[ROLL])*.47,b=Math.sin(P[LEAN])*c;
+  const co=Math.cos(P[TWIST]),si=Math.sin(P[TWIST]);
+  const dx=P[HL]-P[HX]-co*a+si*b,dy=P[HL+1]-P[HY]-si*a-co*b;
+  const dz=P[HL+2]-P[HZ]-Math.cos(P[LEAN])*c,L=Math.hypot(dx,dy,dz);
+  if(L<=.575)return;
+  const k=Math.min(.115,L-.575)*w/L;
+  P[HX]+=dx*k;P[HY]+=dy*k;P[HZ]+=dz*k;
+}
+return{brace,N,HX,HY,HZ,LEAN,ROLL,TWIST,HYAW,HPIT,HL,HR,WD,SN,ED,PL,PR,solve,world,local,turnD,BI,toBind}})();

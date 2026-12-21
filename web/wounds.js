@@ -279,14 +279,14 @@ function gait(m,wp,n){const ph=wp.ph,one=wp.lostR?1:wp.lostL?0:-1;
         for(let k=0;k<3;k++)wp.plant[i][k]=mix(wp.ps[i][k],wp.pe[i][k],e)}else wp.sw[i]=0}}}
 /* ---------------------------------------------------------------- hooks */
 const safe=f=>(...a)=>{try{return f(...a)}catch(e){ST.err++;ST.last=e;if(self.WDEBUG)throw e}};
-{const o=PLUG.wound,bS=safe((a,d,q,C,dir,dmg)=>blow(a,d,q,C,dir,dmg));PLUG.wound=(a,d,q,C,dir,dmg)=>{if(o)o(a,d,q,C,dir,dmg);bS(a,d,q,C,dir,dmg)}}
+{const bS=safe((a,d,q,C,dir,dmg)=>blow(a,d,q,C,dir,dmg));PLUG.use('wound','wounds',30,o=>(a,d,q,C,dir,dmg)=>{if(o)o(a,d,q,C,dir,dmg);bS(a,d,q,C,dir,dmg)})}
 {const o=PLUG.tough;PLUG.tough=(d,dmg,a)=>{if(d.maim&&!d.dead)return true;return o?o(d,dmg,a):false}}
 {const o=PLUG.kill;PLUG.kill=(a,d)=>{safe(()=>{const c=d.wcut,now=c&&c.T===F.T;if((d.maim||now||d.wdieT===F.T)&&d.rx)d.rx.done=1;
   if(now&&F.gore>=2){F.sever(d,2,c.dir,c.a,c.q,c.C);ST.heads++}})();return o?o(a,d):undefined}}
 {const o=PLUG.duel0;PLUG.duel0=(d,dt)=>{if(d.a.maim&&!d.a.dead||d.b.maim&&!d.b.dead){F.unpair(d);return true}return o?o(d,dt):false}}
 {const o=PLUG.dmg;PLUG.dmg=(a,d)=>{const v=o?o(a,d):1,q=a.wq;return q?v*(1-.4*clamp(q.arm-.2,0,1))*(q.dz>F.T?.85:1):v}}
-{const o=PLUG.time;PLUG.time=(a,d,q,op)=>{const v=o?o(a,d,q,op):{w:1,r:1,big:1,p:0},z=a.wq;if(!z)return v;const f=.35*clamp(z.arm-.2,0,1.2)+(z.dz>F.T?.18:0)+.08*clamp(z.leg,0,1.5);if(f<=0)return v;return{...v,w:v.w*(1+f),r:v.r*(1+.8*f),p:(v.p||0)-.12*f}}}
-{const o=PLUG.def;PLUG.def=(d,a,q,op)=>{const v=o?o(d,a,q,op):0,z=d.wq;if(!z)return v;return v-(z.dz>F.T?.16:0)-.05*clamp(z.leg,0,1.5)-(F.shieldy(d)?.07*clamp(z.sh,0,1.5):0)-.06*clamp(z.arm-.3,0,1)}}
+PLUG.use('time','wounds',20,o=>(a,d,q,op)=>{const v=o?o(a,d,q,op):{w:1,r:1,big:1,p:0},z=a.wq;if(!z)return v;const f=.35*clamp(z.arm-.2,0,1.2)+(z.dz>F.T?.18:0)+.08*clamp(z.leg,0,1.5);if(f<=0)return v;return{...v,w:v.w*(1+f),r:v.r*(1+.8*f),p:(v.p||0)-.12*f}});
+PLUG.use('def','wounds',20,o=>(d,a,q,op)=>{const v=o?o(d,a,q,op):0,z=d.wq;if(!z)return v;return v-(z.dz>F.T?.16:0)-.05*clamp(z.leg,0,1.5)-(F.shieldy(d)?.07*clamp(z.sh,0,1.5):0)-.06*clamp(z.arm-.3,0,1)});
 {const o=PLUG.feet,fS=safe((m,dt)=>feetOf(m,dt));PLUG.feet=(m,dt)=>{if(ML.length&&m.maim&&!m.dead&&m.wp){fS(m,dt);return true}return o?o(m,dt):false}}
 function feetOf(m,dt){const wp=m.wp;for(let i=0;i<2;i++){const t=feetTarget(m,wp,i),f=m.feet[i];if(t){const e=wp.trd>0?sm(wp.tr/wp.trd):1,s=wp.f0[i];wp.feet[i]=[mix(s[0],t[0],e),mix(s[1],t[1],e),mix(s[2],t[2],e)]}
   const p=wp.feet[i];f.x=p[0];f.y=p[1];f.z=p[2];f.h=m.h;f.u=1;f.pit=wp.act&&(wp.act.n==='crawl'||wp.act.n==='kneel')?1.25:wp.act&&wp.act.n==='drag'?.9:0}}

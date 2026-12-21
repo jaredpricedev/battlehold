@@ -43,19 +43,19 @@ function stagger(d,a,q,dir,f,loc){if(d.dead)return;const c=d.clip;if(c&&(c.react
 const say=s=>{if(live()&&F.hooks.say)F.hooks.say(s)};
 const cap2=(m,t,k)=>{if(typeof Brain!=='undefined'&&Brain.cap&&live()&&m.duel)Brain.cap(m,t,2,.05,k||'r')};
 /* ---------------------------------------------------------------- blows that land */
-const ow=PLUG.wound;
-PLUG.wound=(a,d,q,C,dir,dmg)=>{if(ow)ow(a,d,q,C,dir,dmg);if(!Poise.cfg.on||!d||d.dead||!a)return;
+
+PLUG.use('wound','poise',10,ow=>(a,d,q,C,dir,dmg)=>{if(ow)ow(a,d,q,C,dir,dmg);if(!Poise.cfg.on||!d||d.dead||!a)return;
   const p=d.po||init(d),cp=cap(d),c=cost(a,q)*(1+clamp((dmg||1)-1,-.5,1)*.25),r=c/cp,before=p.v/cp,pk=a.st+'>'+d.st;
   const over=spend(d,c,dir,'hit',a);bump(Poise.stat.hit,pk);
   if(over){const f=clamp(1.0+over*1.4+(q&&q.heavy?.2:0),1.0,1.7);if(d.rx)d.rx.f=Math.max(d.rx.f,f);p.verdict='break';p.vT=F.T;bump(Poise.stat.br,pk+':hit');if(live()){say(`${d.name||'He'} loses his footing.`);cap2(d,'knocked off balance')}return}
   const light=!(q&&(q.heavy||q.kick||q.body||q.shield||q.trip))&&(dmg||0)<1.6;
   if(light&&before>.5&&p.v/cp>.4&&R()<clamp((Poise.cfg.shrugR-r)/.06,0,1)){p.verdict='shrug';p.vT=F.T;p.fl=1;p.fs=sgn(q&&q.s||R()-.5);bump(Poise.stat.shrug,pk);if(d.rx)d.rx.f=Math.min(d.rx.f,.5);return}
-  p.verdict='norm';p.vT=F.T};
+  p.verdict='norm';p.vT=F.T});
 /* a shrugged blow is only a jolt (the engine's own 'tough' path); a break must not be shrugged by ranks.js's dice */
 const ot=PLUG.tough;PLUG.tough=(d,dmg,a)=>{const p=d.po;if(p&&p.vT===F.T){if(p.verdict==='shrug')return true;if(p.verdict==='break')return false}return ot?ot(d,dmg,a):false};
 /* ---------------------------------------------------------------- blows that are blocked */
-const oc=PLUG.clash;
-PLUG.clash=(a,d,q,how,C,dir,push)=>{if(oc)oc(a,d,q,how,C,dir,push);if(!Poise.cfg.on||how==='hit'||!d||d.dead||!a||q.tap)return;
+
+PLUG.use('clash','poise',10,oc=>(a,d,q,how,C,dir,push)=>{if(oc)oc(a,d,q,how,C,dir,push);if(!Poise.cfg.on||how==='hit'||!d||d.dead||!a||q.tap)return;
   const p=d.po||init(d),hv=q.heavy||push>1.5,two=kindOf(a)==='two';
   let c=cost(a,q)*(hv?.70:.12)*(two?2.8:1);if(how==='shield'){c/=(guarding(d)?1.45:1.2)}else if(how==='off')c*=.8;if(d.clip&&d.clip.react)c*=.6;
   const over=spend(d,c,dir,'block',a),du=a.duel&&a.duel===d.duel?a.duel:null;
@@ -63,9 +63,9 @@ PLUG.clash=(a,d,q,how,C,dir,push)=>{if(oc)oc(a,d,q,how,C,dir,push);if(!Poise.cfg
   const f=clamp(1.0+over*1.2+(two?.25:0)+(hv?.1:0),1.0,1.6);stagger(d,a,q,dir,f);
   if(d.clip&&d.clip.react&&F.hooks.shake)F.hooks.shake(.4);
   p.verdict='break';p.vT=F.T;p.fol={a,T:F.T};
-  if(live()){say(`${a.name||'A blow'} ${how==='shield'?'beats '+(d.name?d.name+"'s":'the')+' shield aside':'knocks '+(d.name?d.name+"'s":'the')+' guard wide'}.`);cap2(d,how==='shield'?'shield beaten wide':'guard broken')}};
+  if(live()){say(`${a.name||'A blow'} ${how==='shield'?'beats '+(d.name?d.name+"'s":'the')+' shield aside':'knocks '+(d.name?d.name+"'s":'the')+' guard wide'}.`);cap2(d,how==='shield'?'shield beaten wide':'guard broken')}});
 /* low poise = open guard: he parries worse (the engine adds this to his chance of defending) */
-const od=PLUG.def;PLUG.def=(d,a,q,o)=>{const b=od?od(d,a,q,o):0;const p=d.po;if(!p||!Poise.cfg.on)return b;const f=p.v/cap(d);return f<.55?b-.30*(.55-f)/.55:b};
+PLUG.use('def','poise',10,od=>(d,a,q,o)=>{const b=od?od(d,a,q,o):0;const p=d.po;if(!p||!Poise.cfg.on)return b;const f=p.v/cap(d);return f<.55?b-.30*(.55-f)/.55:b});
 /* ---------------------------------------------------------------- frame data */
 /* fight.js attack(): Tw=(quick?.20:.36)*tw/v, Ts=(tip?.13:.155)/v, Ti=Tw+Ts(+.16 if turn), v=spd*(..)/fast. Keys after Ti: unblocked: end at Ti+.50*x (dodged .68*x), x=heavy?1.35:1; blocked: Ti+.42. */
 /* a blocked blow normally recovers in .42s; committed blows add to it (the defender is free .10s after contact, so extra here is the window) */

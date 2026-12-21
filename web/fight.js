@@ -9,6 +9,25 @@ const W={w_sword:{L:.84,r:.60,reach:1.42,kind:'blade',spd:1,dmg:1.25,nm:'Sword'}
 const OFF={o_knife:{L:.52,r:.40},o_falch:{L:.76,r:.54}},shieldy=m=>!!m.sh&&m.sh.startsWith('sh_'),kindOf=m=>OFF[m.sh]?'dual':W[m.w]?W[m.w].kind:'bow',reachOf=m=>(W[m.w]?.reach||1.2)*(m.k||1);
 /* ranks.js plugs in here: how each rank stands, times his blows and copes with a crowd */
 const PLUG={},NT={w:1,r:1,big:1,p:0},tame=(w,k)=>{const o={...w};if(o.twist)o.twist*=k;if(o.lean)o.lean*=k;if(o.hr){const j=k<1?.45+.55*k:1+(k-1)*.45;o.hr=o.hr.map((v,i)=>mix([.30,.22,1.2][i],v,j))}return o};
+// Stable entry points let later legacy wrappers keep their captured references.
+// A higher priority wraps the lower layers. Equal priorities sort by owner.
+const chains=new Map();
+PLUG.use=(hook,owner,priority,wrap)=>{
+  if(!Number.isFinite(priority)||!owner||typeof wrap!=='function')throw TypeError('Invalid hook registration');
+  let group=chains.get(hook);
+  if(!group){
+    group={base:PLUG[hook],layers:[]};
+    chains.set(hook,group);
+    PLUG[hook]=(...args)=>group.run(...args);
+  }
+  if(group.layers.some(x=>x.owner===owner))throw Error('Duplicate hook '+hook+' / '+owner);
+  const layers=[...group.layers,{owner,priority,wrap}].sort((a,b)=>a.priority-b.priority||(a.owner<b.owner?-1:1));
+  const run=layers.reduce((inner,x)=>x.wrap(inner),group.base);
+  if(typeof run!=='function')throw TypeError('Expected a hook function');
+  Object.assign(group,{layers,run});
+};
+PLUG.order=hook=>chains.get(hook)?.layers.map(x=>x.owner)||[];
+
 /* ---- poses ---- */
 const F={hip:[HX,3],lean:[LEAN,1],roll:[ROLL,1],twist:[TWIST,1],hy:[HYAW,1],hp:[HPIT,1],hl:[HL,3],hr:[HR,3],wd:[WD,3],sn:[SN,3],ed:[ED,3],fall:[FALL,1],slide:[SLIDE,1],loose:[LOOSE,1],air:[AIR,1]};
 function over(base,o){const p=Float32Array.from(base);for(const k in o){const[f,n]=F[k],v=o[k];if(v===undefined)continue;if(n===1)p[f]=v;else for(let i=0;i<n;i++)p[f+i]=v[i]}return p}
@@ -94,7 +113,8 @@ function choices(a,d){const k=kindOf(a),S=STYLES[a.style]||STYLES.drill,D=gap(a,
 /* ---- one exchange ---- */
 // Shield condition is a fraction of the original board, shared with wreck and campaign saves.
 function wear(d,force){
-  d.shieldHP=Math.max(0,(d.shieldHP??1)-force/(Fight.shields?.[d.sh]?.dur||1));
+  const next=(d.shieldHP??1)-force/(Fight.shields?.[d.sh]?.dur||1);
+  d.shieldHP=next<1e-8?0:Math.min(1,next);
   d.dents=Math.round(9*(1-d.shieldHP));
 }
 function quality(a,d,q){
@@ -113,9 +133,11 @@ function canBack(m,len=.72){
 function attack(a,d,o={}){PLUG.begin&&PLUG.begin(a,d,o);const w=W[a.w],c=choices(a,d),n=o.name||pick(c),q=A[n];if(!q)return;a.last=n;d.foeMove=n;const M=a.q,E=d.q;
   const timing=PLUG.time?PLUG.time(a,d,q,o):NT,fatigue=clamp((.42-a.stam)*3,0,1),rk={...timing,w:timing.w*(1+.23*fatigue),r:timing.r*(1+.35*fatigue)},tired=1-a.stam,v=w.spd*(1+.25*a.skill-.22*tired+M.spd)*rr(.9,1.12)/(q.fast||1),Tw=(o.quick?.20:.36)*(q.tw||1)*rk.w/v,Ts=(q.tip?.13:.155)/v,Ti=Tw+Ts+(q.turn?.16:0);
   const fh=Math.atan2(a.y-d.y,a.x-d.x),off=Math.abs(ang(fh-d.h)),feint=o.feint,side=(off>2?.34:off>1?.16:0)*(PLUG.side?PLUG.side(d):1);
-  let p=.56+.34*(d.skill-a.skill)+(shieldy(d)?.10:0)+E.def+(d.insp>T?.12:0)-.18*(1-d.stam)-(feint?.16:0)-side*M.flank-(d.blind>T?.34:0)-(q.kick||q.shield||q.body?.12:0)+(q.edge||0)+(o.edge||0)-(a.insp>T?.06:0)-rk.p+(PLUG.def?PLUG.def(d,a,q,o):0);let how='hit';
+  const modifier=PLUG.def?PLUG.def(d,a,q,o):0;
+  let p=.56+.34*(d.skill-a.skill)+(shieldy(d)?.10:0)+E.def+(d.insp>T?.12:0)-.18*(1-d.stam)-(feint?.16:0)-side*M.flank-(d.blind>T?.34:0)-(q.kick||q.shield||q.body?.12:0)+(q.edge||0)+(o.edge||0)-(a.insp>T?.06:0)-rk.p+modifier;const initial=p;let how='hit';
   if(d.clip&&!d.clip.soft&&!o.force)p=PLUG.caught&&PLUG.caught(d)?p*.85:d.clip.name==='cover'?.3:d.clip.down?0:.06;
-  if(d.bd&&side)Fight.orders?.rally(d,-side*M.flank*.64);
+  const busyChance=p;
+  if((d.bd||d.c!==undefined)&&side)Fight.orders?.rally(d,-side*M.flank*.64);
   if(!d.t&&Fight.orders?.order==='Shield Wall'&&shieldy(d))p+=.12;
   if(Fight.orders?.player(d)){
     const guard=Fight.orders.guard,expected=q.h==='legs'?'low':q.h==='head'?'over':q.s<0?'back':'right';
@@ -123,6 +145,12 @@ function attack(a,d,o={}){PLUG.begin&&PLUG.begin(a,d,o);const w=W[a.w],c=choices
   }
   if(R()<p){const z={},S=STYLES[d.style]||STYLES.drill,dk=kindOf(d),low=q.h==='legs';if(shieldy(d)&&!q.kick&&!q.body)z.shield=(low?3:5)*S.def.shield*(d.gift==='wind'&&d.awake?.3:1);if(!q.shield&&!q.kick&&!q.body&&!q.dirt&&W[d.w])z.parry=(dk==='spear'?1.2:3)*S.def.parry;if(dk==='dual'&&!q.shield&&!q.kick&&!q.body)z.off=S.def.off||1.5;z.dodge=(q.kick||q.body?4:q.tip?1.6:1.1+d.skill)*S.def.dodge*E.dodge;how=pick(z)}
   if(o.how)how=o.how;if(how==='shield'&&!shieldy(d))how='parry';if(how==='off'&&kindOf(d)!=='dual')how='parry';
+  if(Fight.inspecting){
+    const skill=.34*(d.skill-a.skill),shield=shieldy(d)?.10:0,stamina=-.18*(1-d.stam),flank=-side*M.flank,bait=feint?-.16:0;
+    const other=initial-(.56+skill+shield+stamina+flank+bait+modifier);
+    d.decision={at:T,n,how,chance:clamp(p,0,1),forced:!!o.how,
+      parts:{base:.56,skill,shield,stamina,flank,feint:bait,hooks:modifier,other,busy:busyChance-initial,orders:p-busyChance}};
+  }
   const D={x:d.x,y:d.y,h:fh,k:d.k},sp=SPOT[q.h](q.s),lc=how==='shield'?sp[0]:how==='parry'||how==='off'?sp[1]:sp[2],C=toW(D,[lc[0]+rr(-.03,.03),lc[1],lc[2]+rr(-.05,.05)]);
   let cd=q.cd||[0,1,0];const ow=q.off?OFF[a.sh]:w,r=q.butt?-q.butt:q.tip?ow.L:ow.r,sideL=(q.side||0)*(R()<.5?1:-1),H0=Math.atan2(d.y-a.y,d.x-a.x),ax=a.x+Math.sin(H0)*sideL,ay=a.y-Math.cos(H0)*sideL,H=Math.atan2(d.y-ay,d.x-ax),L=toL({x:ax,y:ay,h:H,k:a.k},C);
   /* low targets: tip the blade down so the hand stays where an arm can reach */
@@ -151,7 +179,7 @@ function land(a,d,q,n,how,C,o){if(d.dead||Fight.field?.intercept(a,d,q))return;c
   PLUG.clash?.(a,d,q,how,C,dir,push);
   const mass=({w_maul:1.5,w_pole:1.3,w_axe:1.25,w_great:1.2})[a.w]||1;
   const stop=clamp(.032*mass*I*(q.heavy?1.3:1),.008,.13);
-  if(du&&d.shieldHP>0&&!a.lk&&!d.clip?.weak&&!a.dead&&!d.maim&&(how==='off'||how==='parry'||how==='shield'&&shieldy(a))
+  if(du&&(how!=='shield'||d.shieldHP>0)&&!a.lk&&!d.clip?.weak&&!a.dead&&!d.maim&&(how==='off'||how==='parry'||how==='shield'&&shieldy(a))
      &&gap(a,d)<1.95&&Fight.Defense?.catches(d,I)&&R()<.33&&lock(a,d,q)){
     du.myClash=null;du.cho=0;du.q=null;du.lock=0;
     self.Arms?.ev('contact',{a,d,q,how,I});return;
@@ -160,7 +188,7 @@ function land(a,d,q,n,how,C,o){if(d.dead||Fight.field?.intercept(a,d,q))return;c
   if(mode==='duel'||q.heavy)hit(stop);
 
   if(how==='shield'){jolt(d,{0:-1.6*push,3:-1.5*push,4:-.8,2:-2*(q.s||.4)});jolt(a,{2:-2.2*(q.s||.5),3:-.6});shove(d,dir,.16*push);chips(C,dir,q.shield?3:q.heavy?16:9);if(q.heavy){shake(.5)}
-    if(d.shieldHP<=0){Fight.orders?.rally(d,-.33);d.sh=null;chips(C,dir,26);chips(C,dir,20);hit(.12);hooks.shake?.(.8,dir);self.Arms?.ev('shatter',{d});note(`${a.name||'A blow'} breaks ${d.name?d.name+"'s":'the'} shield!`);stagger(d,dir,.6);return}
+    if(d.shieldHP<=0){Fight.orders?.rally(d,-.33);d.hadSh=1;d.sh=null;chips(C,dir,26);chips(C,dir,20);hit(.12);hooks.shake?.(.8,dir);self.Arms?.ev('shatter',{d});note(`${a.name||'A blow'} breaks ${d.name?d.name+"'s":'the'} shield!`);stagger(d,dir,.6);return}
     say(a,`${q.say}. ${d.name} takes it on his shield.`);if(R()<(q.stag||0)+(q.heavy?.25:0))stagger(d,dir,.5);else if(du&&R()<.14+.32*d.skill+rp)du.q=[d,a,{quick:1}];else if(du&&R()<.20+.3*a.skill)du.q=[a,d,{quick:1}]}
   else if(how==='parry'||how==='off'){jolt(d,{0:-.8*push,2:-2.4*(q.s||.5),3:-.6*push});jolt(a,{2:-2.4*(q.s||.5),0:-.8});sparks(C,dir,q.heavy?18:9);say(a,`${q.say}. ${d.name} ${how==='off'?'catches it on his off hand':'turns the blade'}.`);if(du){if(how==='off'&&R()<.75)du.q=[d,a,{quick:1,edge:-.12}];else if(R()<.15&&blade(a)&&blade(d))du.lock=1;else if(R()<.24+.42*d.skill+rp)du.q=[d,a,{quick:1,edge:-.06}]}}
   else{let dmg=(q.kick||q.shield||q.body?q.dmg*1.2:W[a.w].dmg*(q.dmg||1)*(q.off?.75:1))*M.dmg*rr(.95,1.05)*quality(a,d,q)*(q.h==='head'?1.15:1)*(PLUG.dmg?PLUG.dmg(a,d):1),arm=self.Arms?Arms.arm(a,d,q):[1,.74,.60][d.st]/*lead r9: weapon vs armour*/,crit=R()<M.crit;if(crit)dmg*=1.6,arm=1;dmg*=arm;PLUG.wound?.(a,d,q,C,dir,dmg);self.Arms?.ev('contact',{a,d,q,how,I});say(a,`${q.say}${q.kick||q.body||q.shield||q.n==='cross'?'':` and hits ${d.name}`}${crit?', straight through the gap':''}.`);if(q.heavy||crit||dmg>1.6){hit(stop);hooks.shake?.(.5,dir)}hurt(d,q.h,dmg,dir,a,q,C)
@@ -169,7 +197,7 @@ function land(a,d,q,n,how,C,o){if(d.dead||Fight.field?.intercept(a,d,q))return;c
 function grow(a,d,n){for(const[x,y,mv]of[[a,d,null],[d,a,n]]){if(x.dead||!x.gift||!x.awake)continue;if(x.gift==='still'){x.skill=Math.min(.99,x.skill+.02);x.stam=1}if(x.gift==='hands'){x.skill=Math.min(.97,x.skill+.022);if(mv){x.learn??={};x.learn[mv]=4}}}d.ex=(d.ex||0)+1;a.ex=(a.ex||0)+1}
 const blade=m=>m.w&&W[m.w].kind!=='spear',shove=(m,dir,v)=>{v/=Math.sqrt(m.bk*m.k);m.kx=(m.kx||0)+Math.cos(dir)*v*9;m.ky=(m.ky||0)+Math.sin(dir)*v*9};
 /* ---- the gift wakes ---- */
-function wake(m){if(!m.gift||m.awake||m.dead)return false;m.awake=true;if(m.bd)Fight.orders?.pulse(m,.5);const f=m.hp/m.max;tally(m);m.hp=Math.max(m.hp,m.max*Math.max(f,.55));m.skill=Math.min(.95,m.skill+.22);m.stam=1;if(GIFTS[m.gift].aura)for(const q of men)if(q.t===m.t&&q!==m&&!q.dead&&gap(q,m)<7){q.insp=T+20;q.hp=Math.min(q.max,q.hp+.8);cheer(q)}hold=Math.max(hold,mode==='battle'?0:.0);hooks.wake?.(m,GIFTS[m.gift]);return true}
+function wake(m){if(!m.gift||m.awake||m.dead)return false;m.awake=true;if(m.bd||m.c!==undefined)Fight.orders?.pulse(m,.5);const f=m.hp/m.max;tally(m);m.hp=Math.max(m.hp,m.max*Math.max(f,.55));m.skill=Math.min(.95,m.skill+.22);m.stam=1;if(GIFTS[m.gift].aura)for(const q of men)if(q.t===m.t&&q!==m&&!q.dead&&gap(q,m)<7){q.insp=T+20;q.hp=Math.min(q.max,q.hp+.8);cheer(q)}hold=Math.max(hold,mode==='battle'?0:.0);hooks.wake?.(m,GIFTS[m.gift]);return true}
 function hurt(d,loc,dmg,dir,a,q,C){if(d.dead)return;d.hp-=dmg;d.stam=Math.max(.1,d.stam-.15);const body=q&&(q.kick||q.shield||q.body);if(C&&!body)drops(C,dir,dmg);else if(body)dust([d.x,d.y,.1],3);hooks.hit?.(d);
   if(d.gift&&!d.awake&&mode!=='sim0'&&d.hp<d.max*.55&&(d.hp<=0?R()<.72:R()<.6)){d.hp=Math.max(d.hp,.4);wake(d)}
   const s=q?q.s:0;if(d.hp<=0){if(d.awake&&d.gift==='rise'&&!d.risen){d.risen=1;d.hp=d.max*.5;d.hh=d.h;note(`${d.name||'He'} is down… and he's getting up!`);play(d,'rise',[[.12,{lean:-.3,hip:[0,-.1,.88],hl:[-.62,.1,1.3],hr:[.64,.0,1.35],fall:.25,slide:.1,loose:.4},1],[.5,{...LIE,fall:1.5,slide:.42},2],[1.5,{...LIE,fall:1.5,slide:.42},0],[2.3,{fall:.75,slide:.30,hip:[0,-.1,.62],lean:.55,hl:[-.45,-.25,.75],hr:[.3,.3,.9],loose:.7},0],[2.9,{hip:[0,0,.60],lean:.5,hp:-.3},0],[3.5,{},0]],{weak:1,down:1});return}return die(d,loc,dir,a,q)}
@@ -315,7 +343,7 @@ function poseMan(m,dt){const c=m.clip;let g=guard(m),rate=m.fight?10:7,tgt=g;if(
   if(!m.dead)PLUG.pose?.(m,P,dt,T);
   const J=m.J,V=m.V;for(let i=0;i<6;i++){V[i]+=(-170*J[i]-17*V[i])*dt;J[i]+=V[i]*dt}P[LEAN]+=J[0];P[ROLL]+=J[1];P[TWIST]+=J[2];P[HY]+=J[3]*.6;P[HZ]+=J[4]*.6;P[HPIT]+=J[5];
   /* steer hand and weapon so the contact is real */
-  if(c){for(const con of[c.con,c.con2])if(con){const t=c.t-c.Ti,w=t<-.08?0:t<0?sm((t+.08)/.08):t<con.hold?1:sm(1-(t-con.hold)/.15);if(w>0)steer(m,P,con,w)}
+  if(c){for(const con of[c.con,c.con2])if(con){const t=c.t-c.Ti,w=t<-.08?0:t<0?sm((t+.08)/.08):t<con.hold?1:sm(1-(t-con.hold)/.15);if(w>0){steer(m,P,con,w);if(con.k==="shield"&&!con.e)B.brace(m,P,w)}}
    if(c.locked&&m.lk&&m.lk.C){const k=m.lk;steer(m,P,k.bl?{k:'weapon',C:k.C,d:[-.30,.42,.86],r:W[m.w].L*.36}:{k:'shield',C:k.C,n:[0,1,.04]},sm(c.t/.22)*sm((k.D+.1-c.t)/.1))}}
   if(m.tool)m.tool(m,P,dt);
   m.fall=P[FALL];m.slide=P[SLIDE];m.air=P[AIR]*m.k;const lo=Math.max(P[LOOSE],clamp(m.air*3,0,.7)),f=m.feet;for(let i=0;i<2;i++){const q=f[i],l=toL(m,[q.x,q.y,q.z]),o=i?m.fr:m.fl,rx=i?.22:-.20,ry=m.fall<-.2||(lo>.5&&P[HZ]<.7)?-.34:i?.10:.03;o[0]=mix(l[0],rx,lo);o[1]=mix(l[1],ry,lo);o[2]=mix(l[2],(i?.11:.07)+(m.air>.05&&m.fall<.2?.14:0),lo);o[3]=ang(q.h-m.h)*(1-lo);P[B.PL+i]=q.pit*(1-lo)}
