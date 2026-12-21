@@ -5,7 +5,7 @@
    the engine's 'stagger' clip; react.js swaps it for the clip that fits the blow). A legend shrugs a recruit's light blows (a flinch at most),
    two-handers break guards, a shield man has more poise while he is guarding, a tired man has less.
    FRAME DATA: Fight.FRAMES[blow] = startup / active / recovery (hit, dodged, blocked) for every blow in Fight.A (the engine's and clash.js's), derived from the
-   clip formulas in fight.js attack(); Fight.frames(m,n) scales it to a man; PLUG.keys records what each blow really got (m.fr) and stretches the recovery
+   clip formulas in fight.js attack(); Fight.frames(m,n) scales it to a man; PLUG.keys records what each blow really got (m.frd) and stretches the recovery
    of committed blows (leap, vault, lunge, whirl, tackle...) and shortens it for snaps (flick, thrust). A man caught in recovery can be punished:
    engine duels queue a riposte with a bonus, clash.js exchanges get a better hit chance through PLUG.brain, and brain.js's riposte memory (parriedAt) is set.
    Hooks wrapped: wound, clash, tough, land, keys, def, begin, brain, tick, pose.  Load after press.js, before life.js. */
@@ -80,22 +80,22 @@ Fight.FRAMES={};Fight.frames=(m,n,o={})=>{const T=Fight.FRAMES[n];if(!T)return n
   return{su:k*s,ti:ti*s,act:T.act,rec:{hit:T.rec.hit*s,dodge:T.rec.dodge*s,block:T.rec.block*s},punish:T.punish*s}};
 Fight.frames.rebuild=build;build();
 /* what the blow really got, and its phase now */
-Fight.phase=m=>{const f=m.fr,c=m.clip;if(!f||!c||c.name!==f.n||c.fr!==f)return null;const t=c.t,left=Math.max(0,c.dur-t);return t<f.Ti-.03?{ph:'startup',left:f.Ti-.03-t,rec:f.end-f.Ti}:t<=f.Ti+.05?{ph:'active',left:f.Ti+.05-t,rec:f.end-f.Ti}:{ph:'recovery',left,rec:f.end-f.Ti}};
+Fight.phase=m=>{const f=m.frd,c=m.clip;if(!f||!c||c.name!==f.n||c.frd!==f)return null;const t=c.t,left=Math.max(0,c.dur-t);return t<f.Ti-.03?{ph:'startup',left:f.Ti-.03-t,rec:f.end-f.Ti}:t<=f.Ti+.05?{ph:'active',left:f.Ti+.05-t,rec:f.end-f.Ti}:{ph:'recovery',left,rec:f.end-f.Ti}};
 Fight.recovery=m=>{const p=Fight.phase(m);return p&&p.ph==='recovery'?p.left:0};
 /* the window a defender has now: how much longer his foe stays stuck than the time a quick answer needs */
 Fight.punish=d=>{const u=d.pun;return u&&u.until>F.T&&!u.a.dead?{a:u.a,left:u.until-F.T,edge:u.edge}:null};
 const ok=PLUG.keys;
 PLUG.keys=(a,d,q,keys,info)=>{let r=ok?ok(a,d,q,keys,info):undefined;if(!Poise.cfg.on||q.tap||q.probe)return r;const T=Fight.FRAMES[q.n];if(!T)return r;
   /* committed blows stay open longer, snaps recover sooner: stretch the keys after contact (the blocked case half as much) */
-  const Ti=info.Ti,m=info.blocked?T.rec.block/(.42*(q.fast||1)):T.recMul;if(Math.abs(m-1)>.02)for(const k of keys)if(k[0]>Ti+.001)k[0]=Ti+(k[0]-Ti)*m;
-  let end=0;for(const k of keys)if(k[0]>end)end=k[0];const sh=r&&r.shift||0;
+  const sh=r&&r.shift||0,Ti=info.Ti+sh,m=info.blocked?T.rec.block/(.42*(q.fast||1)):T.recMul;if(Math.abs(m-1)>.02)for(const k of keys)if(k[0]>Ti+.001)k[0]=Ti+(k[0]-Ti)*m;
+  let end=0;for(const k of keys)if(k[0]>end)end=k[0];
   if(info.o&&info.o.pun)r=Object.assign({},r||{},{opts:Object.assign({},r&&r.opts||{},{pun:1})});
-  a.fr={n:q.n,T0:F.T,Ti:Ti+sh,end:end+sh,how:info.how,v:info.v,Tw:info.Tw,blocked:!!info.blocked,heavy:!!q.heavy,quick:!!(info.o&&info.o.quick)};a.frN=q.n;return r};
+  a.frd={n:q.n,T0:F.T,Ti,end,how:info.how,v:info.v,Tw:info.Tw,blocked:!!info.blocked,heavy:!!q.heavy,quick:!!(info.o&&info.o.quick)};a.frN=q.n;return r};
 /* the clip that was just made carries its frame record */
 let fc=0;const otk=PLUG.tick;
 PLUG.tick=(dt,men,T)=>{if(otk)otk(dt,men,T);if(!Poise.cfg.on)return;const C=Poise.cfg;fc=(fc+1)%3;
   for(let i=0;i<men.length;i++){const m=men[i],p=m.po,c=m.clip;
-    if(m.fr&&c&&c.fr!==m.fr&&c.name===m.fr.n&&c.t<.1&&F.T-m.fr.T0<.2)c.fr=m.fr;
+    if(m.frd&&c&&c.frd!==m.frd&&c.name===m.frd.n&&c.t<.1&&F.T-m.frd.T0<.2)c.frd=m.frd;
     if(!p||m.dead)continue;
     /* the punish answer is queued after land() has made its own choices */
     const pn=m.pun;if(pn&&!pn.done&&T-pn.T<.25){const du=m.duel;if(du&&du===pn.a.duel&&!du.cho&&!m.dead&&!pn.a.dead&&!(m.clip&&m.clip.weak)&&pn.go){pn.done=1;du.q=[m,pn.a,{quick:1,edge:pn.edge,pun:1}];Poise.stat.pun.taken++}else if(T-pn.T>.2)pn.done=1}
@@ -106,7 +106,7 @@ PLUG.tick=(dt,men,T)=>{if(otk)otk(dt,men,T);if(!Poise.cfg.on)return;const C=Pois
     dt/=3}};
 /* ---------------------------------------------------------------- punish: land() has told us how the blow ended; see whether the blower is stuck */
 const ol=PLUG.land;
-PLUG.land=(a,d,q,how,du)=>{if(ol)ol(a,d,q,how,du);if(!Poise.cfg.on||q.tap||how==='hit'||!du||!a.fr||a.dead||d.dead)return;const c=a.clip,fr=a.fr;if(!c||c.name!==fr.n)return;
+PLUG.land=(a,d,q,how,du)=>{if(ol)ol(a,d,q,how,du);if(!Poise.cfg.on||q.tap||how==='hit'||!du||!a.frd||a.dead||d.dead)return;const c=a.clip,fr=a.frd;if(!c||c.name!==fr.n)return;
   const recA=Math.max(0,c.dur-c.t),dc=d.clip,free=dc&&!dc.dead?(dc.Ti<1e8?Math.max(0,dc.Ti+.10-dc.t):Math.max(0,dc.dur-dc.t)):0,win=recA-(free+.39)+(a.stam<.26||a.po?.brk>F.T?.18:0);if(win<.04)return;
   const edge=-clamp(.08+win*.6,.08,.35),sk=d.skill||.4,p=clamp(.10+.40*sk+win*1.5+(fr.heavy?.12:0)-(1-d.stam)*.3,0,.92),pn={a,T:F.T,until:F.T+win,edge,go:R()<(Poise.cfg.punP==null?p:Poise.cfg.punP),done:0};d.pun=pn;Poise.stat.pun.offered++;
   if(pn.go&&typeof Brain!=='undefined'&&Brain.bm){Brain.bm(d).parriedAt=F.T}};

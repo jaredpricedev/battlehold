@@ -48,6 +48,8 @@ The game is saved in the browser.
 | `web/cloth.js` | Verlet cloaks, tunic skirts, tabards and banners, drawn through the painted shader |
 | `web/marks.js` | Persistent ground marks (decal buffer) and dropped weapons and shields |
 | `web/fx.js` | Impact effects on the overlay |
+| `web/strike.js`, `web/binds.js`, `web/motion.js` | The arc of every blow; locks, reactions and blending between clips; body language of orders, fatigue and routs |
+| `web/feel.js`, `web/tactics.js` | Impact kinds, hit-stop, camera and name plates; duel phases, learning and group fighting |
 | `web/orders.js`, `web/field.js` | Company orders, morale and the possessed captain; wooden hurdles that can be broken |
 | `web/hud.js`, `web/inspector.js` | The control row, camera rail and touch pad; the combat inspector |
 | `web/sound.js` | Synthesized sound: a bank of short sounds, layered by weapon, target and force |

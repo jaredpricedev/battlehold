@@ -113,7 +113,7 @@ function start(S,n){S.name=n;S.gen=EX[n](S);S.n++;S.hx=0;S.xt=0;S.wait=0;Clash.s
 function drive(d,S,dt){const{a,b}=d;S.t+=dt;d.q=null;d.lock=0;S.a=a;S.b=b;S.d=d;const A_=at2(b.y-a.y,b.x-a.x);a.hh=A_;b.hh=A_+PI;
   S.urge=max(0,(S.t-S.L*1.8)/40)*.2;S.k=clamp(1+.7*(S.t*S.rate-S.hits),.2,6);
   {const cap=1-S.C.tire*min(1,S.t/(S.L*1.3));for(const m of[a,b]){if(S.rest)m.stam+=dt*.09*m.q.reg;m.stam=min(m.stam,cap+.25*(m.q.reg-1))}}
-  if(S.gen&&!S.ok&&(hurtNow(a)||hurtNow(b)))stop(S);
+  const reel=m=>hurtNow(m)&&!free(m);if(S.gen&&!S.ok&&(reel(a)||reel(b)))stop(S);
   if(S.tick)S.tick(dt);place(d,S,dt,A_);
   /* never walk into each other: 0.75 m between centres (more with long weapons), 0.55 m only hilt to hilt */
   {const D=gap(a,b),lw=['two','spear'].includes(kk(a))||['two','spear'].includes(kk(b)),mn=(S.cor?.55:lw?.9:.75)*km(S);if(D<mn&&D>1e-3){const k=(mn-D)/2/D,dx=(b.x-a.x)*k,dy=(b.y-a.y)*k;a.x-=dx;a.y-=dy;b.x+=dx;b.y+=dy}}
@@ -195,15 +195,15 @@ function* corps(S,BC){const{a,b,d}=S;S.cor=1;S.fix=0;S.tick=null;S.spin=0;S.want
   yield dur;S.tick=null;S.ok=0;spring(S);yield .7}
 const mix=(x,y,t)=>x+(y-x)*t;
 function* breakBind(S){const{a,b}=S,sa=F.leverage(a),sb=F.leverage(b),w=S.bindW&&!S.bindW.dead?S.bindW:R()<sa/(sa+sb)?a:b,l=other(S,w),dir=at2(l.y-w.y,l.x-w.x);S.bindW=null;if(S.d)S.d.bindW=null;
-  if(R()<.025)F.disarm(l);
+  const lost=R()<.025&&F.disarm(l);/* the wrench is his reaction: nothing else may play over it */
   const z={shove:1,kick:1,elbow:kk(w)==='two'||shieldy(w)?0:1,pommel:kk(w)==='spear'?0:1,spin:1,bash:shieldy(w)?2:0},k=Clash.only.brk||pick(z);let T=.24;
-  if(k==='spin'){const s=R()<.5?1:-1;play(l,'c_spinout',[[.12,{hip:[0,0,.84],lean:.12,twist:-.35,hr:[.52,.10,1.22],wd:[.85,.3,.3]},1],[.36,{hip:[0,0,.88],lean:.04,twist:.2,hr:[.48,.12,1.30],wd:[.6,.4,.6]},0],[.62,{},0]],{mine:1,whirl:s*TAU,wt:.46});F.shove(l,dir+s*.9,.95);S.wantT=engage(S)+.8;S.wv=2;yield .75;return}
+  if(k==='spin'&&!lost){const s=R()<.5?1:-1;play(l,'c_spinout',[[.12,{hip:[0,0,.84],lean:.12,twist:-.35,hr:[.52,.10,1.22],wd:[.85,.3,.3]},1],[.36,{hip:[0,0,.88],lean:.04,twist:.2,hr:[.48,.12,1.30],wd:[.6,.4,.6]},0],[.62,{},0]],{mine:1,whirl:s*TAU,wt:.46});F.shove(l,dir+s*.9,.95);S.wantT=engage(S)+.8;S.wv=2;yield .75;return}
   if(k==='kick')play(w,'c_kick',[[.12,{lean:-.06,twist:.15,hip:[0,-.04,.94],hr:[.42,.05,1.35],wd:[.3,.3,.9]},1],[.24,{lean:-.34,twist:-.10,hip:[0,.10,.95],hl:[-.4,.2,1.2]},2],[.42,{lean:-.10,hip:[0,.06,.93]},0],[.7,{},0]],{mine:1,kick:.92,Ti:.24,face:dir});
   else if(k==='shove')play(w,'c_shove',[[.10,{lean:-.04,hip:[0,-.03,.90],hr:[.20,.24,1.24],hl:[-.18,.24,1.24]},1],[.22,{lean:.30,hip:[0,.16,.86],hr:[.18,.56,1.30],hl:[-.18,.56,1.30],wd:[.1,.5,.86]},2],[.6,{},0]],{mine:1,face:dir}),T=.22;
   else if(k==='elbow')play(w,'c_elbow',[[.12,{twist:.55,hl:[-.48,.0,1.42],lean:.05},1],[.24,{twist:-.50,hl:[.02,.46,1.56],lean:.26,hip:[0,.14,.88]},2],[.40,{twist:-.4,hl:[.06,.40,1.50]},0],[.7,{},0]],{mine:1,face:dir});
   else if(k==='pommel')play(w,'c_pommel',[[.12,{hr:[.36,-.10,1.0],wd:[.55,.10,.83],twist:-.3},1],[.24,{hr:[.14,.50,1.42],wd:[.05,-.45,-.89],lean:.24,twist:.35,hip:[0,.14,.86]},2],[.40,{hr:[.14,.46,1.40],wd:[.05,-.45,-.89]},0],[.75,{},0]],{mine:1,face:dir});
   else play(w,'c_bash',[[.12,{hl:[-.34,.06,1.16],sn:[-.1,1,.05],twist:.45,lean:-.05},1],[.24,{hl:[-.06,.58,1.28],sn:[0,1,.1],twist:-.45,lean:.30,hip:[0,.18,.86]},2],[.6,{},0]],{mine:1,face:dir});
-  S.ok=1;yield T;if(F.mode==='duel')F.shake(.25);if(k==='elbow'||k==='pommel')snap(l,dir,.42);else reel(l,dir,k==='kick'?1.0:k==='bash'?.9:.8);if(k==='kick')F.dust([l.x,l.y,.1],4);
+  S.ok=1;yield T;if(F.mode==='duel')F.shake(.25);if(lost);else if(k==='elbow'||k==='pommel')snap(l,dir,.42);else reel(l,dir,k==='kick'?1.0:k==='bash'?.9:.8);if(k==='kick')F.dust([l.x,l.y,.1],4);
   S.wantT=engage(S)+.4;S.wv=2;yield .24;S.ok=0;const r=blow(S,w,l,{quick:1,mul:1,bonus:.16,acc:1});if(!r)return;yield r.t;if(r.how!=='hit')accent(S,r,1);yield .45}
 /* spinning disengage: he turns a cut, spins right out of distance, and comes back in with a spinning cut */
 EX.spin=function*(S){const p=lead(S,ONEK);if(!p)return;const[x,y]=p;yield*near(S,engage(S),1.5,1.1);

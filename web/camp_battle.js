@@ -415,7 +415,7 @@ function leave(B){const rep=B.report;cur=null;B.stopped=true;cancelAnimationFram
 let savedHooks=null;
 function layer(on){if(!hasDOM)return;const w=$('world'),b=$('battle'),u=$('ui');if(b)b.hidden=!on;if(w)w.hidden=on;if(u)u.style.visibility=on?'hidden':''}
 function bindHooks(B){const F=Fx();savedHooks={tick:F.hooks.tick,die:F.hooks.die,wake:F.hooks.wake,say:F.hooks.say,shake:F.hooks.shake,hit:F.hooks.hit};
-  F.hooks.tick=dt=>tick(B,dt);F.hooks.die=m=>dieHook(B,m);F.hooks.wake=(m)=>wakeHook(B,m);F.hooks.say=s=>B.note(cap(s));F.hooks.shake=(s,dir)=>{if(gl)gl.cam.dir=dir;if(gl)gl.cam.shake=Math.min(1.2,gl.cam.shake+s)};F.hooks.hit=undefined}
+  F.hooks.tick=dt=>tick(B,dt);F.hooks.die=m=>dieHook(B,m);F.hooks.wake=(m)=>wakeHook(B,m);F.hooks.say=s=>B.note(cap(s));F.hooks.shake=(s,dir)=>{if(self.Feel)return Feel.kick(dir,s);if(gl)gl.cam.dir=dir;if(gl)gl.cam.shake=Math.min(1.2,gl.cam.shake+s)};F.hooks.hit=undefined}
 function restoreHooks(){const F=Fx();if(savedHooks){for(const k in savedHooks)F.hooks[k]=savedHooks[k];savedHooks=null}F.slow=1;F.hold=0}
 
 /* =============================================================== entry points ============ */

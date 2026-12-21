@@ -152,8 +152,7 @@ PLUG.clash=(a,d,q,how,C,dir,push)=>{if(oC)oC(a,d,q,how,C,dir,push);
 const oP=PLUG.pose;
 PLUG.pose=(m,P,dt,T)=>{if(oP)oP(m,P,dt,T);const w=m.wm;if(!w||m.dead)return;
   const sev=clamp(1-m.hp/m.max,0,1),c=m.clip,con=c&&c.con&&!c.weak;
-  if(w.leg>.05||sev>.5){const sp=Math.hypot(m.vx,m.vy),lm=clamp(w.leg*.5+sev*.25,0,1),mv=clamp(sp/1.2,0,1)*.7+.3,ph=Math.sin(T*(4.4+sp*1.6)+m.ph||0);
-    P[HZ]-=.035*lm*mv*(.6+.4*ph);P[ROLL]+=w.legS*.06*lm*mv*ph}
+  /* the limp itself is in gait.js, in time with the feet */
   if(!con&&(w.side>.05||sev>.3)){const g=clamp(w.side*.45+sev*.35,0,1),s=w.sideS||1;
     P[LEAN]+=.07*g;P[ROLL]+=s*.04*g;
     if(!c){const h=s>0?HR:HL;P[h]=mix(P[h],s>0?.30:-.30,.45*g);P[h+1]=mix(P[h+1],.10,.35*g);P[h+2]-=.09*g}}};
