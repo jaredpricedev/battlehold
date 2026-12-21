@@ -207,7 +207,11 @@ function roundel(m){const r=m.roll,hue=Math.round((r.hue||0)*360);return h('div'
 function wagePart(m){const w=C.wageOf(m);return w?`${w} a week`:'no wage'}
 function hurtDays(m){const d=(m.woundUntil-C.S.t)/24;return d>0?Math.max(1,Math.ceil(d)):0}
 function lines(m){const r=m.roll;return h('p',{class:'bh-why'},r.from?`From ${r.from}. `:'',r.why||'')}
-function gearTags(r){const out=[weaponName(r)];if(r.sh)out.push(SHIELD[r.sh]||'shield');if(r.b&&r.b.n)out.push(r.b.n);const sn=F().STYLES&&F().STYLES[r.style];if(sn&&sn.nm)out.push(sn.nm);for(const t of r.tr||[])out.push(traitName(t));return h('div',{class:'bh-tags'},out.map(x=>h('span',{},x)))}
+function gearTags(r){const out=[r.named||weaponName(r)];
+  if(r.injury)out.push('Lingering injury');
+  if(r.armorWear)out.push('Armor wear '+r.armorWear+'/9');
+  if(r.sh?.startsWith('sh_'))out.push('Shield '+Math.round(100*(r.shieldHP??1))+'%');
+  if(r.sh)out.push(SHIELD[r.sh]||'shield');if(r.b&&r.b.n)out.push(r.b.n);const sn=F().STYLES&&F().STYLES[r.style];if(sn&&sn.nm)out.push(sn.nm);for(const t of r.tr||[])out.push(traitName(t));return h('div',{class:'bh-tags'},out.map(x=>h('span',{},x)))}
 function giftLine(m){const g=lore().GIFTS&&lore().GIFTS[m.roll.gift];
   if(m.roll.gift&&m.roll.awake&&g)return h('div',{class:'bh-gift on'},`Gift: ${g.nm} (${g.epi}). ${g.say}`);
   return h('div',{class:'bh-gift off'},'Gift: not known')}
@@ -217,6 +221,7 @@ function rosterCard(m,redraw){
   const S=C.S,r=m.roll,hd=hurtDays(m),isSucc=S.successor===m.id,dead=m.dead;
   const days=(dead?(m.died??m.left??C.day()):C.day())-m.joined;
   const acts=[];
+  if(!dead&&!r.shoots)(S.trophies||[]).forEach((item,i)=>acts.push(h('button',{on:{click:()=>{C.claimWeapon(m,i);redraw()}}},'Equip '+item.name)));
   if(!dead&&!m.me){acts.push(h('button',{'aria-pressed':String(isSucc),class:isSucc?'go':'',on:{click:()=>{if(isSucc){S.successor=null;C.note(`${r.name} is no longer named to lead.`)}else C.nameSuccessor(m.id);redraw()}}},isSucc?'Your successor':'Name successor'));
     if(R.confirm===m.id)acts.push(h('span',{},'Let him go?'),h('button',{class:'go',on:{click:()=>{R.confirm=null;C.dismiss(m.id);redraw()}}},'Yes, dismiss'),h('button',{on:{click:()=>{R.confirm=null;redraw()}}},'No'));
     else acts.push(h('button',{on:{click:()=>{R.confirm=m.id;redraw()}}},'Dismiss'))}
@@ -305,7 +310,7 @@ function recruitList(p,empty){const L=stockOf(p).recruits,left=Math.max(0,Math.c
 T.rest=(hours,costPerNight)=>{const S=C.S;if(!S||S.over)return 0;const nights=Math.ceil(hours/24),cost=Math.round(costPerNight*C.alive().length*nights);if(S.coin<cost)return 0;
   if(cost)C.addCoin(-cost,'inn');let left=hours;T._rest=true;T._stop=false;
   try{while(left>0&&!T._stop&&!S.over){const dt=Math.min(left,6);C.tick(dt);left-=dt}}finally{T._rest=false}
-  const done=hours-left;if(!S.over){S.morale=clamp(S.morale+.012*done/24,0,1);C.note(`The company rests ${plural(Math.round(done/24*10)/10,'day')}${cost?', paying '+cost+' coins at the inn':''}.`)}
+  const done=hours-left;if(done>=24&&costPerNight&&!S.over)C.treat();if(!S.over){S.morale=clamp(S.morale+.012*done/24,0,1);C.note(`The company rests ${plural(Math.round(done/24*10)/10,'day')}${cost?', paying '+cost+' coins at the inn':''}.`)}
   return done};
 function restPane(p,perMan,flavour){const S=C.S,al=C.alive(),hurt=al.filter(m=>m.woundUntil>S.t),hours=hurt.length?Math.max(...hurt.map(m=>m.woundUntil-S.t)):0,full=Math.ceil(hours/24);
   const opt=(days,label,sub)=>{const cost=Math.round(perMan*al.length*days);return h('button',{disabled:S.coin<cost,on:{click:()=>{T.rest(days*24,perMan);renderModal();refreshTop()}}},label,h('small',{},(cost?cost+' coins. ':'Free. ')+sub))};
@@ -405,7 +410,7 @@ T.openPlace=p=>{if(!C.S||!p||C.S.over)return;const k=p.kind,fl=pickFrom(FLAVOUR[
     body(m){
       if(k==='village'){if(m.tab==='rest')return restPane(p,0,'You sleep in a barn the headman lends you. Hay, a roof, and nobody asks for coin.');if(m.tab==='rum')return rumourPane(p);
         return[h('p',{class:'bh-lead'},'Farm lads and a few drifters stand in the square. They have heard you pay.'),recruitList(p,'Nobody here is willing to go. Try again next week.')]}
-      if(k==='town'){if(m.tab==='mkt')return marketPane(p);if(m.tab==='brd')return boardPane(p,m);if(m.tab==='rest')return restPane(p,1,'The inn has beds and a barn for the men. One coin a man, a night.');
+      if(k==='town'){if(m.tab==='mkt')return marketPane(p);if(m.tab==='brd')return boardPane(p,m);if(m.tab==='rest')return restPane(p,1,'One night includes treatment for lingering injuries and repairs to armor and shields. The inn has beds and a barn for the men. One coin a man, a night.');
         return[h('p',{class:'bh-lead'},'Hard men with good boots sit along the back wall. Sellswords cost more, and they know what they are worth.'),recruitList(p,'The tavern is quiet. Come back next week.')]}
       if(k==='castle')return castlePane(p);if(k==='camp')return campPane(p);return h('p',{},'Nothing to do here.')},
     foot:m=>[h('span',{class:'sp'},`${C.S.coin} coins · ${C.alive().length}/${C.cap()} men`),h('button',{class:'go',on:{click:closeModal}},'Ride on')]})};

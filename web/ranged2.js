@@ -108,7 +108,7 @@ function scan(men,T){G.clear();const sh=[];for(const m of men){if(m.dead)continu
  for(const a of F.arrows){const rem=a.T-a.t;if(rem<.1||rem>.55)continue;const tg=a.m;if(tg){if(tg.shoots&&tg.t!==a.team)scare(tg,T)}else{const to=a.to,cx=Math.floor(to[0]/6),cy=Math.floor(to[1]/6);for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const g=G.get(key(cx+i,cy+j));if(g)for(const m of g)if(m.shoots&&m.t!==a.team&&Math.hypot(m.x-to[0],m.y-to[1])<1.8)scare(m,T)}}}}
 function scare(m,T){const s=ms(m);if(T<s.dk||!startable(m))return;s.dk=T+1.4;if(R()<[.85,.5,.2][rank(m)])duck(m)}
 function tick(dt,men,S){const T=F.T;if((acc+=dt)>=.12){acc=0;scan(men,T)}
- for(const m of men){if(!m.shoots||m.dead)continue;const s=ms(m),c=m.clip;if(m.side||m.duel)continue;
+ for(const m of men){if(!m.shoots||m.dead||m.routed||F.orders?.player(m))continue;const s=ms(m),c=m.clip;if(m.side||m.duel)continue;
   if(s.cand.length&&T>s.mc&&free(c)){let e=null,nd=9;for(const q of s.cand)if(!q.dead){const d=F.gap(m,q);if(d<nd){nd=d;e=q}}if(e&&nd<2.45){s.mc=T+3.5;if(R()<.8)melee(m,e)}}
   else if(!c&&!s.cand.length&&T-s.busyT>s.iw){s.iw=rr(2.5,6.5);wait(m)}}
  oldTick(dt,men,S);

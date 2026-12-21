@@ -110,8 +110,34 @@ Camp.nameSuccessor=id=>{const m=Camp.find(id);if(m&&!m.dead&&!m.me){Camp.S.succe
 
 /* ---------- after a fight: the battle file reports what happened, this applies it ---------- */
 /* r = {won:bool, fled:bool, foe:'bandits'|..., foeStanding:1, witnesses:0..1, men:[{id,alive,kills,wounded,woke,scars}], loot:coins, place:'name'} */
+// Save plain values only. Old saves have full condition and no injuries.
+Camp.condition=m=>({
+  scars:m.scars||0,
+  shieldHP:m.hadSh&&!m.sh?0:m.shieldHP??1,
+  armorWear:Math.min(9,Math.max(m.armorWear||0,m.wr?.ad||0)+Math.floor(3*(1-Math.max(0,m.hp/m.max)))),
+  injury:m.injury||m.hp<m.max*.45
+});
+Camp.treat=()=>{
+  for(const {roll:r} of Camp.alive()){
+    r.injury=false;r.armorWear=0;r.shieldHP=1;
+  }
+  Camp.note('The healer tends old wounds and the smith repairs your gear.');
+  Camp.emit('roster');Camp.save();
+};
+Camp.claimWeapon=(m,i)=>{
+  const list=Camp.S.trophies,item=list?.[i],r=m.roll;
+  if(!item||m.dead||r.shoots)return;
+  const w=FG().W[item.w];if(!w)return;
+  list.splice(i,1);
+  if(r.named)list.push({name:r.named,w:r.w});
+  r.w=item.w;r.named=item.name;
+  if(w.kind==='two'){r.sh=null;r.style='reaper'}
+  else if(r.style==='reaper')r.style='drill';
+  Camp.note(r.name+' takes up '+item.name+'.');Camp.save();
+};
 Camp.afterBattle=r=>{const S=Camp.S;for(const x of r.men||[]){const m=Camp.find(x.id);if(!m||m.dead)continue;
     if(!x.alive){Camp.kill(m.id,x.cause||`cut down ${r.place?'near '+r.place:'in the fight'}`);continue}
+    if(x.condition)Object.assign(m.roll,x.condition);
     m.fights++;m.kills+=x.kills||0;if(x.scars){m.roll.scars=(m.roll.scars||0)+x.scars}if(x.wounded)m.woundUntil=Math.max(m.woundUntil,S.t+24*(x.wounded===true?3:x.wounded));
     if(x.woke&&m.roll.gift&&!m.roll.awake){m.roll.awake=true;m.log.push(`Day ${Camp.day()+1}: his gift woke.`);Camp.note(`Something wakes in ${m.roll.name}.`,1)}
     if(x.kills)m.log.push(`Day ${Camp.day()+1}: killed ${x.kills} ${r.place?'near '+r.place:''}.`);Camp.promote(m)}

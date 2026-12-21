@@ -36,7 +36,7 @@ const Arms=self.Arms={on:1,P,force:null,fi:0,err:null,stat:{},hear:[],
  ev(n,o){Arms.stat[n]=(Arms.stat[n]||0)+1;for(const f of Arms.hear)try{f(n,o||{})}catch(e){Arms.err=e}},
  of:m=>m&&P[m.w]||null,
  like(m,n){if(!Arms.on||!m)return 1;const p=P[m.w];if(!p||!p.like)return 1;const v=p.like[n];return v??p.like['*']??1},
- arm(a,d,q){const base=[1,.74,.60][d.st|0];if(!Arms.on||!a)return base;const p=P[q&&q.off?a.sh:a.w]||{};
+ arm(a,d,q){const intact=[1,.74,.60][d.st|0],base=intact+(1-intact)*(d.armorWear||0)/12;if(!Arms.on||!a)return base;const p=P[q&&q.off?a.sh:a.w]||{};
    const x=Math.max(-.6,Math.min(1,(p.pierce||0)+(q&&q.pierce||0)));return x>=0?base+(1-base)*x:base*(1+.5*x)},
  blow(a,q){if(!Arms.on||!a||!q)return null;
    if(q.kick||q.body||q.shield||q.butt)return{k:'crush',w:'',e:0,v:q.v||'bruise',sv:0,hd:0,big:0,turn:1,bl:.3,stun:q.stun??1,push:q.push??1};

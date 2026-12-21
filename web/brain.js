@@ -18,7 +18,12 @@ const st=k=>{Brain.stat[k]=(Brain.stat[k]||0)+1};
 const live=()=>F.mode==='duel'||F.mode==='alone';
 /* ---------- personalities: by style (and a little by gift) ---------- */
 const PERS={drill:{fe:1,vo:.7,gu:1,ba:.6},wall:{fe:.3,vo:.15,gu:.8,ba:.8},dancer:{fe:1.2,vo:2.2,gu:1.1,ba:1.1},duelist:{fe:2.2,vo:1.4,gu:.7,ba:1.6},brawler:{fe:.3,vo:.15,gu:1.5,ba:.2},reaper:{fe:0,vo:.5,gu:1,ba:.3},twin:{fe:1,vo:1,gu:1,ba:1}};
-const pers=m=>PERS[m.style]||PERS.drill;
+const pers=m=>{
+  const p=PERS[m.style]||PERS.drill;
+  if(!m.encounters)return p;
+  const factor=1+Math.min(.65,.18*m.encounters);
+  return m.lesson==='cautious'?{...p,vo:p.vo*factor,gu:p.gu*factor}:{...p,fe:p.fe*factor,ba:p.ba*factor};
+};
 /* ---------- memory: what each man has seen of the other ---------- */
 const bm=m=>m.bm||(m.bm={foe:null,fam:{},tr:{},prev:null,ff:0,par:{},last:null,last2:null,parriedAt:-9,cap:[],cl:null,fbite:0,frec:0,rest:-9,baitSeen:0,noteAt:-9,pend:null,pk:null});
 const meet=(m,foe)=>{const b=bm(m);if(b.foe!==foe){b.foe=foe;b.fam={};b.tr={};b.prev=null;b.ff=0;b.par={};b.fbite=0;b.frec=0;b.baitSeen=0}return b};

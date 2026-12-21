@@ -198,7 +198,7 @@ Camp.on('battleEnd',({party,result}={})=>{if(!S()||!S().ai||!party)return;const 
   const real=campId?null:P().find(p=>p.id===party.id);
   if(r.won){
     if(real&&real.kind==='bandits'){removeParty(real);st().stats.byPlayer++}
-    else if(real&&real.kind==='rival'){real.men.splice(0,Math.ceil(real.men.length*.5));real.renown=Math.max(0,real.renown*.85);real.pause=t+24;real.mode='down';real.wait=24;real.contract=null;real.hunt=null}
+    else if(real&&real.kind==='rival'){if(!real.nemesis)real.men.splice(0,Math.ceil(real.men.length*.5));real.renown=Math.max(0,real.renown*.85);real.pause=t+24;real.mode='down';real.wait=24;real.contract=null;real.hunt=null}
     if(campId){const c=Camp.place(campId);if(c){clearCamp(c,'you');st().stats.byPlayer++}}
     for(const c of S().contracts){if(c.status!=='taken')continue;
       if(c.target===party.id||campId&&c.target===campId){const town=Camp.place(c.from);

@@ -71,10 +71,20 @@ function setup(party,o={}){const F=Fx();if(!F)throw Error('no fight engine');
   const mineP=place(myL,0),foeP=place(foeL,1);
   for(const p of mineP){const m=mk(p,0);m.rec=p.x.rec.id;m.recd=p.x.rec;m.mine=p.x.me?1:0;if(p.x.me){B.me=m}B.mine.push(m);B.all.push(m)}
   for(const p of foeP){const m=mk(p,1);m.pidx=p.x.idx;B.foes.push(m);B.all.push(m)}
+  for(const m of B.all){
+    if(m.injury){m.q.spd-=.08;m.stam=.72;m.skill=Math.max(.1,m.skill-.06)}
+    if(F.shieldy(m)){
+      if(!m.shieldHP){m.hadSh=1;m.sh=null}
+      else{m.dents=Math.round(9*(1-m.shieldHP));F.syncWear(m)}
+    }
+    if(m.armorWear)F.wreck.dent(m,m.armorWear);
+    if(m.name===party.captain)m.officer=true;
+  }
+  if(party.campId||party.kind==='patrol'||party.kind==='camp')F.field.install(...C0);
   B.start=[B.mine.length,B.foes.length];
   /* morale: unpaid, tired men fight with less nerve */
   const mor=C.S.morale??.7;
-  for(const m of B.mine){m.q0={};for(const k of['dmg','steady','timid','def','agg'])m.q0[k]=m.q[k]||0;m.q0.dmg=m.q.dmg||1;m.q0.agg=m.q.agg||1;if(!m.mine&&mor<.5)m.q.timid=m.q0.timid+=(.5-mor)*1.2}
+  for(const m of B.mine){m.morale=.5+.5*mor;m.q0={};for(const k of['dmg','steady','timid','def','agg'])m.q0[k]=m.q[k]||0;m.q0.dmg=m.q.dmg||1;m.q0.agg=m.q.agg||1;if(!m.mine&&mor<.5)m.q.timid=m.q0.timid+=(.5-mor)*1.2}
   /* your own man: the role effect */
   if(B.me){const m=B.me,role=B.role;m.q0=m.q0||{};const b=(f,hp,sk)=>{m.q.dmg=(m.q.dmg||1)*f;m.q0.dmg=m.q.dmg;m.max*=hp;m.hp=m.max;m.skill=clamp(m.skill+sk,.05,.95)};
     if(role==='fighter')b(1.25,1.6,.1);else if(role==='paymaster')b(.8,1.05,-.08);else if(role==='commander')b(1,1.35,0);else b(1.03,1.3,.03);
@@ -134,9 +144,9 @@ function finish(B){const S=C.S,F=Fx(),out=B.outcome,won=out==='won',fled=out==='
     if(!alive&&won&&!noHead&&!rec.me&&R()<Battle.mercy[rec.roll.st||0]){alive=true;days=5+Math.round(R()*5);crawled.push(rec)}
     else if(!alive){cause=`cut down fighting ${party.name||'the enemy'}`+(B.near?' near '+B.near.place.name:'')}
     if(alive&&!days){const f=m.hp/m.max;if(f<.5)days=Math.max(2,Math.min(10,Math.round(2+(1-f)*8)))}
-    const x={id:rec.id,alive,kills:m.kills||0,wounded:alive?days:0,cause};
+    const x={id:rec.id,condition:C.condition(m),alive,kills:m.kills||0,wounded:alive?days:0,cause};
     if(alive&&m.awake&&m.gift&&!rec.roll.awake)x.woke=1;
-    if(alive&&m.hp/m.max<.45&&R()<.5)x.scars=1;
+    if(alive&&m.hp/m.max<.45&&m.scars<4&&R()<.5)x.scars=1;
     if(alive&&lostPart(lost)){x.wounded=Math.max(x.wounded,10);if(rec.me){rec.roll.lost=(rec.roll.lost||0)|lost}else maimedOut.push([rec,lostPart(lost)])}
     if(x.woke)woke.push(rec);if(!alive)fell.push(rec);else if(days&&!crawled.includes(rec))hurt.push(rec);men.push(x)}
   /* the ones who stayed behind the line: they bleed a little with the field */
@@ -147,11 +157,27 @@ function finish(B){const S=C.S,F=Fx(),out=B.outcome,won=out==='won',fled=out==='
   const witnesses=party.witnesses!=null?party.witnesses:pl&&pl.d<4?clamp(.45-pl.d*.08,.1,.45):0;
   const c0=S.coin,r0=S.renown,res={won,fled,foe:party.kind==='rival'?'the rival company':party.kind==='patrol'?'the patrol':'the bandits',foeStanding:fled?0:stand,witnesses,men,loot,place:pl?pl.place.name:undefined};
   if(fled)res.foeStanding=0;
+  if(won)for(const m of deadFoe){
+    const w=m.disarmed||m.w;
+    if(m.st!==2||!F.W[w]||m.shoots)continue;
+    const name=m.name+"'s "+F.W[w].nm;
+    (S.trophies??=[]).push({name,w});C.note('Recovered '+name+'. Equip it from the roster.',1);
+  }
+  const rival=party.kind==='rival'&&B.foes.find(m=>m.name===party.captain&&!m.dead);
+  if(rival){
+    const roll=party.men[rival.pidx];
+    Object.assign(roll,C.condition(rival));
+    roll.encounters=(roll.encounters||0)+1;
+    roll.scars=Math.min(4,Math.max(roll.scars,roll.encounters));
+    roll.lesson=won?'cautious':'bold';
+    party.nemesis=true;
+    C.note(roll.name+' survived. Your paths have crossed '+roll.encounters+' times.',1);
+  }else party.nemesis=false;
   C.afterBattle(res);
   for(const[rec,part]of maimedOut){if(rec.dead)continue;rec.dead=true;rec.gone='maimed';rec.left=C.day();C.note(`${rec.roll.name} lived, but lost his ${part}. He leaves the company.`,1)}if(maimedOut.length)C.emit('roster');
   let robbed=0;if(!won&&!fled&&S.coin>0){robbed=Math.round(S.coin*(.2+R()*.2));C.addCoin(-robbed,'robbed');C.note(`${cap(party.name||'The enemy')} strip the dead and take ${robbed} coins.`,1)}
   /* what is left of them */
-  if(won){}else{const keep=party.men.filter((r,i)=>B.foes.some(m=>m.pidx===i&&!m.dead)||(B.foeReserve||[]).some(x=>x.idx===i));party.men=keep;if(!party.men.length)party.men=[];hold(party,fled?5:12)}
+  if(!won||party.nemesis){const keep=party.men.filter((r,i)=>B.foes.some(m=>m.pidx===i&&!m.dead)||(B.foeReserve||[]).some(x=>x.idx===i));party.men=keep;if(!party.men.length)party.men=[];hold(party,fled?5:12)}
   const rep={won,fled,out,kills:killsTotal,fell:fell.map(r=>r.roll.name),crawled:crawled.map(r=>r.roll.name),hurt:hurt.map(r=>r.roll.name),woke:woke.map(r=>r.roll.name),fought:B.mine.length+B.reserve.length,foes:B.start[1]+(B.foeReserve||[]).length,foesDead:deadFoe.length,loot,robbed,coin:S.coin-c0,renown:Math.round((S.renown-r0)*10)/10,
     top:B.mine.slice().sort((a,b)=>(b.kills||0)-(a.kills||0))[0],survived:B.mine.filter(m=>!m.dead).length,me:B.me?{dead:!!B.me.dead,hp:B.me.hp/B.me.max}:null};
   rep.res=res;B.report=rep;return rep}
@@ -159,9 +185,9 @@ function finish(B){const S=C.S,F=Fx(),out=B.outcome,won=out==='won',fled=out==='
 /* end of everything: emit and tidy the party */
 function close(B,rep){const party=B.party,S=C.S;
   const result={...rep.res,kills:rep.kills,lost:rep.fell.length,hurt:rep.hurt.length,loot:rep.loot,robbed:rep.robbed,foesDead:rep.foesDead,coin:rep.coin,renown:rep.renown};
-  if(rep.won)party.men=[];
+  if(rep.won&&!party.nemesis)party.men=[];
   C.emit('battleEnd',{party,result});
-  if(rep.won)dropParty(party);
+  if(rep.won&&!party.nemesis)dropParty(party);else if(rep.won)displace(party,3);
   if(rep.fled)displace(party,1.0);
   Battle.active=false;Battle.cur=null;
   if(S&&!S.over&&C.tick)C.tick(rep.fled?.4:1);
@@ -313,7 +339,7 @@ function draw(B){const F=Fx(),{V,cam}=gl;size();const sx=cam.shake*(cam.dir==nul
   for(const b of F.blots)Paint.put('blot',b[0],b[1],b[2],b[3],0,b[4],0,0);
   for(const p of gl.PR)if(vis(p[1],p[2],8))Paint.put(p[0],p[1],p[2],p[3],p[4],0,p[5],0,0);
   Paint.put('flag',C0[0]-9,C0[1]+10,.785,1,0,.2,0,0);Paint.put('flag',C0[0]+9,C0[1]-12,.785,1,1,.7,0,0);
-  Paint.frame(V,n,F.T);over(B)}
+  F.field.draw();Paint.frame(V,n,F.T);over(B)}
 /* the lab's brush strokes for blade trails, copied as the fallback when fx.js has none */
 const lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
 function stroke(g,m,k){const t=m.trail,n=t.length;if(n<3)return;const F=Fx(),P=t.map(q=>{const a=pr(q[0]),b=pr(q[1]);return[a,b,Math.max(0,1-(F.T-q[2])/q[4])]}),gift=m.awake||t[n-1][3]===2,hv=t[n-1][3]===1;g.lineJoin='round';

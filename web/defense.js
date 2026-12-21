@@ -230,7 +230,7 @@ const WT={
 /* style and rank preferences */
 const STY={wall:{wall:3,brace:1.4,kneel:1.2,deflect:.8,punch:.8},drill:{wall:1.6,deflect:1.2},dancer:{slip:3,stepback:2,beat:1.6,turn:1.5,sweep:1.2},duelist:{beat:2,turn:2.4,slip:1.6,catch:1.4,stepback:1.3},brawler:{brace:1.8,punch:2.6,catch:.6,turn:.4},reaper:{half:2.2,hang:1.3},twin:{xblock:1.6,trap:1.6,coming:2.2}};
 function choose(c,skip){const o=F.Defense&&F.Defense.only;if(o&&WT[o]&&WT[o](c)>0&&!(skip&&skip.has(o)))return o;const z={},sty=STY[c.style]||{};let any=0;
-  for(const n in WT){if(skip&&skip.has(n))continue;let w=WT[n](c);if(!(w>0))continue;w*=sty[n]||1;if(!c.d.t&&F.orders?.order==='Shield Wall'&&(n==='wall'||n==='brace'))w*=4;if(c.lv===2){if(n==='flail'||n==='cower')w=0;if(n==='brace'||n==='kneel'||n==='half')w*=.7}z[n]=w;any=1}
+  for(const n in WT){if(skip&&skip.has(n))continue;let w=WT[n](c);if(!(w>0))continue;w*=sty[n]||1;if((c.d.braced||!c.d.t&&F.orders?.order==='Shield Wall')&&(n==='wall'||n==='brace'))w*=4;if(c.lv===2){if(n==='flail'||n==='cower')w=0;if(n==='brace'||n==='kneel'||n==='half')w*=.7}z[n]=w;any=1}
   return any?F.pick(z):null}
 const RF={beat:.9,lowward:1.15,half:1.35,catch:1.1,stepback:.8,slip:.9,hafth:1.15,haftv:1.15,haftslant:1.1,brace:1.7,deflect:1.1,punch:1.05,kneel:1.5,wall:1.9,lowshield:1.2,cower:.9,xblock:1.2,trap:1.1};
 /* ---------- the hook ---------- */
