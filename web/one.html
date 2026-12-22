@@ -28,16 +28,16 @@ const SPEAR={over:'High thrust',low:'Low thrust'},SAY={over:'Cut down',right:'Cu
 window.V={yaw:-.35,pitch:.15,x:0,y:-27,z:.95,ppm:200,w:600,h:520,ss:1,dpr:1};
 let S=null,men=[],zoom=1,cur='fight',rate=1,stop=false,num=+Q.get('n')||1,kinds=[Q.get('a')||'gift',Q.get('b')||'able'],solo=null,at=0,said='',saidT=0;const marks=[],qf=[[0,0,0,0,0],[0,0,0,0,0]];
 const tell=t=>{said=t;saidT=2.2};
-function body(kind,t,x,h){const L=LOOK[kind],w=Fence.ARM[Fence.KIND[kind].arm||'sword'],m=F.man({...F.roll(L.st,{style:w.two?'wall':'duelist',w:w.w,sh:null}),gift:null,t,x,y:-27,h});m.sh=null;m.name='';m.w=w.w;m.lh=w.two?.5:0;m.look={...m.look,cloak:null};if(kind==='gift'||kind==='raw')m.look={...m.look,helm:'none',hair:m.look.top||m.look.hair};m.k=m.bk=m.hd=m.sw=1;m.hp=m.max=99;return m}
+function body(kind,t,x,h){const D=Fence.KIND[kind],L=LOOK[kind]||{st:D.st},w=D.w||'w_sword',sh=D.sh||null,two=(Fence.WPN[w].hold||D.both)&&!sh,m=F.man({...F.roll(L.st,{style:'duelist',w,sh}),gift:null,t,x,y:-27,h});m.sh=sh;m.name='';m.w=w;m.lh=two?w==='w_spear'?.5:F.W[w].lh||-.17:0;m.look={...m.look,cloak:null};if(D.st===0)m.look={...m.look,helm:'none',hair:m.look.top||m.look.hair};m.k=m.bk=m.hd=m.sw=1;m.hp=m.max=99;return m}
 const hear=(n,o)=>{for(const f of self.Arms&&Arms.hear||[])try{f(n,o)}catch(e){}};
-const on={strike:(a,l,left)=>{a.m.wh=S.t+left-.13},clash:e=>{F.sparks(e.C,Math.atan2(e.v[1],e.v[0]),Math.round(5+e.hard));hear('contact',{a:e.a.m,d:e.d.m,q:{tip:e.hard<4},how:'parry',I:Math.min(1.5,.35+e.hard*.075)});shake=Math.min(1,e.hard/16)},
+const on={strike:(a,l,left)=>{a.m.wh=S.t+left-.13},clash:e=>{if(!e.shield)F.sparks(e.C,Math.atan2(e.v[1],e.v[0]),Math.round(5+e.hard));hear('contact',{a:e.a.m,d:e.d.m,q:{tip:e.hard<4},how:e.shield?'shield':'parry',I:Math.min(1.5,.35+e.hard*.075)});shake=Math.min(1,e.hard/16)},
   land:e=>{hear('contact',{a:e.a.m,d:e.d.m,q:{h:e.line==='over'?'head':'body',tip:e.line==='thrust'},how:'hit',I:Math.min(1.3,.4+e.hard*.06)});e.d.m.t_=0;tell(name(e.a)+' lands a hit');shake=1},bind:()=>tell('Blades locked'),miss:a=>tell(name(a)+' cuts at air'),step:(f,l)=>{if(F.sound)F.sound.play('step',{x:f.x,y:f.y,v:.12+l*.3,r:1.05})}};
 let shake=0;const name=f=>Fence.KIND[f.kind].say+(kinds[0]===kinds[1]?(f===S.a?' (left)':' (right)'):'');
 function make(){F.reset(77);F.mode='duel';if(cur==='fight'){men=kinds.map((k,i)=>{F.reset;return body(k,i,i?1.1:-1.1,i?Math.PI:0)});S=Fence.start(men[0],kinds[0],men[1],kinds[1],on,num,0,-27);solo=null}
   else{men=[body(kinds[0],0,0,0)];S=null;const m=men[0],d=Fence.KIND[kinds[0]];solo={set:Fence.ways(d)};if(!solo.set.moves[cur])cur='thrust';m.jq=new Float64Array(28);m.jf=qf;m.jl=[0,2,1.5];at=0}
   for(const m of men){m.clip=null;m.fight=true}const two=cur==='fight';$('head').textContent=two?'Two men':'One man';$('scrub').hidden=two;$('lm').hidden=two;$('again').hidden=!two;$('who').children[1].hidden=!two;$('who').children[0].firstChild.textContent=two?'Left':'Man';
   if(!two){const l=Object.keys(solo.set.moves);$('move').replaceChildren(...l.map(k=>new Option(say(k),k,false,k===cur)))}}
-const say=k=>solo&&Fence.KIND[kinds[0]].arm==='spear'&&SPEAR[k]||SAY[k];
+const say=k=>solo&&Fence.KIND[kinds[0]].w==='w_spear'&&SPEAR[k]||SAY[k];
 const long=()=>solo.set.moves[cur].T+.35;
 /* one frame of the world: the men where fence.js or the slider puts them, then the game's own step for cloth and sparks */
 function put(dt=1/60){if(S){if(dt>1e-3){Fence.step(dt);for(const m of men)if(m.wh&&S.t>m.wh){m.wh=0;if(F.sound)F.sound.play('whoosh',{x:m.x,y:m.y,v:.3,r:1.05})}}}

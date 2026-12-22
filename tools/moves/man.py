@@ -28,11 +28,13 @@ def fk(q):
     return dict(Rp=Rp,Rc=Rc,hip=hip,O=O,R=R,L=L,head=O+Rc@jnp.array([0,.03,.76]))
 # ---- weights: kilograms at points
 # kilograms along each weapon, by metres from the middle of the grip (minus is behind the hand)
-ARMS=dict(sword=[(-.12,.38),(.05,.36),(.25,.20),(.50,.15),(.78,.10)],axe=[(-.15,.12),(.10,.13),(.35,.13),(.58,.72)],mace=[(-.15,.14),(.10,.16),(.35,.15),(.60,.85)],spear=[(-.90,.25),(-.45,.28),(.0,.30),(.45,.28),(.90,.25),(1.25,.34)])
+ARMS=dict(sword=[(-.12,.38),(.05,.36),(.25,.20),(.50,.15),(.78,.10)],axe=[(-.15,.12),(.10,.13),(.35,.13),(.58,.72)],mace=[(-.15,.14),(.10,.16),(.35,.15),(.60,.85)],spear=[(-.90,.25),(-.45,.28),(.0,.30),(.45,.28),(.90,.25),(1.25,.34)],great=[(-.32,.45),(-.08,.50),(.20,.45),(.55,.40),(1.0,.40)])
+SHIELD=[False]# a round board of .33 m held by its middle, 3.2 kg
 SWORD=list(ARMS['sword'])
 # a weapon for two hands: how far up the shaft from the right hand the left may hold (it may slide between)
-TWO=dict(spear=(.30,.78));both=[None]
-def take(w):SWORD[:]=ARMS[w];both[0]=TWO.get(w)
+TWO=dict(spear=(.30,.78),great=(-.34,-.20));both=[None]
+ALONG=dict(spear=(-.75,-.45,-.15,.25,.60,1.0),great=(-.30,.15,.40,.70,1.05));along=[None]
+def take(w,shield=False):SWORD[:]=ARMS[w];both[0]=None if shield else TWO.get(w);along[0]=ALONG.get(w,(-.13,.15,.35,.55,.80));SHIELD[0]=shield
 def grip2(f):
     """the left hand's hold on the shaft: 0 when the palm is on it with the thumb towards the point"""
     lo,hi=both[0];R,L=f['R'],f['L'];v=L['H']-R['H'];s=v@R['haft'];p=v-s*R['haft'];a=jnp.cross(L['h'],L['r'])
@@ -49,6 +51,9 @@ def masses(q,feet):
     for A in(f['R'],f['L']):
         add(A['S']+A['z1']*.08,1.2);add(A['S']+A['z1']*.21,1.1);add(A['E']+A['z2']*.06,.8);add(A['E']+A['z2']*.18,.6);add(A['H'],.5)
     for r,w in SWORD:add(f['R']['H']+f['R']['haft']*r,w)
+    if SHIELD[0]:
+        L=f['L'];c=L['H']+L['h']*.05;x=jnp.cross(L['r'],L['h'])
+        for u in(L['r'],-L['r'],x,-x):add(c+u*.20,.8)
     for i,s in((0,1),(1,-1)):
         j=h+Rp@jnp.array([.10*s,0,-.02]);a=feet[i,:3]+jnp.array([0,-.01,.05]);add(j+(a-j)*.38,7.5);add(j+(a-j)*.78,3.3);add(a,1.)
     return jnp.stack(pts),jnp.array(m)
@@ -74,7 +79,7 @@ def bad(f,q,feet,sword=True):
     two=both[0] is not None
     if two:c+=grip2(f)
     if sword:
-        for r in((-.75,-.45,-.15,.25,.60,1.0) if two else (-.13,.15,.35,.55,.80)):
+        for r in along[0]:
             p=R['H']+R['haft']*r;c+=120*trunk(p,.04)+300*ball(p,f['head'],.22)
             for k in(() if two else (0,.12,.22)):c+=300*ball(p,L['E']+L['z2']*k,.10)
             for i,s in((0,1.),(1,-1.)):
@@ -82,6 +87,12 @@ def bad(f,q,feet,sword=True):
                 for k in(.15,.4,.7):c+=250*ball(p,j+(a-j)*k+jnp.array([0,.05,0]),.14)
     for k in(0,.12,.25):
         for l in(0,.12,.25):c+=300*ball(R['E']+R['z2']*k,L['E']+L['z2']*l,.105)
+    if SHIELD[0]:# his own shield: his arm and blade go round it, and its rim stays off his body
+        n=L['h'];C=L['H']+n*.05;x=jnp.cross(L['r'],n)
+        def board(p,m):v=p-C;d=v@n;l=jnp.sqrt(((v-d*n)**2).sum()+1e-9);return jax.nn.relu(1-jnp.sqrt((d/(.06+m))**2+(l/(.32+m))**2+1e-9))**2
+        for q_ in(R['E'],R['E']+R['z2']*.13,R['H']):c+=60*board(q_,.05)
+        for r in along[0]:c+=60*board(R['H']+R['haft']*r,.02)
+        for u in(L['r'],-L['r'],x,-x):c+=60*trunk(C+u*.28,.0)+60*ball(C+u*.28,f['head'],.14)
     for i,s in((0,1.),(1,-1.)):# legs neither overstretched nor squashed
         j=f['hip']+f['Rp']@jnp.array([.10*s,0,-.02]);l=jnp.sqrt(((j-feet[i,:3]-jnp.array([0,-.01,.05]))**2).sum());c+=400*(jax.nn.relu(l-.845)**2+jax.nn.relu(.60-l)**2)
     return c

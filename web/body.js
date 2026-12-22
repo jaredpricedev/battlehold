@@ -128,14 +128,14 @@ const BI=[0,1,2].map(s=>{const f=new Float32Array(RW),on=RIG.on;RIG.on=false;f.s
 const LIMB=[0,0,0,1,1,1,1,1,1,0,1,1,0,0,0,0];
 function solve(m,row,out){
   if(row>=0&&m.svx===m.x&&m.svy===m.y&&m.svh===m.h)return pack(m,row,out);/* nothing has moved him since the step: the frames are there already, and for a man seen less often they are the ones to show */
-  const f=m.jq?RIG.q(m):frames(m.P,m.st,m.fl,m.fr,m.cl,m.sw||1,m.lh||0,m.rig,kind(m)),M=m.M,k=m.k||1;const a=m.h-Math.PI/2,ca=cos(a),sa=sin(a),fa=m.fall,cf=cos(fa),sf=sin(fa),lift=.13*k*Math.min(1,Math.abs(fa)/1.5)*(fa<0?1.25:1)+(m.z||0)+(m.air||0),sl=m.slide*k,X=m.x,Y=m.y;
+  const f=m.jq?m.jw<1?RIG.over(frames(m.P,m.st,m.fl,m.fr,m.cl,m.sw||1,m.lh||0,m.rig,kind(m)),RIG.q(m),m.jw):RIG.q(m):frames(m.P,m.st,m.fl,m.fr,m.cl,m.sw||1,m.lh||0,m.rig,kind(m)),M=m.M,k=m.k||1;const a=m.h-Math.PI/2,ca=cos(a),sa=sin(a),fa=m.fall,cf=cos(fa),sf=sin(fa),lift=.13*k*Math.min(1,Math.abs(fa)/1.5)*(fa<0?1.25:1)+(m.z||0)+(m.air||0),sl=m.slide*k,X=m.x,Y=m.y;
   for(let o=0;o<192;o+=12){
     for(let i=o;i<o+9;i+=3){const x=f[i]*k,y=f[i+1]*k,z=f[i+2]*k,y1=cf*y-sf*z+0;M[i]=ca*x-sa*y1+0;M[i+1]=sa*x+ca*y1+0;M[i+2]=sf*y+cf*z+0}
     const x=f[o+9]*k,y=f[o+10]*k,z=f[o+11]*k,y1=cf*y-sf*z+sl;M[o+9]=ca*x-sa*y1+X;M[o+10]=sa*x+ca*y1+Y;M[o+11]=sf*y+cf*z+lift}
   if(row>=0)pack(m,row,out)}
 /* the frames as the bones texture wants them: against the bind pose, three rows of four a joint. near false: only the joints the far meshes use */
 function pack(m,row,out,near=true){const M=m.M,B=BI[m.st],bk=m.bk||1,hd=m.hd||1,rb=sq(bk),end=near?NB:NF,at=row*RW,r=m.rig,kd=kind(m),lh=m.lh||0;
-  extra(M,m.st,m.k||1,kd,lh,kd&1?r?r.R?1-r.fr:r.bow!=null&&r.bw>0?1-r.bw:1:1:0,lh||kd&6?r&&r.R?1-r.fl:1:0,near,m.hrl||(m.hrl=new Float64Array([0,0,-9,-9])),typeof Fight!=='undefined'?Fight.T:0,m.jq?m.jh:null);
+  extra(M,m.st,m.k||1,kd,lh,kd&1?r?r.R?1-r.fr:r.bow!=null&&r.bw>0?1-r.bw:1:1:0,lh||kd&6?r&&r.R?1-r.fl:1:0,near,m.hrl||(m.hrl=new Float64Array([0,0,-9,-9])),typeof Fight!=='undefined'?Fight.T:0,m.jq&&!(m.jw<.5)?m.jh:null);
   for(let b=0;b<end;b++){const o=b*12,t=at+o,N=b<16?M:E;if(b===13||b===14){for(let k=0;k<3;k++){out[t+k*4]=M[o+k];out[t+k*4+1]=M[o+3+k];out[t+k*4+2]=M[o+6+k];out[t+k*4+3]=M[o+9+k]}continue}
     const u=b===2?hd:b<2||b>15||LIMB[b]||b===15?bk:rb,v=b===15?1:u,w=b===2?hd:1;for(let k=0;k<3;k++){const A=N[o+k]*u,C=N[o+3+k]*v,D=N[o+6+k]*w,e=A*B[o]+C*B[o+3]+D*B[o+6],g=A*B[o+1]+C*B[o+4]+D*B[o+7],h=A*B[o+2]+C*B[o+5]+D*B[o+8];out[t+k*4]=e;out[t+k*4+1]=g;out[t+k*4+2]=h;out[t+k*4+3]=N[o+9+k]-(e*B[o+9]+g*B[o+10]+h*B[o+11])}}}
 /* point given in a joint's own space to the world, after solve() */

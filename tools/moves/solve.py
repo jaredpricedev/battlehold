@@ -26,7 +26,7 @@ def guard(g={}):
     def cost(q):
         f=fk(q);R,L=f['R'],f['L'];X,m=masses(q,ft);com=(X*m[:,None]).sum(0)/m.sum();aim=n_(V('aim',[-.02,1.75,1.42])-R['H'])
         c=bad(f,q,ft)*30+ease(q)*.35+200*((com[:2]-V('com',[-.01,.02]))**2).sum()+120*((R['haft']-aim)**2).sum()/2+40*((R['edge']-n_(jnp.array([.25,.3,-1.])))**2).sum()/2
-        c+=60*((R['H']-V('hand',[.20,.46,1.04]))**2).sum()+45*((L['H']-V('left',[-.10,.26,1.17]))**2).sum()+sum(40*(q[i]-v)**2 for i,v in CX)+6*((L['h']-n_(jnp.array([.35,.75,.45])))**2).sum()+30*(q[2]-g.get('hip',.875))**2+3*(q[3]+q[6]-g.get('turn',.50))**2+6*(f['Rc'][2,1]+g.get('lean',.09))**2
+        c+=60*((R['H']-V('hand',[.20,.46,1.04]))**2).sum()+45*((L['H']-V('left',[-.10,.26,1.17]))**2).sum()+sum(40*(q[i]-v)**2 for i,v in CX)+g.get('facew',6)*((L['h']-n_(V('face',[.35,.75,.45])))**2).sum()+30*(q[2]-g.get('hip',.875))**2+3*(q[3]+q[6]-g.get('turn',.50))**2+6*(f['Rc'][2,1]+g.get('lean',.09))**2
         T=jax.vjp(lambda q:masses(q,ft)[0],q)[1](m[:,None]*G)[0];return c+.6*((T/ST)[6:]**2).sum()
     q=np.zeros(NQ);q[2]=.88;q[3]=.3;q[14]=q[24]=1.4;q[18]=1.05;fg=jax.jit(jax.value_and_grad(cost))
     r=minimize(lambda x:[np.asarray(v,float) for v in fg(x)],q,jac=True,method='L-BFGS-B',options=dict(maxiter=600));return r.x,r.fun
@@ -63,10 +63,12 @@ def solve(mv,q0,n=None,it=700,log=False):
             if 'point' in h:c+=5*w*((R['haft'][i]-n_(jnp.array(h['point'],float)))**2).sum()
             if 'edge' in h:c+=5*w*((R['edge'][i]-n_(jnp.array(h['edge'],float)))**2).sum()
             if 'hand' in h:c+=60*w*((R['H'][i]-jnp.array(h['hand'],float))**2).sum()
-            if 'left' in h:c+=60*w*((f['L']['H'][i]-jnp.array(h['left'],float))**2).sum()
+            if 'left' in h:
+                j=ti(h['t']+h.get('hold',0))+1;c+=60*w*((f['L']['H'][i:j]-jnp.array(h['left'],float))**2).mean(0).sum()
+                if 'face' in h:c+=9*w*((f['L']['h'][i:j]-n_(jnp.array(h['face'],float)))**2).mean(0).sum()
             if 'lean' in h:c+=8*w*(f['Rc'][i][2,1]+h['lean'])**2
             if h.get('still'):c+=.6*w*(((R['H'][i+1]-R['H'][i-1])/(2*DT))**2).sum()
-            if 'hold' in h:
+            if 'hold' in h and 'hand' in h:
                 j=ti(h['t']+h['hold']);c+=60*w*((R['H'][i:j]-jnp.array(h['hand'],float))**2).mean(0).sum()+5*w*((R['haft'][i:j]-n_(jnp.array(h['point'],float)))**2).mean(0).sum()
         o['task']=c;return {k:v*kw.get(k,1.) for k,v in o.items()}
     val=jax.jit(jax.value_and_grad(lambda x:sum(parts(x).values())));x=np.zeros(nx+(n*3 if two else 0));t0=time.time();r=minimize(lambda x:[np.asarray(v,float) for v in val(x)],x,jac=True,method='L-BFGS-B',options=dict(maxiter=it,maxfun=it*2,maxcor=25))
@@ -79,7 +81,7 @@ def main():
     global GUARD_FEET
     here=os.path.dirname(os.path.abspath(__file__));out=os.path.join(here,'..','..','web','moves.json');tmp=os.environ.get('MOVES_TMP') or os.path.join(here,'build');os.makedirs(tmp,exist_ok=True);a=sys.argv[1:];P=lambda n,e='json':os.path.join(tmp,n.replace('/','_')+'.'+e)
     if a and a[0]=='--one':
-        way,k=a[1].split('/');w=WAYS[way];man.take(w.get('arm','sword'));GUARD_FEET=np.array(w['stand'],float)
+        way,k=a[1].split('/');w=WAYS[way];man.take(w.get('arm','sword'),w.get('shield',False));GUARD_FEET=np.array(w['stand'],float)
         if k=='guard':q,c=guard(w['guard']);np.save(P(a[1],'npy'),q);print(way,'guard',round(c,3),flush=True);return
         mv=moves(way)[k];r=solve({**mv,'name':a[1],'way':w},np.load(P(way+'/guard','npy')),n=N,it=int(os.environ.get('ITER','400')))
         json.dump(dict(T=r['T'],hit=mv['hit'],C=r['C'].round(3).ravel().tolist(),steps=[list(s) for s in mv.get('steps',[])]),open(P(a[1]),'w'));return

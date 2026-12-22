@@ -1,7 +1,7 @@
 // The man told by his joints (web/joints.js): is he the same man in the page as in the solver, does every move do what it must, and does no joint go past what a body can do?
 // Then the same measure on the fights as they are, told by hand positions: how often an arm is somewhere no arm goes. node tools/moves/check.js [seconds]
 globalThis.self=globalThis;const fs=require('fs'),web=__dirname+'/../../web/',{spawnSync}=require('child_process');
-const files=[...fs.readFileSync(web+'index.html','utf8').matchAll(/<script src="(.*?)\.js"/g)].map(m=>m[1]).filter(f=>!['paint','mat','light','draw','land','fx2','gore','main','joints','fence'].includes(f));files.splice(files.indexOf('body')+1,0,'joints');
+const files=[...fs.readFileSync(web+'index.html','utf8').matchAll(/<script src="(.*?)\.js"/g)].map(m=>m[1]).filter(f=>!['paint','mat','light','draw','land','fx2','gore','main','joints','fence','duel'].includes(f));files.splice(files.indexOf('body')+1,0,'joints');
 (0,eval)(files.map(f=>fs.readFileSync(web+f+'.js','utf8')).join('\n')+';Object.assign(globalThis,{Fight,Body,Joints})');
 const F=Fight,B=Body,J=JSON.parse(fs.readFileSync(web+'moves.json','utf8'));let bad=0;const say=(ok,t)=>{if(!ok)bad++;console.log((ok?'  ok  ':'  BAD ')+t)};
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],len=a=>Math.hypot(...a),nrm=a=>{const l=len(a)||1;return a.map(v=>v/l)},crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -9,7 +9,7 @@ const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+
 const Z0=nrm([.25,.60,-.76]),Y0=(()=>{const y=[-.30,.55,1],d=dot(y,Z0);return nrm(y.map((v,i)=>v-Z0[i]*d))})();
 function read(M,i){const o=i?60:36,g=i?1:-1,col=(o,c)=>nrm([M[o+c*3],M[o+c*3+1],M[o+c*3+2]]),C=[0,1,2].map(c=>col(12,c)),inC=v=>[dot(v,C[0])*g,dot(v,C[1]),dot(v,C[2])],z=inC(col(o,2)),f=inC(col(o+12,2)),bend=Math.acos(Math.max(-1,Math.min(1,dot(z,f))));
   /* the shortest turn from ease to this arm carries the ease's own fold with it; how far off is the real fold? */
-  const ax=crs(Z0,z),s=len(ax),c=dot(Z0,z),k=1/(1+c+1e-6),rot=v=>{const a=crs(ax,v),b=crs(ax,a);return v.map((x,i)=>x+a[i]+b[i]*k)},y=rot(Y0),p=nrm(f.map((v,i)=>v-z[i]*dot(f,z))),tw=bend<.25?0:Math.atan2(dot(crs(y,p),z),dot(y,p));
+  const ax=crs(Z0,z),s=len(ax),c=dot(Z0,z),k=1/(1+c+1e-6),rot=v=>{const a=crs(ax,v),b=crs(ax,a);return v.map((x,i)=>x+a[i]+b[i]*k)},y=rot(Y0),p=nrm(f.map((v,i)=>v-z[i]*dot(f,z))),tw=bend<.45/* an arm all but straight: its turn is the forearm's as much as the shoulder's, and tells nothing */?0:Math.atan2(dot(crs(y,p),z),dot(y,p));
   return{z,bend,tw,wing:i||1?dot(col(o,2),[0,0,1]):0}}
 /* past the limits: turned further than a shoulder turns, behind his back, across his chest, folded too far */
 const past=a=>Math.abs(a.tw)>1.13||a.z[1]<-.55||a.z[0]<-.52||a.bend>2.6;

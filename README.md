@@ -40,7 +40,9 @@ Men, clips and duels are each made with all their fields at once (`LATE`, `CLIP`
 |---|---|
 | `web/index.html`, `web/main.js` | Page, scenes, camera and controls |
 | `web/paint.js`, `web/draw.js`, `web/body.js` | WebGL2 renderer, drawing and the body skinning |
-| `web/one.html`, `web/joints.js`, `web/fence.js`, `web/moves.json` | Two men on an empty field, told by the angles of their joints, whose blades really meet. New moves are made right here before they go into the fight; see "New fighters" below |
+| `web/joints.js`, `web/fence.js`, `web/moves.json` | Men told by the angles of their joints, whose blades and shields really meet; see "New fighters" below |
+| `web/duel.js` | Puts those men into the page's duels: what a blow does, and the way over to a fall and back. Must load last before `main.js` |
+| `web/one.html` | Two of them on an empty field, any weapon against any other. New moves are looked at here before they go into the game |
 | `web/lod.js` | Makes the lighter copies of every mesh, in a worker while the page loads |
 | `web/pace.js` | Keeps the frame rate by changing how many pixels are drawn |
 | `web/men.json`, `web/world.json`, `web/men_extra.json` | Pre-built meshes: men, gear, the castle, props |
@@ -91,7 +93,8 @@ Run these from anywhere with Node 18 or newer:
 | `node tools/campaign/check.js` | Campaign rules without a screen: promotion, trophies, old saves, rivals over 200 days; every sound the page asks for is in the bank, level and click-free |
 | `node tools/close.js [bouts]` | Headbutts, tackles, kicks, shoves and shield blows: how far each ends from the man it hits, and how deep the two bodies overlap. `NOCONTACT=1` runs it without `contact.js`, `--move=tackle` picks moves, `--when` shows the timing |
 | `node tools/moves/check.js` | The new fighters' moves: joints stay inside what a body can do, planted feet stay put, the page and the solver agree. Also prints how often arms in the present fights go past those limits. It must print `bad 0` |
-| `node tools/moves/fence.js [seconds]` | The new fighters against each other, eleven pairings: do the blades touch when they should, does nothing pass through anything. It must print `bad 0` |
+| `node tools/moves/fence.js [seconds]` | The new fighters against each other, every weapon: do the blades touch when they should, does nothing pass through anything, shields too. Name kinds (`rawS,spear`) to run a few; `SIZES=1` puts a huge man against a small one. It must print `bad 0` |
+| `node tools/duel.js [duels] [seed] [ranks]` | The page's real duels, fought to the death: does each one end, does nobody jump or stretch, who wins and how long it takes. `2,0` sets legend against recruit, `old` runs the duel as it was, for comparison. It must print `bad 0` |
 | `python3 tools/moves/solve.py [way/move or way]` | Works the moves out again and writes `web/moves.json` (needs jax and scipy; about a minute a move, four at a time) |
 | `python3 tools/sound/make.py` | Rebuilds the sound bank from the recordings in `tools/sound/src` (needs numpy, scipy and ffmpeg). `--look=x.png clash punch` also draws the takes of those kinds |
 
@@ -117,15 +120,19 @@ The fight works with 16 joints (`m.M`, from `Body.solve`). The drawn man has 33:
 
 ## New fighters
 
-The fight's men are told where their hands are, and the rest of each arm is guessed from that. In a move, an arm is past what a shoulder can do about a quarter of the time (`tools/moves/check.js`).
+Everywhere but in a duel, the men are told where their hands are, and the rest of each arm is guessed from that. In a move, an arm is past what a shoulder can do about a quarter of the time (`tools/moves/check.js`).
 
-`web/one.html` shows the other way. A man has 28 joint angles, each kept inside a body's limits, and the weapon follows from the hand that holds it. Nobody types in poses and nothing is motion captured. `tools/moves/moves.py` says only what a move must achieve: where the edge is at the moment of the blow, which way and how fast it moves, and where the feet step. `tools/moves/solve.py` finds the least-effort movement of a body with weight that does it, starting and ending on guard. For a spear, both hands stay on the shaft and share its load.
+The duels, the legend duel and the muster's ring go the other way. A man has 28 joint angles, each kept inside a body's limits, and the weapon follows from the hand that holds it. Nobody types in poses and nothing is motion captured. `tools/moves/moves.py` says only what a move must achieve: where the edge is at the moment of the blow, which way and how fast it moves, and where the feet step. `tools/moves/solve.py` finds the least-effort movement of a body with weight that does it, starting and ending on guard. With a spear or a two-handed weapon, both hands stay on the shaft and share its load.
 
-**Skill.** There are three ways of moving with a sword: `raw`, `master` and `gift` (`WAYS` in `moves.py`). They differ in guard, stance, what is clenched, how far the wind-up goes and when the foot lands. The blow falls at the same fraction of every move, so any mix of two ways is a move again: a soldier is 62% of the way from raw to master, and a gifted recruit drifts towards master while he fights.
+**Skill.** There are three ways of moving with a sword: `raw`, `master` and `gift` (`WAYS` in `moves.py`). A shield (`S`), a spear with a shield (`P`) and a weapon in two hands (`2`) have their own versions, such as `masterS`. They differ in guard, stance, what is clenched, how far the wind-up goes and when the foot lands. The blow falls at the same fraction of every move, so any mix of two ways is a move again: a soldier is 62% of the way from raw to master, and a gifted recruit drifts towards master while he fights.
 
 **Blades that meet.** `web/fence.js` runs the fight. A blow's path is known, so a parry is aimed at where that blade will be. The clash goes through both arms as an impulse, and after it neither blade may pass through the other or sink into a man.
 
-A man with `m.jq` set is drawn this way, and any other man as before. The battles do not use it yet.
+A blow can also be taken on the shield or a second blade; the board is driven back by it. No weapon passes through its owner's own shield.
+
+**In the game.** `web/fence.js` decides who strikes, what is parried and what lands. `web/fight.js` still deals the wound, wears out the shield, wakes a gift and kills. Falls, deaths and cheers are the old clips: `web/duel.js` writes the man's pose into the old numbers, and his bones cross over in a fifth of a second (`m.jw`). A man who has lost a limb, an archer, or a man the player holds fights the old way, and so does whoever faces him. `?oldduel` in the address brings the old duel back.
+
+A man with `m.jq` set is drawn the new way, and any other man as before. Battles, bands and the campaign do not use it yet.
 
 ## Rebuilding the meshes
 
