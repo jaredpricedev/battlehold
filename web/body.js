@@ -98,7 +98,7 @@ function half(o,xx,xy,xz,ax,ay,az,bx,by,bz,k,x,y,z){/* a hinge: halfway between 
 function swing(o,dx,dy,dz,g,ax,ay,az,bx,by,bz,cx,cy,cz,k,x,y,z){/* the frame that goes with an arm pointing to d, told in the collarbone's own axes a b c */
   const s=1/(1+RF[0]*dx+RF[1]*dy+RF[2]*dz+1e-3),h=(dx*R1[0]+dy*R1[1]+dz*R1[2])*s;let ux=R1[0]-h*(RF[0]+dx),uy=R1[1]-h*(RF[1]+dy),uz=R1[2]-h*(RF[2]+dz);const e=ux*dx+uy*dy+uz*dz;ux-=dx*e;uy-=dy*e;uz-=dz*e;const l=1/(sq(ux*ux+uy*uy+uz*uz)||1);ux*=l;uy*=l;uz*=l;
   const vx=dy*uz-dz*uy,vy=dz*ux-dx*uz,vz=dx*uy-dy*ux,w=(p,q,r,i)=>{p*=g;E[i]=(ax*p+bx*q+cx*r)*k;E[i+1]=(ay*p+by*q+cy*r)*k;E[i+2]=(az*p+bz*q+cz*r)*k};w(ux,uy,uz,o);w(vx,vy,vz,o+3);w(dx,dy,dz,o+6);E[o+9]=x;E[o+10]=y;E[o+11]=z}
-function extra(M,st,k,kd,lh,gr,gl,near,mem,T){const q=1/k;
+function extra(M,st,k,kd,lh,gr,gl,near,mem,T,qh){const q=1/k;
   {/* waist: a bow from the hips to the bottom of the chest */let zx=M[6]+M[18],zy=M[7]+M[19],zz=M[8]+M[20];const l=1/(sq(zx*zx+zy*zy+zz*zz)||1);zx*=l;zy*=l;zz*=l;let yx=M[3]+M[15],yy=M[4]+M[16],yz=M[5]+M[17];const d=yx*zx+yy*zy+yz*zz;yx-=zx*d;yy-=zy*d;yz-=zz*d;const n=1/(sq(yx*yx+yy*yy+yz*yz)||1);yx*=n;yy*=n;yz*=n;
     set(E,192,(yy*zz-yz*zy)*k,(yz*zx-yx*zz)*k,(yx*zy-yy*zx)*k,yx*k,yy*k,yz*k,zx*k,zy*k,zz*k,(M[9]+M[21]+M[18]*CHP)*.5+(M[6]-M[18])*CHP*.125,(M[10]+M[22]+M[19]*CHP)*.5+(M[7]-M[19])*CHP*.125,(M[11]+M[23]+M[20]*CHP)*.5+(M[8]-M[20])*CHP*.125)}
   for(let i=0;i<2;i++){const g=i?1:-1,o=i?60:36,u=o+12,c=(17+i)*12,X=M[21]+M[12]*g*SCX+M[15]*SCY+M[18]*SCZ,Y=M[22]+M[13]*g*SCX+M[16]*SCY+M[19]*SCZ,Z=M[23]+M[14]*g*SCX+M[17]*SCY+M[20]*SCZ,sx=M[o+9],sy=M[o+10],sz=M[o+11];
@@ -107,8 +107,10 @@ function extra(M,st,k,kd,lh,gr,gl,near,mem,T){const q=1/k;
     /* hand */const zx=M[u+6]*q,zy=M[u+7]*q,zz=M[u+8]*q,xx=M[u]*q,xy=M[u+1]*q,xz=M[u+2]*q,w=i?gr:gl,n=i||lh?171:(kd&6)===2?156:(kd&6)===4?159:162,yx=zy*xz-zz*xy,yy=zz*xx-zx*xz,yz=zx*xy-zy*xx;
     let r=0,hx=zx,hy=zy,hz=zz;if(w>.01){wrist(zx,zy,zz,xx,xy,xz,M[n]*q,M[n+1]*q,M[n+2]*q,w);hx=hnd[0];hy=hnd[1];hz=hnd[2];
       /* how far the forearm has rolled: the way across the palm, with the bend of the wrist taken out */const a=hnd[3],b=hnd[4],c=hnd[5],e=(a*zx+b*zy+c*zz)/(1+hx*zx+hy*zy+hz*zz),x=a-(hx+zx)*e,y=b-(hy+zy)*e,z=c-(hz+zz)*e;r=Math.atan2(x*xx+y*xy+z*xz,x*yx+y*yy+z*yz)*w}
+    /* a man told by his joints (joints.js) has said how his hands lie */
+    if(qh){const j=i*3,s=sin(qh[j]),c=cos(qh[j]),d=qh[j+1],e=qh[j+2],a=cos(d)*cos(e),b=sin(d)*cos(e),n=sin(e)*g;r=qh[j];hx=zx*a+(yx*c+xx*s)*b+(xx*c-yx*s)*n;hy=zy*a+(yy*c+xy*s)*b+(xy*c-yy*s)*n;hz=zz*a+(yz*c+xz*s)*b+(xz*c-yz*s)*n}
     /* the roll of each forearm as it was last drawn: a changed grip takes a moment */
-    if(mem){const d=T-mem[2+i];if(d>=0&&d<.25)r=mem[i]+(r-mem[i])*(1-Math.exp(-d*28));mem[i]=r;mem[2+i]=T}
+    else if(mem){const d=T-mem[2+i];if(d>=0&&d<.25)r=mem[i]+(r-mem[i])*(1-Math.exp(-d*28));mem[i]=r;mem[2+i]=T}
     const co=cos(r),si=sin(r),rx=xx*si+yx*co,ry=xy*si+yy*co,rz=xz*si+yz*co,d=(rx*hx+ry*hy+rz*hz)/(1+hx*zx+hy*zy+hz*zz);let px=rx-(hx+zx)*d,py=ry-(hy+zy)*d,pz=rz-(hz+zz)*d;const l=1/(sq(px*px+py*py+pz*pz)||1);px*=l;py*=l;pz*=l;
     const ex=M[u+9],ey=M[u+10],ez=M[u+11],fl=(.28-WR)*k;
     set(E,(19+i)*12,(py*hz-pz*hy)*k,(pz*hx-px*hz)*k,(px*hy-py*hx)*k,px*k,py*k,pz*k,hx*k,hy*k,hz*k,ex+zx*fl+hx*WR*k,ey+zy*fl+hy*WR*k,ez+zz*fl+hz*WR*k);
@@ -126,14 +128,14 @@ const BI=[0,1,2].map(s=>{const f=new Float32Array(RW),on=RIG.on;RIG.on=false;f.s
 const LIMB=[0,0,0,1,1,1,1,1,1,0,1,1,0,0,0,0];
 function solve(m,row,out){
   if(row>=0&&m.svx===m.x&&m.svy===m.y&&m.svh===m.h)return pack(m,row,out);/* nothing has moved him since the step: the frames are there already, and for a man seen less often they are the ones to show */
-  const f=frames(m.P,m.st,m.fl,m.fr,m.cl,m.sw||1,m.lh||0,m.rig,kind(m)),M=m.M,k=m.k||1;const a=m.h-Math.PI/2,ca=cos(a),sa=sin(a),fa=m.fall,cf=cos(fa),sf=sin(fa),lift=.13*k*Math.min(1,Math.abs(fa)/1.5)*(fa<0?1.25:1)+(m.z||0)+(m.air||0),sl=m.slide*k,X=m.x,Y=m.y;
+  const f=m.jq?RIG.q(m):frames(m.P,m.st,m.fl,m.fr,m.cl,m.sw||1,m.lh||0,m.rig,kind(m)),M=m.M,k=m.k||1;const a=m.h-Math.PI/2,ca=cos(a),sa=sin(a),fa=m.fall,cf=cos(fa),sf=sin(fa),lift=.13*k*Math.min(1,Math.abs(fa)/1.5)*(fa<0?1.25:1)+(m.z||0)+(m.air||0),sl=m.slide*k,X=m.x,Y=m.y;
   for(let o=0;o<192;o+=12){
     for(let i=o;i<o+9;i+=3){const x=f[i]*k,y=f[i+1]*k,z=f[i+2]*k,y1=cf*y-sf*z+0;M[i]=ca*x-sa*y1+0;M[i+1]=sa*x+ca*y1+0;M[i+2]=sf*y+cf*z+0}
     const x=f[o+9]*k,y=f[o+10]*k,z=f[o+11]*k,y1=cf*y-sf*z+sl;M[o+9]=ca*x-sa*y1+X;M[o+10]=sa*x+ca*y1+Y;M[o+11]=sf*y+cf*z+lift}
   if(row>=0)pack(m,row,out)}
 /* the frames as the bones texture wants them: against the bind pose, three rows of four a joint. near false: only the joints the far meshes use */
 function pack(m,row,out,near=true){const M=m.M,B=BI[m.st],bk=m.bk||1,hd=m.hd||1,rb=sq(bk),end=near?NB:NF,at=row*RW,r=m.rig,kd=kind(m),lh=m.lh||0;
-  extra(M,m.st,m.k||1,kd,lh,kd&1?r?r.R?1-r.fr:r.bow!=null&&r.bw>0?1-r.bw:1:1:0,lh||kd&6?r&&r.R?1-r.fl:1:0,near,m.hrl||(m.hrl=new Float64Array([0,0,-9,-9])),typeof Fight!=='undefined'?Fight.T:0);
+  extra(M,m.st,m.k||1,kd,lh,kd&1?r?r.R?1-r.fr:r.bow!=null&&r.bw>0?1-r.bw:1:1:0,lh||kd&6?r&&r.R?1-r.fl:1:0,near,m.hrl||(m.hrl=new Float64Array([0,0,-9,-9])),typeof Fight!=='undefined'?Fight.T:0,m.jq?m.jh:null);
   for(let b=0;b<end;b++){const o=b*12,t=at+o,N=b<16?M:E;if(b===13||b===14){for(let k=0;k<3;k++){out[t+k*4]=M[o+k];out[t+k*4+1]=M[o+3+k];out[t+k*4+2]=M[o+6+k];out[t+k*4+3]=M[o+9+k]}continue}
     const u=b===2?hd:b<2||b>15||LIMB[b]||b===15?bk:rb,v=b===15?1:u,w=b===2?hd:1;for(let k=0;k<3;k++){const A=N[o+k]*u,C=N[o+3+k]*v,D=N[o+6+k]*w,e=A*B[o]+C*B[o+3]+D*B[o+6],g=A*B[o+1]+C*B[o+4]+D*B[o+7],h=A*B[o+2]+C*B[o+5]+D*B[o+8];out[t+k*4]=e;out[t+k*4+1]=g;out[t+k*4+2]=h;out[t+k*4+3]=N[o+9+k]-(e*B[o+9]+g*B[o+10]+h*B[o+11])}}}
 /* point given in a joint's own space to the world, after solve() */
