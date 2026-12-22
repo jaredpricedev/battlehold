@@ -62,7 +62,8 @@ Men, clips and duels are each made with all their fields at once (`LATE`, `CLIP`
 | `web/contact.js` | Makes blows without a blade land on the man: the last step in, the lean, and the hand, brow or shoulder brought to where they touch; a tackler holds on, drives and goes down with his man. Must load after `solid.js` |
 | `web/orders.js`, `web/field.js` | Company orders, morale and the possessed captain; wooden hurdles that can be broken |
 | `web/hud.js`, `web/inspector.js` | The control row, camera rail and touch pad; the combat inspector |
-| `web/sound.js` | Synthesized sound: a bank of short sounds, layered by weapon, target and force |
+| `web/sound.js`, `web/sounds.mp3`, `web/sounds.json` | Sound: short takes made from recordings of steel, wood, mail, bodies and boots, layered by weapon, target and force; the MP3 holds them all, the JSON says where each one is |
+| `web/credits.txt` | Who recorded the sounds and under what licence. Some ask to be named, so ship this file with the game |
 | `web/campaign.html`, `web/camp_state.js` | Campaign page and the shared rules: coin, wages, renown, trust, men, death and succession, saving |
 | `web/camp_world.js` | The painted map: world generation, travel, time, encounters |
 | `web/camp_towns.js` | The interface: start screen, top bar, roster, chronicle, village, town, castle and camp screens |
@@ -86,8 +87,9 @@ Run these from anywhere with Node 18 or newer:
 | `node tools/sim.js 200` | The original duel test |
 | `node tools/battle.js battle 12` | Milliseconds per step of any of the page's scenes, with a hash of the whole fight. A change that should only be faster must leave the hash alone; `--cam` adds the page's camera, and with it the saving on men seen small or not at all; `--vs=DIR` compares another checkout by turns |
 | `node tools/rounds.js` | Focused checks of orders, shields, hooks, the inspector and campaign wear |
-| `node tools/campaign/check.js` | Campaign rules without a screen: promotion, trophies, old saves, rivals over 200 days; every sound finite and click-free |
+| `node tools/campaign/check.js` | Campaign rules without a screen: promotion, trophies, old saves, rivals over 200 days; every sound the page asks for is in the bank, level and click-free |
 | `node tools/close.js [bouts]` | Headbutts, tackles, kicks, shoves and shield blows: how far each ends from the man it hits, and how deep the two bodies overlap. `NOCONTACT=1` runs it without `contact.js`, `--move=tackle` picks moves, `--when` shows the timing |
+| `python3 tools/sound/make.py` | Rebuilds the sound bank from the recordings in `tools/sound/src` (needs numpy, scipy and ffmpeg). `--look=x.png clash punch` also draws the takes of those kinds |
 
 The page tools (`tq.py`, `film.py`, `fcap.py`, `t15.py`) use Python with Playwright and Pillow, and serve `web/` themselves. `python3 tools/tq.py` runs every scene in the page and reports the cost of each step.
 

@@ -37,6 +37,16 @@ for(let d=0;d<200;d++){C.S.over=null;C.S.coin=300;C.tick(24);
   for(const p of C.S.world.parties){assert(p.men.every(m=>m.st<3));if(p.kind==='rival'&&p.men.length)assert(p.men.some(m=>m.name===p.captain))}}
 console.log('A beaten rival gives ground, and every company keeps a captain');
 
-for(const n of Fight.soundNames){const b=Fight.soundTake(n);let top=0;for(const v of b){assert(Number.isFinite(v),n);top=Math.max(top,Math.abs(v))}
-  assert(top<=1.0001&&top>.9,n);if(n!=='feet'&&n!=='din')assert(Math.abs(b[0])<.1&&Math.abs(b[b.length-1])<.001,n)}
-console.log(Fight.soundNames.length+' sounds finite, level and silent at the end');
+{ // the sound bank: every sound the page asks for is there, whole, level, and ends in silence
+const I=JSON.parse(fs.readFileSync(web+'sounds.json','utf8')),mp3=fs.readFileSync(web+'sounds.mp3'),js=fs.readFileSync(web+'sound.js','utf8'),asked=new Set();
+for(const m of js.matchAll(/\b(?:play|at|on_|mk)\(([^,()]*(?:\([^)]*\))?[^,()]*)[,)]/g))for(const q of m[1].matchAll(/[?:(]?'([a-z]+)'/g))if(!/===?'$/.test(m[1].slice(0,q.index+1)))asked.add(q[1]);
+for(const n of asked)assert(I.cuts[n]?.length,'no takes of '+n);
+for(const n in I.cuts)assert(asked.has(n),n+' is in the bank but nothing plays it');
+let last=I.click,takes=0;for(const n in I.cuts)for(const[t,s]of I.cuts[n]){assert(t>last&&s>.04,n);last=t+s;takes++}assert(last<I.secs,'the last take runs past the file');
+const r=require('child_process').spawnSync('ffmpeg',['-v','error','-i',web+'sounds.mp3','-ac','1','-ar','44100','-f','f32le','-'],{maxBuffer:1<<28});
+if(r.error)console.log(takes+' takes of '+asked.size+' sounds listed (no ffmpeg here, so the recording itself was not opened)');
+else{const b=new Float32Array(r.stdout.buffer.slice(r.stdout.byteOffset,r.stdout.byteOffset+r.stdout.length)),N=s=>Math.round(s*44100);assert(b.length>=N(last));
+  let k=0;for(let i=0;i<N(.27);i++)if(Math.abs(b[i])>Math.abs(b[k]))k=i;const off=k-N(I.click);assert(Math.abs(off)<2300,'the click is not where it should be');
+  for(const n in I.cuts)for(const[t,s]of I.cuts[n]){let top=0,sum=0;const a=N(t)+off,e=N(t+s)+off;for(let i=a;i<e;i++){assert(Number.isFinite(b[i]),n);top=Math.max(top,Math.abs(b[i]));sum+=b[i]*b[i]}
+    assert(top>.06&&top<1.05,n+' peaks at '+top);if(!I.loops.includes(n))for(let i=e-32;i<e;i++)assert(Math.abs(b[i])<.02,n+' does not end in silence')}
+  console.log(takes+' takes of '+asked.size+' sounds finite, level and silent at the end ('+(mp3.length>>10)+' KB)')}}

@@ -1,0 +1,47 @@
+BATTLEHOLD: WHO RECORDED THE SOUNDS
+
+Every sound in the game is put together from the recordings below (tools/sound/make.py: cut, pitched, filtered and laid over each other).
+CC0 means the maker gave the recording away without conditions; the others ask to be named, which this file does.
+
+  CC0          https://creativecommons.org/publicdomain/zero/1.0/
+  CC BY 3.0    https://creativecommons.org/licenses/by/3.0/
+  CC BY 4.0    https://creativecommons.org/licenses/by/4.0/
+
+STEEL AND ARMOUR
+  Strikes on steel, a chain   dADDoiT, Mike Koenig, Marianne "Auria" Gagnon   CC BY 3.0   freesound.org/people/dADDoiT/sounds/49977, .../50048; soundbible.com/1106, /27, /559 (metal_clang in SuperTuxKart, whose notes give these as the likely originals)
+  Boots on a steel grate      Eelke                    CC BY 4.0   freesound.org/people/Eelke/sounds/462598
+  Keys                        LG                       CC BY 4.0   freesound.org/people/LG/sounds/73093
+  A blow on metal             Anthousai                CC0         freesound.org/people/Anthousai/sounds/406562
+  A steel door                Lunardrive               CC0         freesound.org/people/Lunardrive/sounds/48980
+  A knife drawn               freefire66, Qat          CC0         freesound.org/people/freefire66/sounds/175953, .../Qat/sounds/107590
+  Cartridges                  JohnDelayniKIng, lensflare8642   CC0   freesound.org/people/JohnDelayniKIng/sounds/147261, .../lensflare8642/sounds/145209
+  A latch                     Stephan                  public domain   pdsounds.org
+  Cymbals                     menegass                 CC0         freesound.org/people/menegass/sounds/100053, .../100060
+
+BLOWS ON MEN
+  Fists                       CGEffex                  CC BY 4.0   freesound.org/people/CGEffex/sounds/98341
+  Flesh                       toxicwafflezz            CC BY 3.0   freesound.org/people/toxicwafflezz/sounds/150839
+  A stab                      geoffbarkman             CC BY 4.0   freesound.org/people/geoffbarkman/sounds/53442
+  A cut                       lmbubec, MrPokephile     CC0         freesound.org/people/lmbubec/sounds/118792, .../MrPokephile/sounds/155973
+  Knuckles                    borq1                    CC0         freesound.org/people/borq1/sounds/475965
+
+VOICES
+  A man in pain               creativeheroes           CC BY 4.0   freesound.org/people/creativeheroes/sounds/84353
+  Men in pain                 thanvannispen            CC BY 4.0   freesound.org/people/thanvannispen/sounds/9429, .../9432
+  Men crying out              JohnsonBrandEditing      CC0         freesound.org/people/JohnsonBrandEditing/sounds/173944
+  Grunts                      Michel Baradari          CC BY 3.0   opengameart.org/content/15-monster-gruntpaindeath-sounds
+
+WOOD, EARTH AND AIR
+  Knocking on wood            Stephan, Marianne "Auria" Gagnon   public domain   pdsounds.org
+  Wood breaking               utsuru                   CC0         freesound.org/people/utsuru/sounds/183450
+  Something heavy on dirt     leonelmail               CC0         freesound.org/people/leonelmail/sounds/504626
+  Boots on grass              Fission9                 CC0         freesound.org/people/Fission9/sounds/521587
+  Steps on gravel             Ali_6868                 CC0         freesound.org/people/Ali_6868/packs/21608
+  A stick through the air     Dalesome                 CC0         freesound.org/people/Dalesome/sounds/352719
+  A swish                     qubodup                  CC0         freesound.org/people/qubodup/sounds/60009
+
+INSTRUMENTS (the war horn, the bowstring, the weight under heavy blows)
+  Horn, cellos, bass drum     VSCO 2 Community Edition, Versilian Studios (Sam Gossner)   CC0   github.com/sgossner/VSCO-2-CE
+  Woodblock                   Versilian Community Sample Library (Sam Gossner)            CC0   github.com/sgossner/VCSL
+
+The recordings reached this project through C-Dogs SDL, SuperTuxKart, Sonic Pi, MiniCut's instrument samples and Petar Mavrodiev's asset library, whose authors kept these notes.
