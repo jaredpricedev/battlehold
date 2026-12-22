@@ -40,7 +40,7 @@ Men, clips and duels are each made with all their fields at once (`LATE`, `CLIP`
 |---|---|
 | `web/index.html`, `web/main.js` | Page, scenes, camera and controls |
 | `web/paint.js`, `web/draw.js`, `web/body.js` | WebGL2 renderer, drawing and the body skinning |
-| `web/one.html`, `web/joints.js`, `web/moves.json` | One man with one sword on an empty field, told by the angles of his joints. New moves are made right here before they go into the fight; see "One man" below |
+| `web/one.html`, `web/joints.js`, `web/fence.js`, `web/moves.json` | Two men on an empty field, told by the angles of their joints, whose blades really meet. New moves are made right here before they go into the fight; see "New fighters" below |
 | `web/lod.js` | Makes the lighter copies of every mesh, in a worker while the page loads |
 | `web/pace.js` | Keeps the frame rate by changing how many pixels are drawn |
 | `web/men.json`, `web/world.json`, `web/men_extra.json` | Pre-built meshes: men, gear, the castle, props |
@@ -90,8 +90,9 @@ Run these from anywhere with Node 18 or newer:
 | `node tools/rounds.js` | Focused checks of orders, shields, hooks, the inspector and campaign wear |
 | `node tools/campaign/check.js` | Campaign rules without a screen: promotion, trophies, old saves, rivals over 200 days; every sound the page asks for is in the bank, level and click-free |
 | `node tools/close.js [bouts]` | Headbutts, tackles, kicks, shoves and shield blows: how far each ends from the man it hits, and how deep the two bodies overlap. `NOCONTACT=1` runs it without `contact.js`, `--move=tackle` picks moves, `--when` shows the timing |
-| `node tools/moves/check.js` | The one man: his joints stay inside what a body can do, planted feet stay put, the page and the solver agree. Also prints how often arms in the present fights go past those limits. It must print `bad 0` |
-| `python3 tools/moves/solve.py [move]` | Works the moves out again and writes `web/moves.json` (needs jax and scipy; about a minute a move, four at a time) |
+| `node tools/moves/check.js` | The new fighters' moves: joints stay inside what a body can do, planted feet stay put, the page and the solver agree. Also prints how often arms in the present fights go past those limits. It must print `bad 0` |
+| `node tools/moves/fence.js [seconds]` | The new fighters against each other, eleven pairings: do the blades touch when they should, does nothing pass through anything. It must print `bad 0` |
+| `python3 tools/moves/solve.py [way/move or way]` | Works the moves out again and writes `web/moves.json` (needs jax and scipy; about a minute a move, four at a time) |
 | `python3 tools/sound/make.py` | Rebuilds the sound bank from the recordings in `tools/sound/src` (needs numpy, scipy and ffmpeg). `--look=x.png clash punch` also draws the takes of those kinds |
 
 The page tools (`tq.py`, `film.py`, `fcap.py`, `t15.py`) use Python with Playwright and Pillow, and serve `web/` themselves. `python3 tools/tq.py` runs every scene in the page and reports the cost of each step.
@@ -114,13 +115,17 @@ The fight works with 16 joints (`m.M`, from `Body.solve`). The drawn man has 33:
 - `Body.SZ` holds how thick arms and legs are on each build, measured on the meshes. `solid.js` and `cloth.js` keep things apart by it. Measure again if the meshes change.
 - Add `?oldrig` to the address, or set `OLDRIG=1` for the tools, to see the skeleton as it was before.
 
-## One man
+## New fighters
 
 The fight's men are told where their hands are, and the rest of each arm is guessed from that. In a move, an arm is past what a shoulder can do about a quarter of the time (`tools/moves/check.js`).
 
-`web/one.html` shows the other way. A man has 28 joint angles, each kept inside a body's limits, and the sword follows from the hand that holds it. Nobody types in poses. `tools/moves/moves.py` says only what a move must achieve: where the edge is at the moment of the blow, which way and how fast it moves, and where the feet step. `tools/moves/solve.py` finds the least-effort movement of a body with weight that does it, starting and ending on guard. The moves are curves through a few sets of angles, so they are cheap to play.
+`web/one.html` shows the other way. A man has 28 joint angles, each kept inside a body's limits, and the weapon follows from the hand that holds it. Nobody types in poses and nothing is motion captured. `tools/moves/moves.py` says only what a move must achieve: where the edge is at the moment of the blow, which way and how fast it moves, and where the feet step. `tools/moves/solve.py` finds the least-effort movement of a body with weight that does it, starting and ending on guard. For a spear, both hands stay on the shaft and share its load.
 
-A man with `m.jq` set is drawn this way, and any other man as before. The fight does not use it yet.
+**Skill.** There are three ways of moving with a sword: `raw`, `master` and `gift` (`WAYS` in `moves.py`). They differ in guard, stance, what is clenched, how far the wind-up goes and when the foot lands. The blow falls at the same fraction of every move, so any mix of two ways is a move again: a soldier is 62% of the way from raw to master, and a gifted recruit drifts towards master while he fights.
+
+**Blades that meet.** `web/fence.js` runs the fight. A blow's path is known, so a parry is aimed at where that blade will be. The clash goes through both arms as an impulse, and after it neither blade may pass through the other or sink into a man.
+
+A man with `m.jq` set is drawn this way, and any other man as before. The battles do not use it yet.
 
 ## Rebuilding the meshes
 

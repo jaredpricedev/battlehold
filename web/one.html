@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>One man</title><style>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>Two swords</title><style>
 html,body{margin:0;height:100%;overflow:hidden;background:#24423f;font:600 15px/1.35 system-ui,sans-serif;color:#f3ecd9;touch-action:none}
 #c{position:fixed;inset:0;width:100%;height:100%;cursor:grab}
 #top{position:fixed;left:14px;top:12px;right:14px;pointer-events:none;text-shadow:0 1px 3px #000a}
@@ -9,44 +9,59 @@ button{min-height:40px;padding:6px 13px;border:0;border-radius:5px;background:#1
 button[aria-pressed=true]{background:#e6a83a;color:#1c1407}button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #bad{background:#8d2f24}#t{flex:1;min-width:140px;accent-color:#e6a83a;height:32px}
 #marks{font-weight:500;font-size:14px;white-space:pre-wrap;max-height:22vh;overflow:auto;user-select:text}#marks:empty{display:none}
+select{min-height:40px;padding:4px 8px;border:0;border-radius:5px;background:#1d4a52;color:inherit;font:inherit}select:focus-visible{outline:2px solid #fff;outline-offset:2px}label{display:flex;gap:6px;align-items:center}[hidden]{display:none!important}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:#24423f}#load[hidden]{display:none}
-</style></head><body><canvas id="c"></canvas><div id="top"><b>One man, one sword</b><span id="now"></span></div>
-<div id="bar"><div id="marks" aria-live="polite"></div><div class="row"><input id="t" type="range" min="0" max="1000" value="0" aria-label="Time in the move"><button id="play">Pause</button></div><div class="row" id="moves"></div><div class="row"><span id="speed" class="row"></span><button id="bad">Looks wrong here</button><button id="copy" hidden>Copy my marks</button></div></div><div id="load">Loading...</div>
+</style></head><body><canvas id="c"></canvas><div id="top"><b id="head">Two men, two swords</b><span id="now"></span></div>
+<div id="bar"><div id="marks" aria-live="polite"></div><div class="row"><span id="mode" class="row"></span><span id="who" class="row"></span><label id="lm" hidden>Move<select id="move"></select></label><button id="again">New fight</button></div><div class="row" id="scrub"><input id="t" type="range" min="0" max="1000" value="0" aria-label="Time in the move"></div><div class="row"><button id="play">Pause</button><span id="speed" class="row"></span><button id="bad">Looks wrong here</button><button id="copy" hidden>Copy my marks</button></div></div><div id="load">Loading...</div>
 <script src="mat.js"></script><script src="lod.js"></script><script src="body.js"></script><script src="joints.js"></script><script src="paint.js"></script><script src="rig.js"></script><script src="light.js"></script><script src="lore.js"></script><script src="lore2.js"></script><script src="fight.js"></script><script src="draw.js"></script><script src="moves2.js" onerror="0"></script><script src="ranks.js"></script><script src="ranks_green.js" onerror="0"></script><script src="ranks_master.js" onerror="0"></script><script src="ranks_gift.js" onerror="0"></script><script src="band.js"></script><script src="orders.js"></script><script src="field.js"></script><script src="ranged.js"></script><script src="ranged2.js" onerror="0"></script><script src="gait.js"></script><script src="weight.js"></script><script src="defense.js"></script><script src="clash.js"></script><script src="arms.js"></script><script src="fx.js"></script><script src="react.js"></script><script src="brain.js"></script><script src="impact.js"></script><script src="scrape.js"></script><script src="press.js"></script><script src="crowd.js"></script><script src="cloth.js"></script><script src="poise.js"></script><script src="marks.js"></script><script src="wounds.js"></script><script src="blood.js"></script><script src="land.js"></script><script src="wreck.js"></script><script src="fury.js"></script>
 <script src="arms_blades.js"></script>
 <script src="arms_blunt.js"></script>
 <script src="arms_axes.js"></script>
 <script src="arms_spear.js"></script><script src="fx2.js"></script><script src="life.js"></script>
-<script src="strike.js"></script><script src="motion.js"></script><script src="binds.js"></script><script src="feel.js"></script><script src="tactics.js"></script><script src="solid.js"></script><script src="contact.js"></script>
+<script src="strike.js"></script><script src="motion.js"></script><script src="binds.js"></script><script src="feel.js"></script><script src="tactics.js"></script><script src="solid.js"></script><script src="contact.js"></script><script src="sound.js"></script><script src="fence.js"></script>
 <script src="gore.js"></script><script>
-/* one.html: one man with one sword and nothing else, to get him right before anybody else is made the same way.
-   He is told by his joints (joints.js) and does the moves in moves.json. Drag to walk round him, wheel or pinch to come closer, stop him anywhere.
-   "Looks wrong here" writes down the move, the moment and the side he was seen from. */
-const need=s=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=s}),$=i=>document.getElementById(i),c=$('c'),F=Fight;
-const SAY={over:'Cut down',right:'Cut from the right',back:'Backhand cut',thrust:'Thrust',high:'Parry high',side:'Parry left'};
-window.V={yaw:-.95,pitch:.16,x:0,y:-27,z:.95,ppm:200,w:600,h:520,ss:1,dpr:1};
-let man=null,cur='all',at=0,rate=1,stop=false,list=[],gap=.35;const marks=[],qf=[[0,0,0,0,0],[0,0,0,0,0]];
-const total=()=>cur==='all'?list.reduce((s,k)=>s+Joints.moves.moves[k].T+gap,0):Joints.moves.moves[cur].T+gap;
-/* which move at this moment, and how far into it */
-function where(t){if(cur!=='all')return[cur,Math.min(t,Joints.moves.moves[cur].T)];for(const k of list){const T=Joints.moves.moves[k].T+gap;if(t<T)return[k,Math.min(t,T-gap)];t-=T}return[list[0],0]}
-function pose(t){const[k,s]=where(t);Joints.sample(Joints.moves.moves[k],s,man.jq,qf);man.jq[7]+=.012*Math.sin(F.T*1.9);/* he breathes */return[k,s]}
-function make(){F.reset(77);F.mode='duel';man=F.man({...F.roll(1,{style:'duelist',w:'w_sword',sh:null}),gift:null,t:0,x:0,y:-27,h:0});man.sh=null;man.name='';man.look={...man.look,cloak:null,helm:'none',hair:man.look.top||man.look.hair};man.jq=new Float64Array(28);man.jf=qf;man.jl=[0,2,1.5];man.k=man.bk=man.hd=man.sw=1;pose(0)}
-function put(dt=1/60){man.x=man.tx=0;man.y=man.ty=-27;man.h=man.hh=0;man.clip=null;man.fight=true;man.amb=9;man.fall=man.slide=0;man.vx=man.vy=0;F.step(dt);man.x=0;man.y=-27;man.h=0;Body.solve(man,-1)}
-function draw(){const d=Math.min(2,devicePixelRatio||1),w=Math.round((window.VW||innerWidth)*(window.VW?1:d)),h=Math.round((window.VH||innerHeight)*(window.VH?1:d));if(c.width!==w||c.height!==h){c.width=w;c.height=h}V.w=w;V.h=h;V.dpr=1;let n=0;Draw.man(man,n++,true);Paint.frame(V,n,F.T)}
+/* one.html: men told by their joints (joints.js), to get them right before the battles are made the same way.
+   Two of them fight (fence.js), or one does his moves alone. How good each is can be chosen. Drag to walk round them, wheel or pinch to come closer, stop them anywhere.
+   "Looks wrong here" writes down the moment and the side it was seen from; the fight is the same every time for the same number, so the moment can be found again. */
+const need=s=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=s}),$=i=>document.getElementById(i),c=$('c'),F=Fight,Q=new URLSearchParams(location.search);
+const SPEAR={over:'High thrust',low:'Low thrust'},SAY={over:'Cut down',right:'Cut from the right',back:'Backhand cut',low:'Cut at the leg',thrust:'Thrust',high:'Parry high',side:'Parry left',out:'Parry right',down:'Parry low'},LOOK={raw:{seed:12,st:0},able:{seed:31,st:1},master:{seed:77,st:2},gift:{seed:45,st:0},spear:{seed:31,st:1}};
+window.V={yaw:-.35,pitch:.15,x:0,y:-27,z:.95,ppm:200,w:600,h:520,ss:1,dpr:1};
+let S=null,men=[],zoom=1,cur='fight',rate=1,stop=false,num=+Q.get('n')||1,kinds=[Q.get('a')||'gift',Q.get('b')||'able'],solo=null,at=0,said='',saidT=0;const marks=[],qf=[[0,0,0,0,0],[0,0,0,0,0]];
+const tell=t=>{said=t;saidT=2.2};
+function body(kind,t,x,h){const L=LOOK[kind],w=Fence.ARM[Fence.KIND[kind].arm||'sword'],m=F.man({...F.roll(L.st,{style:w.two?'wall':'duelist',w:w.w,sh:null}),gift:null,t,x,y:-27,h});m.sh=null;m.name='';m.w=w.w;m.lh=w.two?.5:0;m.look={...m.look,cloak:null};if(kind==='gift'||kind==='raw')m.look={...m.look,helm:'none',hair:m.look.top||m.look.hair};m.k=m.bk=m.hd=m.sw=1;m.hp=m.max=99;return m}
+const hear=(n,o)=>{for(const f of self.Arms&&Arms.hear||[])try{f(n,o)}catch(e){}};
+const on={strike:(a,l,left)=>{a.m.wh=S.t+left-.13},clash:e=>{F.sparks(e.C,Math.atan2(e.v[1],e.v[0]),Math.round(5+e.hard));hear('contact',{a:e.a.m,d:e.d.m,q:{tip:e.hard<4},how:'parry',I:Math.min(1.5,.35+e.hard*.075)});shake=Math.min(1,e.hard/16)},
+  land:e=>{hear('contact',{a:e.a.m,d:e.d.m,q:{h:e.line==='over'?'head':'body',tip:e.line==='thrust'},how:'hit',I:Math.min(1.3,.4+e.hard*.06)});e.d.m.t_=0;tell(name(e.a)+' lands a hit');shake=1},bind:()=>tell('Blades locked'),miss:a=>tell(name(a)+' cuts at air'),step:(f,l)=>{if(F.sound)F.sound.play('step',{x:f.x,y:f.y,v:.12+l*.3,r:1.05})}};
+let shake=0;const name=f=>Fence.KIND[f.kind].say+(kinds[0]===kinds[1]?(f===S.a?' (left)':' (right)'):'');
+function make(){F.reset(77);F.mode='duel';if(cur==='fight'){men=kinds.map((k,i)=>{F.reset;return body(k,i,i?1.1:-1.1,i?Math.PI:0)});S=Fence.start(men[0],kinds[0],men[1],kinds[1],on,num,0,-27);solo=null}
+  else{men=[body(kinds[0],0,0,0)];S=null;const m=men[0],d=Fence.KIND[kinds[0]];solo={set:Fence.ways(d)};if(!solo.set.moves[cur])cur='thrust';m.jq=new Float64Array(28);m.jf=qf;m.jl=[0,2,1.5];at=0}
+  for(const m of men){m.clip=null;m.fight=true}const two=cur==='fight';$('head').textContent=two?'Two men':'One man';$('scrub').hidden=two;$('lm').hidden=two;$('again').hidden=!two;$('who').children[1].hidden=!two;$('who').children[0].firstChild.textContent=two?'Left':'Man';
+  if(!two){const l=Object.keys(solo.set.moves);$('move').replaceChildren(...l.map(k=>new Option(say(k),k,false,k===cur)))}}
+const say=k=>solo&&Fence.KIND[kinds[0]].arm==='spear'&&SPEAR[k]||SAY[k];
+const long=()=>solo.set.moves[cur].T+.35;
+/* one frame of the world: the men where fence.js or the slider puts them, then the game's own step for cloth and sparks */
+function put(dt=1/60){if(S){if(dt>1e-3){Fence.step(dt);for(const m of men)if(m.wh&&S.t>m.wh){m.wh=0;if(F.sound)F.sound.play('whoosh',{x:m.x,y:m.y,v:.3,r:1.05})}}}
+  else{const m=men[0];Joints.sample(solo.set.moves[cur],Math.min(at,solo.set.moves[cur].T),m.jq,qf);m.jq[7]+=.012*Math.sin(F.T*1.9);m.x=0;m.y=-27;m.h=0}
+  const P=men.map(m=>[m.x,m.y,m.h]);for(const m of men){m.tx=m.x;m.ty=m.y;m.hh=m.h;m.clip=null;m.fight=true;m.amb=9;m.fall=m.slide=0;m.vx=m.vy=0;m.hp=99;m.dead=false}F.step(dt);men.forEach((m,i)=>{[m.x,m.y,m.h]=P[i];Body.solve(m,-1)})}
+function draw(){const d=Math.min(2,devicePixelRatio||1),w=Math.round((window.VW||innerWidth)*(window.VW?1:d)),h=Math.round((window.VH||innerHeight)*(window.VH?1:d));if(c.width!==w||c.height!==h){c.width=w;c.height=h}V.w=w;V.h=h;V.dpr=1;let n=0;for(const m of men)Draw.man(m,n++,true);Paint.frame(V,n,F.T)}
+function eye(dt){if(window.EYE)return;const dp=c.width/innerWidth,bar=$('bar').offsetHeight,free=innerHeight-bar;V.ppm=Math.min(free/2.5,innerWidth/(S?2.9:2.3))*zoom*dp;V.z=.90-bar/2*dp/(V.ppm*Math.cos(V.pitch));const x=S?(S.a.x+S.b.x)/2:0,y=S?(S.a.y+S.b.y)/2:-27,k=Math.min(1,dt*4);V.x+=(x-V.x)*k;V.y+=(y-V.y)*k;shake*=Math.exp(-dt*14);if(!matchMedia('(prefers-reduced-motion: reduce)').matches)V.x+=Math.sin(F.T*90)*.010*shake}
 let last=0;
-function tick(now){requestAnimationFrame(tick);if(window.HOLD)return;const dt=Math.min(.05,(now-last)/1000||0);last=now;if(!stop)at=(at+dt*rate)%total();const[k,s]=pose(at);put(Math.max(1e-3,dt*(stop?0:rate)));draw();$('t').value=at/total()*1000;$('now').textContent=SAY[k]+', '+s.toFixed(2)+' s'}
+function tick(now){requestAnimationFrame(tick);if(window.HOLD)return;const dt=Math.min(.034,(now-last)/1000||0);last=now;if(!stop){if(S)put(Math.max(1e-3,dt*rate));else{at=(at+dt*rate)%long();put(Math.max(1e-3,dt*rate))}}eye(dt);draw();saidT-=dt*(stop?0:1);
+  if(S)$('now').textContent=`Hits ${S.a.hits} : ${S.b.hits}. `+(saidT>0?said+'.':'');else{$('t').value=at/long()*1000;$('now').textContent=Fence.KIND[kinds[0]].say+', '+say(cur).toLowerCase()+', '+Math.min(at,solo.set.moves[cur].T).toFixed(2)+' s'}}
 const press=(row,v)=>row.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===String(v)));
 function play(v){stop=!v;$('play').textContent=v?'Pause':'Play'}
-function start(j){list=Object.keys(j.moves);const add=(row,v,t,f)=>{const b=document.createElement('button');b.dataset.v=v;b.textContent=t;b.onclick=()=>{f(v);press(row,v)};row.append(b)};
-  add($('moves'),'all','All in turn',()=>{cur='all';at=0;play(true)});for(const k of list)add($('moves'),k,SAY[k]||k,()=>{cur=k;at=0;play(true)});press($('moves'),'all');
+function start(){const add=(row,v,t,f)=>{const b=document.createElement('button');b.dataset.v=v;b.textContent=t;b.onclick=()=>{f(v);press(row,v)};row.append(b)};
+  ['Left','Right'].forEach((t,i)=>{const l=document.createElement('label'),s=document.createElement('select');l.append(t,s);for(const k in Fence.KIND)s.add(new Option(Fence.KIND[k].say,k,false,k===kinds[i]));s.onchange=()=>{kinds[i]=s.value;make();play(true)};$('who').append(l)});
+  $('again').onclick=()=>{num++;make();play(true)};$('move').onchange=()=>{cur=$('move').value;make();play(true)};
+  add($('mode'),'fight','Fight',()=>{cur='fight';make();play(true)});add($('mode'),'one','One man',()=>{cur='over';make();play(true)});press($('mode'),'fight');
   for(const[v,t]of[[1,'Full speed'],[.5,'Half'],[.2,'Slow']])add($('speed'),v,t,()=>{rate=v;play(true)});press($('speed'),1);
-  $('play').onclick=()=>play(stop);$('t').oninput=e=>{play(false);at=e.target.value/1000*total()*.9999};
-  $('bad').onclick=()=>{play(false);const[k,s]=where(at),side=((V.yaw*180/Math.PI)%360+360)%360|0;marks.push(`${SAY[k]||k} at ${s.toFixed(2)} s, seen from ${side} degrees`);$('marks').textContent=marks.map((m,i)=>i+1+'. '+m).join('\n');$('copy').hidden=false};
+  $('play').onclick=()=>play(stop);$('t').oninput=e=>{play(false);at=e.target.value/1000*long()*.9999;put(1e-3)};
+  $('bad').onclick=()=>{play(false);const side=((V.yaw*180/Math.PI)%360+360)%360|0;marks.push(S?`Fight ${num}, ${kinds.join(' against ')}, at ${S.t.toFixed(2)} s, seen from ${side} degrees`:`${say(cur)}, ${kinds[0]}, at ${at.toFixed(2)} s, seen from ${side} degrees`);$('marks').textContent=marks.map((m,i)=>i+1+'. '+m).join('\n');$('copy').hidden=false};
   $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(marks.join('\n'));$('copy').textContent='Copied'}catch(e){getSelection().selectAllChildren($('marks'));$('copy').textContent='Selected: copy it'}setTimeout(()=>$('copy').textContent='Copy my marks',1800)};
-  const P=new Map();let g=0;c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);g=0};c.onpointerup=c.onpointercancel=e=>{P.delete(e.pointerId);g=0};
-  const near=k=>V.ppm=Math.min(900,Math.max(70,V.ppm*k));
-  c.onpointermove=e=>{const p=P.get(e.pointerId);if(!p)return;if(P.size===2){P.set(e.pointerId,[e.clientX,e.clientY]);const[a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(g)near(d/g);g=d;return}V.yaw-=(e.clientX-p[0])*.008;V.pitch=Math.min(1.3,Math.max(.02,V.pitch+(e.clientY-p[1])*.005));P.set(e.pointerId,[e.clientX,e.clientY])};
-  c.onwheel=e=>{e.preventDefault();near(Math.exp(-e.deltaY*.0012))};addEventListener('keydown',e=>{if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();play(stop)}else if(e.key===','||e.key==='.'){play(false);at=(at+(e.key==='.'?1:-1)/60+total())%total()}})}
-(async()=>{try{c.width=600;c.height=520;Paint.init(c);const j=u=>fetch(u).then(r=>r.ok?r.json():{}).catch(()=>({}));const[men,ex,w,gr,pa,mv]=await Promise.all([j('men.json'),j('men_extra.json'),j('world.json'),need('a/p_ground.webp'),need('a/paper.webp'),Joints.ready]);Draw.load(men);for(const n in ex)Paint.addMesh(n,ex[n]);for(const n in w)Paint.addMesh(n,w[n]);Paint.texImg('g',gr);Paint.texImg('p',pa,true);
-  V.ppm=Math.min(innerHeight*.30,innerWidth*.42)*Math.min(2,devicePixelRatio||1);V.z=.78;start(mv);make();$('load').hidden=true;window.ready=1;requestAnimationFrame(tick)}catch(e){$('load').textContent='It did not load: '+e.message;throw e}})();
+  const P=new Map();let G=0;c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);G=0};c.onpointerup=c.onpointercancel=e=>{P.delete(e.pointerId);G=0};
+  const near=k=>zoom=Math.min(4.5,Math.max(.4,zoom*k));
+  c.onpointermove=e=>{const p=P.get(e.pointerId);if(!p)return;if(P.size===2){P.set(e.pointerId,[e.clientX,e.clientY]);const[a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(G)near(d/G);G=d;return}V.yaw-=(e.clientX-p[0])*.008;V.pitch=Math.min(1.3,Math.max(.02,V.pitch+(e.clientY-p[1])*.005));P.set(e.pointerId,[e.clientX,e.clientY])};
+  c.onwheel=e=>{e.preventDefault();near(Math.exp(-e.deltaY*.0012))};addEventListener('keydown',e=>{if(e.key===' '&&!/BUTTON|SELECT/.test(e.target.tagName)){e.preventDefault();play(stop)}else if(e.key==='.'||e.key===','&&!S){play(false);if(!S)at=(at+(e.key==='.'?1:-1)/60+long())%long();put(1/60)}})}
+(async()=>{try{c.width=600;c.height=520;Paint.init(c);const j=u=>fetch(u).then(r=>r.ok?r.json():{}).catch(()=>({}));const[men_,ex,w,gr,pa]=await Promise.all([j('men.json'),j('men_extra.json'),j('world.json'),need('a/p_ground.webp'),need('a/paper.webp'),Joints.ready]);Draw.load(men_);for(const n in ex)Paint.addMesh(n,ex[n]);for(const n in w)Paint.addMesh(n,w[n]);Paint.texImg('g',gr);Paint.texImg('p',pa,true);
+  start();make();$('load').hidden=true;window.ready=1;requestAnimationFrame(tick)}catch(e){$('load').textContent='It did not load: '+e.message;throw e}})();
 </script></body></html>

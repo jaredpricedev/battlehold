@@ -27,7 +27,16 @@ def fk(q):
     g=q[18];R['haft']=R['h']*jnp.cos(g)+R['r']*jnp.sin(g);R['edge']=R['h']*jnp.sin(g)-R['r']*jnp.cos(g)
     return dict(Rp=Rp,Rc=Rc,hip=hip,O=O,R=R,L=L,head=O+Rc@jnp.array([0,.03,.76]))
 # ---- weights: kilograms at points
-SWORD=[(-.12,.38),(.05,.36),(.25,.20),(.50,.15),(.78,.10)]
+# kilograms along each weapon, by metres from the middle of the grip (minus is behind the hand)
+ARMS=dict(sword=[(-.12,.38),(.05,.36),(.25,.20),(.50,.15),(.78,.10)],axe=[(-.15,.12),(.10,.13),(.35,.13),(.58,.72)],mace=[(-.15,.14),(.10,.16),(.35,.15),(.60,.85)],spear=[(-.90,.25),(-.45,.28),(.0,.30),(.45,.28),(.90,.25),(1.25,.34)])
+SWORD=list(ARMS['sword'])
+# a weapon for two hands: how far up the shaft from the right hand the left may hold (it may slide between)
+TWO=dict(spear=(.30,.78));both=[None]
+def take(w):SWORD[:]=ARMS[w];both[0]=TWO.get(w)
+def grip2(f):
+    """the left hand's hold on the shaft: 0 when the palm is on it with the thumb towards the point"""
+    lo,hi=both[0];R,L=f['R'],f['L'];v=L['H']-R['H'];s=v@R['haft'];p=v-s*R['haft'];a=jnp.cross(L['h'],L['r'])
+    return 900*(p**2).sum()+300*(jax.nn.relu(lo-s)**2+jax.nn.relu(s-hi)**2)+7*(R['haft']@a)**2+7*jax.nn.relu(.30-R['haft']@L['r'])**2
 def masses(q,feet):
     f=fk(q);pts=[];m=[]
     def add(p,w):pts.append(p);m.append(w)
@@ -53,17 +62,21 @@ def bad(f,q,feet,sword=True):
     """how far outside what a body can do: joints, arms through the trunk, blade through himself. 0 for a sound pose"""
     over=jax.nn.relu(q-HI)+jax.nn.relu(LO-q);over=over.at[:3].set(0.);c=(over**2).sum()*60
     for A in(f['R'],f['L']):
-        d=A['d'];c+=60*(jax.nn.relu(-.45-d[1])**2+jax.nn.relu(-.42-d[0])**2)# the upper arm: not far behind him, not far across him
+        d=A['d'];c+=(60 if both[0] is None else 400)*(jax.nn.relu(-.45-d[1])**2+jax.nn.relu(-.42-d[0])**2)# the upper arm: not far behind him, not far across him
+    if both[0] is not None:# a shaft pulls the arms across him: no further than a shoulder goes, told by the chest as check.js does
+        for A,g in((f['R'],1.),(f['L'],-1.)):c+=2500*jax.nn.relu(-.49-g*(f['Rc'].T@A['z1'])[0])**2
     def trunk(p,r):v=f['Rc'].T@(p-f['O']);e=1-jnp.sqrt((v[0]/(.205+r))**2+(v[1]/(.165+r))**2+1e-9);w=jax.nn.sigmoid((v[2]+.10)*40)*jax.nn.sigmoid((.56-v[2])*40);return jax.nn.relu(e)**2*w
     def ball(p,o,r):return jax.nn.relu(r-jnp.sqrt(((p-o)**2).sum()+1e-9))**2
     for A in(f['R'],f['L']):
         c+=40*trunk(A['E'],.02)+90*trunk(A['E']+A['z2']*.12,.045)+90*trunk(A['H'],.05)
         for p in(A['H'],A['E']+A['z2']*.12,A['E']):c+=220*ball(p,f['head'],.21)
     R,L=f['R'],f['L']
+    two=both[0] is not None
+    if two:c+=grip2(f)
     if sword:
-        for r in(-.13,.15,.35,.55,.80):
+        for r in((-.75,-.45,-.15,.25,.60,1.0) if two else (-.13,.15,.35,.55,.80)):
             p=R['H']+R['haft']*r;c+=120*trunk(p,.04)+300*ball(p,f['head'],.22)
-            for k in(0,.12,.22):c+=300*ball(p,L['E']+L['z2']*k,.10)
+            for k in(() if two else (0,.12,.22)):c+=300*ball(p,L['E']+L['z2']*k,.10)
             for i,s in((0,1.),(1,-1.)):
                 j=f['hip']+f['Rp']@jnp.array([.10*s,0,-.02]);a=feet[i,:3]
                 for k in(.15,.4,.7):c+=250*ball(p,j+(a-j)*k+jnp.array([0,.05,0]),.14)

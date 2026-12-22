@@ -3,7 +3,8 @@
    wrist each have their own angle, kept inside what a body can do, and the sword follows from the hand that holds it.
    tools/moves/man.py holds the same sums, and tools/moves/solve.py works the moves out with them. The two must stay alike (tools/moves/check.js compares them).
    A man with m.jq (28 angles) is drawn this way; every other man as before. m.jf: his feet, [x,y,z,turn] right then left. m.jl: a point in his own space he looks at.
-   Moves (moves.json): each is a smooth curve through a few sets of angles, C, spread evenly over T seconds, and the steps his feet take. */
+   Moves (moves.json): each is a smooth curve through a few sets of angles, C, spread evenly over T seconds, and the steps his feet take.
+   There is a set of them for each way of moving: raw, master, gift. */
 const Joints=(()=>{
 const B=Body,NQ=28,UA=.30,FA=.28,WR=.062,PIV=.13,sin=Math.sin,cos=Math.cos,sq=Math.sqrt;
 const mul=(a,b)=>{const o=new Float64Array(9);for(let c=0;c<3;c++)for(let r=0;r<3;r++)o[c*3+r]=a[r]*b[c*3]+a[3+r]*b[c*3+1]+a[6+r]*b[c*3+2];return o};/* columns one after another, like the frames in body.js */
@@ -37,13 +38,22 @@ function frames(m){const q=m.jq,h=[q[0],q[1],q[2]],Rp=mul(mul(Rz(q[3]),Rx(-q[4])
   const c=tv(R,0,-.12,.50);put(180,R,R.slice(3),R.slice(6),[O[0]+c[0],O[1]+c[1],O[2]+c[2]]);return f}
 B.RIG.q=frames;
 
+/* the parts that meet other things, in his own space, without drawing him: H his sword hand, w up the blade, e the edge, O and R the chest, N the neck, L the free hand */
+function parts(q,left){const Rp=mul(mul(Rz(q[3]),Rx(-q[4])),Ry(q[5])),R=mul(mul(mul(Rp,Rz(q[6])),Rx(-q[7])),Ry(q[8])),O=[q[0]+(Rp[6]-R[6])*PIV,q[1]+(Rp[7]-R[7])*PIV,q[2]+(Rp[8]-R[8])*PIV],keep=f.slice(0,96),A=arm(60,O,R,1,q,9),cg=cos(q[18]),sg=sin(q[18]),E=[f[81],f[82],f[83]],l=left?arm(36,O,R,-1,q,19):null;f.set(keep);
+  return{l,H:A.H,w:[0,1,2].map(k=>A.h[k]*cg+A.t[k]*sg),e:[0,1,2].map(k=>A.h[k]*sg-A.t[k]*cg),O,R,E,N:at(O,tv(R,0,.012,.60),1)}}
+/* what each angle may be: the same limits as in man.py */
+const LO=[-9,-9,.45,-1.1,-.12,-.14,-.6,-.22,-.32,-.06,-.35,-2.3,-2.3,-.95,.14,-1.25,-.62,-.95,.42,-.06,-.35,-2.3,-2.3,-.95,.14,-1.25,-.62,-.95],HI=[9,9,.95,1.1,.35,.14,.6,.75,.32,.55,.45,2.3,2.3,.95,2.45,1.25,.32,.6,1.4,.55,.45,2.3,2.3,.95,2.45,1.25,.32,.6];
+
 /* ---------------------------------------------------------------- moves */
 let K=null;const base=(typeof document!=='undefined'&&document.currentScript&&document.currentScript.src||'').replace(/[^/]*$/,'');
 const ready=typeof fetch==='undefined'||typeof document==='undefined'?null:fetch(base+'moves.json').then(r=>r.json()).then(j=>K=j);
 const st=x=>x<=0?0:x>=1?1:x*x*(3-2*x),bs=new Float64Array(4);
-/* the angles and the feet of move v at t seconds, into q (28) and qf (two feet) */
+/* a man's own set of moves, somewhere between two ways of moving (k 0 the first, 1 the second). Every move has the same number of curve points and its blow at the same fraction, so the mix of two is a move again */
+function mix(a,b,k){const A=K.ways[a],B=K.ways[b],l=(x,y)=>Array.isArray(x)?x.map((v,i)=>l(v,y[i])):x+(y-x)*k,o={guard:l(A.guard,B.guard),stand:l(A.stand,B.stand),arm:B.arm,moves:{}};
+  for(const n in A.moves){const p=A.moves[n],q=B.moves[n];if(q)o.moves[n]={name:n,T:l(p.T,q.T),hit:l(p.hit,q.hit),C:l(p.C,q.C),steps:p.steps.map((s,i)=>l(s,q.steps[i])),stand:o.stand}}return o}
+/* the angles of move v at t seconds, into q (28), and its feet, into qf (two feet) if wanted */
 function sample(v,t,q,qf){const C=v.C,n=C.length/NQ,h=v.T/(n-3),u=Math.min(Math.max(t,0),v.T)/h,k=Math.min(u|0,n-4),x=u-k;bs[0]=(1-x)**3/6;bs[1]=(3*x**3-6*x*x+4)/6;bs[2]=(-3*x**3+3*x*x+3*x+1)/6;bs[3]=x**3/6;
   for(let i=0;i<NQ;i++)q[i]=bs[0]*C[k*NQ+i]+bs[1]*C[(k+1)*NQ+i]+bs[2]*C[(k+2)*NQ+i]+bs[3]*C[(k+3)*NQ+i];
-  for(let i=0;i<2;i++)for(let j=0;j<4;j++)qf[i][j]=v.stand[i][j];
+  if(!qf)return;for(let i=0;i<2;i++)for(let j=0;j<4;j++)qf[i][j]=v.stand[i][j];
   for(const[i,a,b,dx,dy,dr]of v.steps){const w=(t-a)/(b-a),s=st(w);qf[i][0]+=dx*s;qf[i][1]+=dy*s;qf[i][3]+=dr*s;if(w>0&&w<1)qf[i][2]+=.075*sin(Math.PI*w)**1.3}}
-return{NQ,frames,sample,ready,get moves(){return K},set moves(v){K=v}}})();
+return{NQ,LO,HI,frames,parts,mix,sample,ready,get ways(){return K&&K.ways},set data(v){K=v}}})();
