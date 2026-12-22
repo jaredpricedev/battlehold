@@ -32,7 +32,7 @@ function shaft(P,s,x,y,z,piv){if(piv>-9){const q=s-piv;if(abs(q)<.08)return;cons
   const c=.09,q=1/(s*s+c),h=c*q,r=s*q;P[HR]+=x*h;P[HR+1]+=y*h;P[HR+2]+=z*h;P[WD]+=x*r;P[WD+1]+=y*r;P[WD+2]+=z*r;unit(P,WD)}
 function unit(P,i){const l=1/(sq(P[i]*P[i]+P[i+1]*P[i+1]+P[i+2]*P[i+2])||1);P[i]*=l;P[i+1]*=l;P[i+2]*=l}
 /* how firmly a contact holds him: the weapon hand, then the shield hand */
-let cw=0,cs=0,cr=-99;
+let cw=0,cs=0,cr=-99;const held=()=>cr>0||cr<0&&cr>-9;/* behind the hand too: a pommel or the butt of a haft */
 function grip(m){cw=cs=0;cr=-99;const c=m.clip;if(!c)return;for(let i=0;i<2;i++){const q=i?c.con2:c.con;if(!q)continue;const t=c.t-c.Ti,w=t<-.08?0:t<0?sm((t+.08)/.08):t<q.hold?1:sm(1-(t-q.hold)/.15);if(q.k==='weapon'){if(w>cw){cw=w;cr=q.r}}else if(w>cs)cs=w}
   /* crossed blades: his weapon is held where they cross, his other hand is his own; shield on shield: the other way about */
   const S=m.bs;if(m.lk||S&&c.locked){if(!S){cw=cs=1;cr=0}else if(S.kind===1){cs=1;cw=0}else{cw=1;cs=0;cr=m===S.a?S.ra||0:S.rb||0}}}
@@ -51,7 +51,7 @@ function shins(m,P,near,dt){const D=m.sdL||(m.sdL=new Float32Array(4)),s=m.sdS;i
   for(let i=0;i<4;i+=2){if(!(i?vx||vy:wx||wy)){D[i]*=f;D[i+1]*=f}const l=sq(D[i]*D[i]+D[i+1]*D[i+1]);if(l>.22){D[i]*=.22/l;D[i+1]*=.22/l}}
   m.fl[0]+=D[0];m.fl[1]+=D[1];m.fr[0]+=D[2];m.fr[1]+=D[3]}
 /* ---- one man against himself ---- */
-function own(m,P,rounds){const st=m.st,e=ext(m),two=!!(m.lh&&e),br=BRD[m.sh],piv=cw>.5&&cr>0?cr:-99;let moved=0;
+function own(m,P,rounds){const st=m.st,e=ext(m),two=!!(m.lh&&e),br=BRD[m.sh],piv=cw>.5&&held()?cr:-99;let moved=0;
   for(let n=0;n<rounds;n++){let any=0;const f=B.frames(P,st,m.fl,m.fr,m.cl,m.sw||1,m.lh||0,null,B.kind(m));
     /* hands and forearms out of the trunk and off the face */
     for(let i=0;i<2;i++){const o=i?72:48,hung=two&&piv>0,free=hung?1:i||two?1-cw:1-cs;/* both hands on a haft that is held at the crossing: they swing about it */if(free<.05)continue;/* the reached hand is the forearm's end */
@@ -110,11 +110,14 @@ const CLOSE=/grab|hold|hook|tackle|trip|throw|lock|press|kick|bash|charge|pommel
 /* a board that takes a blow lies along the blade, so that the blade rests on it and not in it */
 function meet(m,P,near){for(const o of near){const c=o.clip;if(!c||!c.con||c.con.k!=='weapon'||!o.sdS||!ext(o)||abs(c.t-c.Ti)>.3)continue;const q=c.con.C,w=o.sdS,M=m.clip.con&&m.clip.con.k==='shield'?m.clip.con:m.clip.con2;if(!M||!M.C||!q||abs(q[0]-M.C[0])+abs(q[1]-M.C[1])+abs(q[2]-M.C[2])>.12)continue;
     toMan(m,w[45]-w[42],w[46]-w[43],w[47]-w[44]);const l=1/(sq(lv[0]*lv[0]+lv[1]*lv[1]+lv[2]*lv[2])||1),x=lv[0]*l,y=lv[1]*l,z=lv[2]*l,a=P[SN],b=P[SN+1],n=P[SN+2],d=x*a+y*b+z*n+.05;if(d>=0)return;const k=max(d,-.75)*.9*cs;P[SN]-=x*k;P[SN+1]-=y*k;P[SN+2]-=z*k;unit(P,SN);for(let i=0;i<3;i++)P[HL+i]+=((i?i>1?n:b:a)-P[SN+i])*.095;return}}
-function others(m,P,near){const e=ext(m),br=BRD[m.sh];if(!e&&!br)return 0;let moved=0;const R=br?max(br[0],br[1])+.62:0,k=m.k||1,piv=cw>.5&&cr>0?cr:-99,wound=m.clip&&m.clip.con&&!m.clip.blocked&&m.clip.t>m.clip.Ti-.09&&m.clip.t<m.clip.Ti+(m.clip.con.hold||.06)+.12;
+function others(m,P,near){const e=ext(m),br=BRD[m.sh];let moved=0;const R=br?max(br[0],br[1])+.62:0,k=m.k||1,piv=cw>.5&&held()?cr:-99,wound=m.clip&&m.clip.con&&!m.clip.blocked&&m.clip.t>m.clip.Ti-.09&&m.clip.t<m.clip.Ti+(m.clip.con.hold||.06)+.12;
   for(let n=0;n<2;n++){let any=0;const s=shape(m,P);
     for(const o of near){if(!o.sdS||o.sdF<stamp-2)continue;const w=o.sdS;
       /* seen from above: is the shaft, is the board, anywhere about him? */
       const cx=(w[36]+w[0])/2,cy=(w[37]+w[1])/2;let by_=false;if(e){const x=s[45]-s[42],y=s[46]-s[43],t=cl(((cx-s[42])*x+(cy-s[43])*y)/(x*x+y*y+1e-9),0,1),a=s[42]+x*t-cx,b=s[43]+y*t-cy;by_=a*a+b*b<.72}
+      if((s[36]-w[36])*(s[36]-w[36])+(s[37]-w[37])*(s[37]-w[37])<1.1)for(let i=0;i<2;i++){/* his forearms go round the other man, not into him */const fr=(i?1-cw:m.lh?0:1-cs);if(fr<.05)continue;const p=(i?4:2)*3,k0=B.SZ[m.st][1]*k*.8,q=o.k||1;let bd=.008,bx=0,by=0,bz=0;
+        for(let h=0;h<2;h++){const l=near2(s[p],s[p+1],s[p+2],s[p+3],s[p+4],s[p+5],w[h?39:0],w[h?40:1],w[h?41:2],w[h?39:36],w[h?40:37],w[h?41:38]),r=k0+(h?HEAD-.01:TY[o.st])*q;if(r-l>bd&&l>1e-4){bd=r-l;bx=v3[0]/l;by=v3[1]/l;bz=v3[2]/l}}
+        if(bd>.008){any=1;bd=min(bd,.16)*fr/max(.45,S0);toMan(m,bx*bd,by*bd,bz*bd);const j=i?HR:HL;P[j]+=lv[0];P[j+1]+=lv[1];P[j+2]+=lv[2]}}
       if(e&&by_){const L=e[1]-e[0];let bd=.006,bs=0,bx=0,by=0,bz=0;const ob=BRD[o.sh];
         if(ob&&board(w,48,ob,s[42],s[43],s[44],s[45],s[46],s[47],e[0]*k,L*k)){toMan(m,bX,bY,bZ);any=1;shaft(P,bS/k,lv[0],lv[1],lv[2],piv)}
         else if(!wound){const t=(a,b,r)=>{const l=near2(s[42],s[43],s[44],s[45],s[46],s[47],w[a],w[a+1],w[a+2],w[b],w[b+1],w[b+2]);if(r-l>bd&&l>1e-4){bd=r-l;bs=e[0]+S0*L;bx=v3[0]/l;by=v3[1]/l;bz=v3[2]/l}};
@@ -152,10 +155,10 @@ function tick(men,dt,lod,eye){if(!K.on||!(dt>0))return;stamp++;const L=[];for(co
       if(NB.length&&others(m,P,NB))own(m,P,1)}
     /* no hand is thrown aside faster than an arm can go */
     /* what must be met is met exactly, and only the slant differs */
-    if(cw>.2&&cr>0){/* the slant gives way only as far as a wrist turns and the arm still reaches */
+    if(cw>.2&&held()){/* the slant gives way only as far as a wrist turns and the arm still reaches */
       let x=P[WD]-P0[6],y=P[WD+1]-P0[7],z=P[WD+2]-P0[8];const l=sq(x*x+y*y+z*z),most=.42+(1-cw)*1.2;if(l>most){const k=most/l;x*=k;y*=k;z*=k}
       if(l>.01){const f=B.frames(P,m.st,m.fl,m.fr,m.cl,m.sw||1,m.lh||0,null,B.kind(m)),sx=f[69],sy=f[70],sz=f[71],at=k=>{const u=P0[3]-x*k*cr-sx,v=P0[4]-y*k*cr-sy,w=P0[5]-z*k*cr-sz;return u*u+v*v+w*w},lim=max(.572*.572,at(0));let k=1;for(let n=0;n<5&&at(k)>lim;n++)k-=.2;if(k<.05)k=0;P[WD]=P0[6]+x*k;P[WD+1]=P0[7]+y*k;P[WD+2]=P0[8]+z*k;unit(P,WD)}}
-    if(cw>0){const w=cw,r=cr>0?cr:0;for(let i=0;i<3;i++){const t=P0[3+i]+(cr>0?(P0[6+i]-P[WD+i])*r:0);P[HR+i]+=(t-P[HR+i])*w}}if(cs>0)for(let i=0;i<3;i++)P[HL+i]+=(P0[i]-P[HL+i])*cs;
+    if(cw>0){const w=cw,r=held()?cr:0;for(let i=0;i<3;i++){const t=P0[3+i]+(P0[6+i]-P[WD+i])*r;P[HR+i]+=(t-P[HR+i])*w}}if(cs>0)for(let i=0;i<3;i++)P[HL+i]+=(P0[i]-P[HL+i])*cs;
     if(!far){legs(m,P);if(full&&K.men&&NB.length||m.sdL)shins(m,P,full&&K.men?NB:[],dt)}
     const q0=K.quick*dt;for(let g=0;g<9;g+=3){const hold=g===0?cs:cw,q=q0*(1+hold*20);let x=P[CH[g]]-P0[g]-D[g],y=P[CH[g+1]]-P0[g+1]-D[g+1],z=P[CH[g+2]]-P0[g+2]-D[g+2];const l=sq(x*x+y*y+z*z),w=g===6?q*2.2:q;if(l>w){const k=w/l;for(let i=g;i<g+3;i++){const j=CH[i],t=(P[j]-P0[i]-D[i])*k;P[j]=P0[i]+D[i]+t}}const e=hold>=1?1:1-Math.exp(-dt*(K.soft+hold*160));for(let i=g;i<g+3;i++){const j=CH[i],t=P[j]-P0[i];D[i]+=(t-D[i])*e;P[j]=P0[i]+D[i]}}
     unit(P,WD);if(!far)shape(m,P)}
@@ -164,4 +167,6 @@ function tick(men,dt,lod,eye){if(!K.on||!(dt>0))return;stamp++;const L=[];for(co
 function part(dt){const L=[];for(const m of F.men)if(m.sdS&&m.sdF===stamp&&fit(m))L.push(m);for(const m of L){const X=m.x/3|0,Y=m.y/3|0;for(let i=X-1;i<=X+1;i++)for(let j=Y-1;j<=Y+1;j++){const g=G.get(i*4096+j);if(g)for(const o of g)if((o.seed>m.seed||!fit(o))&&o.sdS&&o.sdF>stamp-3){const x=o.x-m.x,y=o.y-m.y;if(x*x+y*y<1.7)apart(m,o,dt)}}}}
 F.PLUG.solid=tick;
 F.PLUG.use('tick','solid',95,inner=>(dt,men,T)=>{if(K.on&&dt>0)part(dt);if(inner)inner(dt,men,T)});
-return{K,tick,EXT,BRD}})();
+/* whoever stood within about three metres of him at the last step */
+const near=(m,fn)=>{const X=m.x/3|0,Y=m.y/3|0;for(let i=X-1;i<=X+1;i++)for(let j=Y-1;j<=Y+1;j++){const g=G.get(i*4096+j);if(g)for(const o of g)fn(o)}};
+return{K,tick,near,EXT,BRD}})();

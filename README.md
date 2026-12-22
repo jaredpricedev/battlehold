@@ -59,6 +59,7 @@ Men, clips and duels are each made with all their fields at once (`LATE`, `CLIP`
 | `web/strike.js`, `web/binds.js`, `web/motion.js` | The arc of every blow; locks, reactions and blending between clips; body language of orders, fatigue and routs |
 | `web/feel.js`, `web/tactics.js` | Impact kinds, hit-stop, camera and name plates; duel phases, learning and group fighting |
 | `web/solid.js` | Keeps hands, weapons, shields and men from passing through each other: the last word on a pose. Must load after `tactics.js` |
+| `web/contact.js` | Makes blows without a blade land on the man: the last step in, the lean, and the hand, brow or shoulder brought to where they touch; a tackler holds on, drives and goes down with his man. Must load after `solid.js` |
 | `web/orders.js`, `web/field.js` | Company orders, morale and the possessed captain; wooden hurdles that can be broken |
 | `web/hud.js`, `web/inspector.js` | The control row, camera rail and touch pad; the combat inspector |
 | `web/sound.js` | Synthesized sound: a bank of short sounds, layered by weapon, target and force |
@@ -86,6 +87,7 @@ Run these from anywhere with Node 18 or newer:
 | `node tools/battle.js battle 12` | Milliseconds per step of any of the page's scenes, with a hash of the whole fight. A change that should only be faster must leave the hash alone; `--cam` adds the page's camera, and with it the saving on men seen small or not at all; `--vs=DIR` compares another checkout by turns |
 | `node tools/rounds.js` | Focused checks of orders, shields, hooks, the inspector and campaign wear |
 | `node tools/campaign/check.js` | Campaign rules without a screen: promotion, trophies, old saves, rivals over 200 days; every sound finite and click-free |
+| `node tools/close.js [bouts]` | Headbutts, tackles, kicks, shoves and shield blows: how far each ends from the man it hits, and how deep the two bodies overlap. `NOCONTACT=1` runs it without `contact.js`, `--move=tackle` picks moves, `--when` shows the timing |
 
 The page tools (`tq.py`, `film.py`, `fcap.py`, `t15.py`) use Python with Playwright and Pillow, and serve `web/` themselves. `python3 tools/tq.py` runs every scene in the page and reports the cost of each step.
 

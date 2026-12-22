@@ -124,7 +124,7 @@ function swap(m,rx){names();const c=m.clip;if(!c)return;
     const n=play(m,'die',cl.keys,{dead:1,react:1});if(cl.whirl){n.whirl=cl.whirl;n.wt=cl.wt}n.pulses=cl.pulses.map(p=>[p[0],p[1],0]);n.pdir=rx.dir;shove(m,rx.dir,cl.push*Math.min(1.4,.6+rx.f*.5));m.kx+=(m.vx||0)*.7;m.ky+=(m.vy||0)*.7;/* a running man falls on the run */return}
   if(!c.weak||c.react||!NAMES.has(c.name)||c.t>.12)return;
   m.kx=rx.k0[0];m.ky=rx.k0[1];const cx=ctx(m,rx),t=tier(cx.f);let cl;
-  if(c.name==='down'){cl=cx.f>1.3||R()<.35?downClip(m,cx,rx):heavyClip(m,{...cx,f:Math.max(cx.f,1.2)});if(cl.o&&cl.o.down)start(m,cl,rx,{down:1});else start(m,cl,rx);return}
+  if(c.name==='down'){cl=cx.f>1.3||R()<(rx.q&&rx.q.body===.5?.7:.35)?downClip(m,cx,rx):heavyClip(m,{...cx,f:Math.max(cx.f,1.2)});if(cl.o&&cl.o.down)start(m,cl,rx,{down:1});else start(m,cl,rx);return}
   cl=t===0?lightClip(m,cx):t===1?mediumClip(m,cx):heavyClip(m,cx);start(m,cl,rx)}
 /* ---------- tick: swap clips, fire step pulses ---------- */
 const oT=PLUG.tick;
