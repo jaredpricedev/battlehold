@@ -58,6 +58,7 @@ Men, clips and duels are each made with all their fields at once (`LATE`, `CLIP`
 | `web/fx.js` | Impact effects on the overlay |
 | `web/strike.js`, `web/binds.js`, `web/motion.js` | The arc of every blow; locks, reactions and blending between clips; body language of orders, fatigue and routs |
 | `web/feel.js`, `web/tactics.js` | Impact kinds, hit-stop, camera and name plates; duel phases, learning and group fighting |
+| `web/solid.js` | Keeps hands, weapons, shields and men from passing through each other: the last word on a pose. Must load after `tactics.js` |
 | `web/orders.js`, `web/field.js` | Company orders, morale and the possessed captain; wooden hurdles that can be broken |
 | `web/hud.js`, `web/inspector.js` | The control row, camera rail and touch pad; the combat inspector |
 | `web/sound.js` | Synthesized sound: a bank of short sounds, layered by weapon, target and force |
@@ -79,6 +80,7 @@ Run these from anywhere with Node 18 or newer:
 | Command | What it checks |
 |---|---|
 | `node tools/simx.js 30` | Duel stats by rank pair: length, contacts, blade error. It must print `bad 0`. |
+| `node tools/clip.js 12 4` | How often things pass through each other, by kind and depth; `--worst` lists the moves. It must print `bad 0`. |
 | `node tools/simr.js 20` | One man against many. It must print `bad 0`. |
 | `node tools/sim.js 200` | The original duel test |
 | `node tools/battle.js battle 12` | Milliseconds per step of any of the page's scenes, with a hash of the whole fight. A change that should only be faster must leave the hash alone; `--cam` adds the page's camera, and with it the saving on men seen small or not at all; `--vs=DIR` compares another checkout by turns |

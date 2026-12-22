@@ -3,7 +3,7 @@
 <script src="arms_blunt.js"></script>
 <script src="arms_axes.js"></script>
 <script src="arms_spear.js"></script><script src="fx2.js"></script><script src="life.js"></script>
-<script src="strike.js"></script><script src="motion.js"></script><script src="binds.js"></script><script src="feel.js"></script><script src="tactics.js"></script>
+<script src="strike.js"></script><script src="motion.js"></script><script src="binds.js"></script><script src="feel.js"></script><script src="tactics.js"></script><script src="solid.js"></script>
 <script src="gore.js"></script><script>
 const need=s=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=s}),c=document.getElementById('c'),F=Fight;
 (async()=>{c.width=600;c.height=520;Paint.init(c);const j=u=>fetch(u).then(r=>r.ok?r.json():{}).catch(()=>({}));const[men,ex,w,g,p]=await Promise.all([j('men.json'),j('men_extra.json'),j('world.json'),need('a/p_ground.webp'),need('a/paper.webp')]);Draw.load(men);for(const n in ex)Paint.addMesh(n,ex[n]);for(const n in w)Paint.addMesh(n,w[n]);Paint.texImg('g',g);Paint.texImg('p',p,true);window.ready=1})();

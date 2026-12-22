@@ -106,7 +106,7 @@ function tally(m){const o={dmg:1,spd:0,hp:1,reg:1,agg:STYLES[m.style]?.agg||1,de
 // 500 men with 160 different shapes made every property read in the step a slow lookup.
 const LATE={};for(const k of 'sign from why stay q qb max maxb hp lh feet c f r jx jy show myFX mk braced pw myGait myLife pt _cl pr lk po bm foeMove ex rx wm wq wr kx ky rf imp tool lb wnd gore wbl wbo bleed wA maim run dropW dropS wp wml t0 z dieAs poke akCh flashing myWeight frN myCrowd bd pun awake epi awe routed hero officer post holdPost chop staked shoots loaded vib flex cool side slung pack stance myShoot hx hy fled rig shaft footR boltOn nock arcNow stuckN len mud height decision reading s2T sp2 spn sbT s2A fy wbs bj myMo tk bs bsc frd skN akb akd hadSh sbE myMaster mine rq myLh sq steadied wdie wdieT learn risen disarmed flee rest myD _dw row nextFlash akK akLg akdL akOpen sbH hkGo hkFoe hooked lost wcut wend wsh fled0 fleeAt gone broke unarm plN plT plG plA plY calm myClash see miss home out next fast gx gy rec recd q0 bld fx2 sndC sndF sndS _g _impT _nose'.split(' '))LATE[k]=undefined;
 LATE.kx=LATE.ky=LATE.pt=0;/* written every step: they start as numbers, so a new value needs no new box */
-LATE.pace=1;LATE.due=LATE.pdt=LATE.hotT=LATE.left=LATE.now=0;LATE.M2=null;LATE.svx=LATE.svy=LATE.svh=NaN;/* how often he is worked, see below */
+LATE.pace=1;LATE.due=LATE.pdt=LATE.hotT=LATE.left=LATE.now=0;LATE.M2=null;LATE.sdD=LATE.sdS=null;LATE.sdF=LATE.sdN=0;LATE.svx=LATE.svy=LATE.svh=NaN;/* how often he is worked, see below */
 const blank=o=>({x:0,y:0,h:0,hh:0,vx:0,vy:0,tx:0,ty:0,t:0,st:0,sh:'sh_plank',w:'w_spear',style:'drill',tr:[],gift:null,b:BUILDS[0],look:{hair:'h_bowl',beard:'none',helm:'none',pat:0,shd:0},hue:R(),skill:.35,seed:R(),k:1,bk:1,hd:1,sw:1,air:0,scars:0,morale:1,shieldHP:1,dents:0,grey:0,kills:0,g:0,gt:rr(1,4),fight:false,clip:null,duel:null,dead:false,P:new Float32Array(NP),Q:null,M:new Float32Array(192),fl:[0,0,0,0],fr:[0,0,0,0],cl:[0,0],clv:[0,0],J:new Float32Array(6),V:new Float32Array(6),fall:0,slide:0,ph:R()*9,amb:rr(0,6),trail:[],stam:1,last:'',name:'',insp:0,blind:0,...LATE,...o});
 function man(o){const m=blank(o);m.q=m.qb=m.maxb=undefined;
  tally(m);m.hp=m.max;m.h=m.hh=o.h??0;m.tx=m.x;m.ty=m.y;m.lh=W[m.w]?.lh||0;m.Q=Float32Array.from(guard(m));m.feet=[foot(m,0),foot(m,1)];men.push(m);return m}
@@ -427,10 +427,11 @@ const clock=typeof performance!=='undefined'?()=>performance.now():()=>0;
 let held=0,rest=9;
 function step(dt){
   const lod=eye(),t0=lod?clock():0;LOD.n=0;
-  if(hold>0&&duels.length>2){if(!held&&rest<.7)hold=0;else hold=Math.min(hold,.05)}
+  if(hold>0&&duels.length>2&&!(Fight.view&&Fight.view.ink>0)){if(!held&&rest<.7)hold=0;else hold=Math.min(hold,.05)}
   if(hold>0){held=1;rest=0}else{held=0;rest+=dt}
   if(hold>0){hold-=dt;dt*=.07}if(cineT>0){cineT-=dt;dt*=cineS}dt*=slow;T+=dt;hooks.tick?.(dt);PLUG.tick?.(dt,men,T);Fight.orders?.tick(dt,men);for(let i=duels.length;i--;)if(duels[i])tickDuel(duels[i],dt);tickArrows(dt);
   for(const m of men){if(!m.dead)think(m,dt);if(m.clip&&!m.lk&&m.clip.name==='lock')m.clip=null;const c=m.clip;if(c){const was=c.t;c.t+=dt;if(was<c.Ti&&c.t>=c.Ti&&c.on)c.fire=1;if(c.t>=c.dur&&!c.dead)m.clip=null}move(m,dt);Fight.field?.tick(m);if(lod)work(m,dt);else{m.pace=1;m.due=m.left=0;let d=dt;if(m.pdt){d+=m.pdt;m.pdt=0}feet(m,d);poseMan(m,d)}}
+  PLUG.solid?.(men,dt,lod,EYE);/* nothing goes through anything: solid.js */
   for(const m of men){if(lod)show(m);else B.solve(m,-1);m.svx=m.x;m.svy=m.y;m.svh=m.h}for(const m of men){const c=m.clip;if(c&&c.fire){c.fire=0;const f=c.on;c.on=null;f()}
     if(c&&c.swing&&c.t>c.Ti-(c.long?.36:.18)&&c.t<c.Ti+.13){const b=c.off?13:14,L=c.off?OFF[m.sh]?.L||.5:W[m.w].L;m.trail.push([B.world(m,b,0,L*.45,0),B.world(m,b,0,L,0),T,c.gold?2:c.heavy?1:0,c.long?.46:.26]);if(m.trail.length>(c.long?34:26))m.trail.shift()}while(m.trail.length&&T-m.trail[0][2]>m.trail[0][4])m.trail.shift()}
   for(let i=fx.length;i--;){const f=fx[i];f.t+=dt;if(f.t>f.l){fx.splice(i,1);continue}if(f.k!=='dust')f.v[2]-=9*dt;for(let j=0;j<3;j++)f.p[j]+=f.v[j]*dt;if(f.p[2]<.02)f.p[2]=.02}

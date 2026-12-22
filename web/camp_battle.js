@@ -372,7 +372,8 @@ function camera(B,dt){const F=Fx(),{cam,V}=gl;self.FX2&&FX2.cam0(cam);/*fx2*/cam
   if(L.length){x=y=0;for(const m of L){x+=m.x;y+=m.y}x/=L.length;y/=L.length;const ds=L.map(m=>Math.hypot(m.x-x,m.y-y)).sort((p,q)=>p-q);rad=Math.max(rad,ds[Math.min(ds.length-1,Math.floor(ds.length*.85))]*1.15)}else{x=cam.x;y=cam.y}
   const w=V.w/V.dpr,h=V.h/V.dpr;let zt=clamp(Math.min(w/(rad*2.6+6),h/((rad*2.6+6)*.62)),Math.min(30,w/14),82);
   let mode=cam.mode;if(mode==='me'&&(!B.me||B.me.dead))mode='fight';
-  if(mode==='me'){x=B.me.x;y=B.me.y;zt=clamp(Math.min(w/16,h/9.5),40,95)}
+  const own=F.men.find(m=>F.orders.player(m));if(own&&mode==='fight')mode='me';
+  if(mode==='me'){const p=own||B.me;x=p.x;y=p.y;zt=clamp(Math.min(w/16,h/9.5),40,95)}
   if(gl.ink&&gl.ink.m&&!gl.ink.m.dead){x=gl.ink.m.x;y=gl.ink.m.y}
   if(mode!=='free'||gl.ink){const k=1-Math.exp(-dt*(gl.ink?6:2.2));cam.x+=(x-cam.x)*k;cam.y+=(y-cam.y)*k}
   if(!cam.zu)cam.z+=(zt-cam.z)*(1-Math.exp(-dt*1.4));self.FX2&&FX2.cam1(cam,dt,'band',V)/*fx2*/}

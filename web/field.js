@@ -33,10 +33,11 @@
      if(r.hp<=0||Math.abs(m.x-r.x)>1.14)continue;
      const dy=m.y-r.y;
      if(Math.abs(dy)<1.4)m.braced=true;
-     if(Math.abs(dy)>.63)continue;
+     const lim=dy<0?.82:.6;/* the points lean out .53 on the far side: a man stands clear of them, not in them */
+     if(Math.abs(dy)>lim)continue;
      const dx=m.x-r.x,side=1.14-Math.abs(dx);
-    if(side<.63-Math.abs(dy)){m.x+=dx<0?-side:side;continue}/* he came round the end: slide him back along it, never across */
-    m.y=r.y+(dy<0?-.63:.63);
+    if(side<lim-Math.abs(dy)){m.x+=dx<0?-side:side;continue}/* he came round the end: slide him back along it, never across */
+    m.y=r.y+(dy<0?-lim:lim);
      if(Math.abs(m.vy)>2.5&&!(m.staked>F.T)){
        m.staked=F.T+2;
        F.hurt(m,'legs',.38,dy<0?-Math.PI/2:Math.PI/2,null,null,null);

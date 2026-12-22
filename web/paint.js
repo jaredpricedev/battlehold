@@ -148,7 +148,7 @@ function addMesh(name,j,turn){const v=b64(j.v),I=b64(j.i);
   const vb=gl.createBuffer(),I0=j.w===4?new Uint32Array(I.buffer,0,I.length>>2):new Uint16Array(I.buffer,0,I.length>>1);gl.bindVertexArray(null);gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,v,gl.STATIC_DRAW);
   const base=n0(name),mode=/^(man|[hbmx]_)/.test(name)||GEAR[base]?0:name.startsWith('arrow')?2:1,old=mesh[name],m=mesh[name]={vb,s:j.s,mode,bone:mode===0?(GEAR[base]??-1):name==='flag'?1:-1,flex:base==='w_bow'?1:base==='w_xbow'?2:0,data:new Float32Array(64),c:0,cm:0,o:0,i:old?old.i:meshN++,L:[]};
   bounds(m,name,v,j.n);if(j.t>24000&&mode===1)m.big=1;m.L.push(list(m,I0,0));
-  /* closed shells: their insides are never seen (cut bodies, cloth sheets and flags are open) */m.cull=mode===0&&!/^(manc|x_cloth|x_tabardc)/.test(name);
+  /* closed shells: their insides are never seen (cut bodies, cloth sheets and flags are open) */m.cull=mode===0&&!/^(manc|x_cloth|x_tabardc|x_g[bp]\d|x_wk)/.test(name);/* stumps and shield shards are open too */
   /* lighter lists, made in the background (lod.js) */
   if(self.Lod&&j.t>540&&!m.live&&m.bone!==1){const E=/_far$/.test(name)?EF:mode===1?EW:EN;Lod.ask(name+'#'+m.i,v,I0,j.s,E,L=>{let was=j.t;L.forEach((x,k)=>{if(x.length<was*.85){was=x.length;m.L.push(list(m,x,E[k]))}})})}}
 const EN=[.003,.006,.012],EF=[.012,.022],EW=[.010,.020],n0=n=>n.replace(/_(near|far)$/,'');let meshN=0;

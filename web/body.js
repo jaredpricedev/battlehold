@@ -11,6 +11,20 @@ function hyp3(a,b,c){a=a<0?-a:a;b=b<0?-b:b;c=c<0?-c:c;let m=a>b?a:b;if(c>m)m=c;i
 /* two-bone reach from s to t; writes the joint, the reached end and the hinge axis */
 function reach(sx,sy,sz,tx,ty,tz,l1,l2,px,py,pz){let dx=tx-sx,dy=ty-sy,dz=tz-sz,L=sq(dx*dx+dy*dy+dz*dz)||1e-4;const m=(l1+l2)*.995;let k=1;if(L>m){k=m/L;L=m}dx*=k;dy*=k;dz*=k;const ux=dx/L,uy=dy/L,uz=dz/L;let x=(l1*l1-l2*l2+L*L)/(2*L),h=sq(Math.max(0,l1*l1-x*x));const d=px*ux+py*uy+pz*uz;px-=ux*d;py-=uy*d;pz-=uz*d;const q=1/(sq(px*px+py*py+pz*pz)||1);px*=q;py*=q;pz*=q;
   jt[0]=sx+ux*x+px*h;jt[1]=sy+uy*x+py*h;jt[2]=sz+uz*x+pz*h;jt[3]=sx+dx;jt[4]=sy+dy;jt[5]=sz+dz;jt[6]=uy*pz-uz*py;jt[7]=uz*px-ux*pz;jt[8]=ux*py-uy*px}
+/* half the width and half the depth of the trunk by build, with an arm's thickness on it */
+const TX=[.185,.205,.225],TY=[.155,.175,.195];
+/* An elbow goes round the trunk, never into it: turned about the line from shoulder to hand, outwards, just as far as it takes. Without this
+   every man with both hands on one haft had his left elbow in the middle of his own chest. */
+function elbow(f,g,st,sx,sy,sz){const A=TX[st],D=TY[st],ex=jt[3],ey=jt[4],ez=jt[5];let ax=ex-sx,ay=ey-sy,az=ez-sz;const l=1/(sq(ax*ax+ay*ay+az*az)||1);ax*=l;ay*=l;az*=l;
+  const t=(jt[0]-sx)*ax+(jt[1]-sy)*ay+(jt[2]-sz)*az,cx=sx+ax*t,cy=sy+ay*t,cz=sz+az*t;let px=jt[0]-cx,py=jt[1]-cy,pz=jt[2]-cz;const h=sq(px*px+py*py+pz*pz);if(h<.02)return;let hit=0;
+  /* a hand that reaches across to the other hip takes the elbow round the front, any other takes it out to the side */
+  let fw=-((ex-f[21])*f[12]+(ey-f[22])*f[13]+(ez-f[23])*f[14])*g/.16+.35;fw=fw<0?0:fw>1?1:fw;
+  for(let n=0;n<4;n++){let most=0,ahead=0;
+    for(let q=0;q<3;q++){/* the elbow, and a third and two thirds down the forearm */const w=1-q*.33,x=cx+px+(ex-cx-px)*(1-w)-f[21],y=cy+py+(ey-cy-py)*(1-w)-f[22],z=cz+pz+(ez-cz-pz)*(1-w)-f[23];
+      const v=(x*f[15]+y*f[16]+z*f[17])/D,u=(x*f[12]+y*f[13]+z*f[14])*g,o=x*f[18]+y*f[19]+z*f[20];if(v>=1||v<=-1||o<-.12||o>.60)continue;
+      const e=(A*sq(1-v*v)-u)*Math.min(1,(o+.12)*12,(.60-o)*12);if(e>0&&e/w>most)most=e/w;if(fw>0&&e>0){const c=u/A,a=(D*sq(Math.max(0,1-c*c))-v*D)*Math.min(1,(o+.12)*12,(.60-o)*12);if(a/w>ahead)ahead=a/w}}
+    if(most<.002)break;hit=1;most=Math.min(most,.22)*g*(1-fw);ahead=Math.min(ahead,.25)*fw;px+=f[12]*most+f[15]*ahead;py+=f[13]*most+f[16]*ahead;pz+=f[14]*most+f[17]*ahead;const d=px*ax+py*ay+pz*az;px-=ax*d;py-=ay*d;pz-=az*d;const k=h/(sq(px*px+py*py+pz*pz)||1);px*=k;py*=k;pz*=k}
+  if(!hit)return;const k=1/h;px*=k;py*=k;pz*=k;jt[0]=cx+px*h;jt[1]=cy+py*h;jt[2]=cz+pz*h;jt[6]=ay*pz-az*py;jt[7]=az*px-ax*pz;jt[8]=ax*py-ay*px}
 function limb(f,o,ax,ay,az,bx,by,bz){let zx=bx-ax,zy=by-ay,zz=bz-az,l=1/(sq(zx*zx+zy*zy+zz*zz)||1);zx*=l;zy*=l;zz*=l;const x=jt[6],y=jt[7],z=jt[8];set(f,o,x,y,z,zy*z-zz*y,zz*x-zx*z,zx*y-zy*x,zx,zy,zz,ax,ay,az)}
 const F=new Float32Array(192);
 /* the right hand and the way its weapon points: the left one may have to follow it down the shaft. Nothing in here is allocated: this runs for every man, every step */
@@ -25,7 +39,7 @@ function frames(P,st,fl,fr,cloak,wide=1,lh=0,rig=null){const f=F,sl=sin(-P[LEAN]
     set(f,24,X0*ca+Y0*sa+Z0*0,X1*ca+Y1*sa+Z1*0,X2*ca+Y2*sa+Z2*0,X0*m3+Y0*m4+Z0*sb,X1*m3+Y1*m4+Z1*sb,X2*m3+Y2*m4+Z2*sb,X0*m6+Y0*m7+Z0*cb,X1*m6+Y1*m7+Z1*cb,X2*m6+Y2*m7+Z2*cb,hx+Y0*.012+Z0*.60,hy+Y1*.012+Z1*.60,hz+Y2*.012+Z2*.60)}
   const s=SW[st]*wide,tw=P[TWIST]*.7,tc=cos(tw),ts=sin(tw);
   for(let q=0;q<2;q++){const i=rig&&rig.bow!=null?q:1-q,g=i?1:-1,h=i?HR:HL,gs=g*s,sx=hx+X0*gs+Z0*.47,sy=hy+X1*gs+Z1*.47,sz=hz+X2*gs+Z2*.47;const px=g*.7,py=i?-.6:-.5,pz=i?-.5:-.6;const qx=tc*px-ts*py,qy=ts*px+tc*py;let hx_=P[h],hy_=P[h+1],hz_=P[h+2];if(rig){if(i&&rig.elb){/* drawing arm: elbow up and back */}if(i&&rig.bow!=null&&rig.bw>0){const w=rig.bw,f_=f;hx_+=(f_[165]-f_[159]*rig.bow-hx_)*w;hy_+=(f_[166]-f_[160]*rig.bow-hy_)*w;hz_+=(f_[167]-f_[161]*rig.bow-hz_)*w}else if(rig.R){if(i){hx_+=(rig.R[0]-hx_)*rig.fr;hy_+=(rig.R[1]-hy_)*rig.fr;hz_+=(rig.R[2]-hz_)*rig.fr}else{const a=P[HR]+wq[3]*lh,b=P[HR+1]+wq[4]*lh,c=P[HR+2]+wq[5]*lh;hx_=a+(rig.L[0]-a)*rig.fl;hy_=b+(rig.L[1]-b)*rig.fl;hz_=c+(rig.L[2]-c)*rig.fl}}}
-    if(i===0&&lh&&!(rig&&rig.R)){hx_=wq[0]+wq[3]*lh;hy_=wq[1]+wq[4]*lh;hz_=wq[2]+wq[5]*lh}const eb=i&&rig&&rig.elb?rig.elb:0;reach(sx,sy,sz,hx_,hy_,hz_,.30,.28,qx,qy-eb*1.25,pz+eb*.62);const o=i?60:36;limb(f,o,sx,sy,sz,jt[0],jt[1],jt[2]);limb(f,o+12,jt[0],jt[1],jt[2],jt[3],jt[4],jt[5]);
+    if(i===0&&lh&&!(rig&&rig.R)){hx_=wq[0]+wq[3]*lh;hy_=wq[1]+wq[4]*lh;hz_=wq[2]+wq[5]*lh}const eb=i&&rig&&rig.elb?rig.elb:0;reach(sx,sy,sz,hx_,hy_,hz_,.30,.28,qx,qy-eb*1.25,pz+eb*.62);elbow(f,g,st,sx,sy,sz);const o=i?60:36;limb(f,o,sx,sy,sz,jt[0],jt[1],jt[2]);limb(f,o+12,jt[0],jt[1],jt[2],jt[3],jt[4],jt[5]);
     let wx=jt[3],wy=jt[4],wz=jt[5];if(i&&rig&&rig.R){wx=P[HR];wy=P[HR+1];wz=P[HR+2]}if(i===0){let a=P[SN],b=P[SN+1],c=P[SN+2];const l=1/(hyp3(a,b,c)||1);a*=l;b*=l;c*=l;/* u = n x z */let ux=b,uy=-a,uz=0,q=hyp3(ux,uy,0);if(q<.05){ux=1;uy=0;q=1}ux/=q;uy/=q;set(f,156,ux,uy,uz,a,b,c,uy*c-uz*b,uz*a-ux*c,ux*b-uy*a,wx,wy,wz)}
     else{let a=P[WD],b=P[WD+1],c=P[WD+2];const l=1/(hyp3(a,b,c)||1);a*=l;b*=l;c*=l;wq[0]=wx;wq[1]=wy;wq[2]=wz;wq[3]=a;wq[4]=b;wq[5]=c;let ex=P[ED],ey=P[ED+1],ez=P[ED+2];const d=ex*a+ey*b+ez*c;ex-=a*d;ey-=b*d;ez-=c*d;let q=hyp3(ex,ey,ez);if(q<.05){ex=-c*a;ey=-c*b;ez=1-c*c;q=hyp3(ex,ey,ez);if(q<.05){ex=0;ey=1;ez=0;q=1}}ex/=q;ey/=q;ez/=q;set(f,168,ex,ey,ez,a,b,c,ey*c-ez*b,ez*a-ex*c,ex*b-ey*a,wx,wy,wz)}}
   for(let i=0;i<2;i++){const g=i?1:-1,q=i?fr:fl,sx=hx+pc*g*.10,sy=hy+ps*g*.10,sz=hz-.02,ya=q[3]||0;reach(sx,sy,sz,q[0],q[1]-.01,q[2]+.05,.44,.43,g*.12-sin(ya)*.8,cos(ya),0);const o=i?120:84;limb(f,o,sx,sy,sz,jt[0],jt[1],jt[2]);limb(f,o+12,jt[0],jt[1],jt[2],jt[3],jt[4],jt[5]);const p=-P[PL+i],cp=cos(p),sp=sin(p),cy=cos(ya),sy_=sin(ya);set(f,o+24,cy,sy_,0,-sy_*cp,cy*cp,sp,sy_*sp,-cy*sp,cp,jt[3],jt[4],jt[5])}
@@ -64,4 +78,4 @@ function brace(m,P,w){
   const k=Math.min(.115,L-.575)*w/L;
   P[HX]+=dx*k;P[HY]+=dy*k;P[HZ]+=dz*k;
 }
-return{brace,PELV,N,HX,HY,HZ,LEAN,ROLL,TWIST,HYAW,HPIT,HL,HR,WD,SN,ED,PL,PR,solve,pack,world,local,turnD,BI,toBind}})();
+return{brace,frames,PELV,N,HX,HY,HZ,LEAN,ROLL,TWIST,HYAW,HPIT,HL,HR,WD,SN,ED,PL,PR,solve,pack,world,local,turnD,BI,toBind}})();

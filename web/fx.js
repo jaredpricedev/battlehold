@@ -160,7 +160,7 @@ function stroke(g,m,k,pr,V){const kk=V&&V.ppm?V.ppm/V.dpr:k,tr=ingest(m,m.trail)
 
 function draw(g,pr,k,V,mode){const t0=performance.now();const kk=V&&V.ppm?V.ppm/V.dpr:k;
   /* tails that outlive the engine's own trail */
-  if(lingering.size){for(const m of lingering){const tr=m.myFX&&m.myFX.tr;if(m.trail.length||!tr||m.row<0){if(!tr||!tr.length)lingering.delete(m);continue}while(tr.length&&F.T-tr[0].T>.26)tr.shift();if(tr.length>=3)drawTrail(g,m,tr,kk,pr);else lingering.delete(m)}}
+  if(lingering.size){for(const m of lingering){const tr=m.myFX&&m.myFX.tr;if(tr&&tr.length&&tr[tr.length-1].T>F.T+.01)tr.length=0;/* a new fight sets the clock back: what hung in the air goes */if(m.trail.length||!tr||m.row<0){if(!tr||!tr.length)lingering.delete(m);continue}while(tr.length&&F.T-tr[0].T>.26)tr.shift();if(tr.length>=3)drawTrail(g,m,tr,kk,pr);else lingering.delete(m)}}
   if(kk<14)return;g.save();
   for(let i=0;i<Gr.length;i++)drawGround(g,pr,kk,Gr[i]);
   for(let i=0;i<Du.length;i++)drawDust(g,pr,kk,Du[i]);

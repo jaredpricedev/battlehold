@@ -8,7 +8,7 @@
 //                  so the least a step ever took is its cost, and what is left standing out is a real spike and not the machine's
 // Scenes are built by main.js itself, on a page made of nothing, so this never drifts from the game. The random stream and the clock
 // are fixed: two runs print the same hash, and a change that should only be faster must leave it alone.
-globalThis.self=globalThis.window=globalThis;
+globalThis.self=globalThis.window=globalThis;globalThis.innerWidth=1200;globalThis.innerHeight=750;
 const fs=require('fs'),path=require('path'),vm=require('vm');
 const args=process.argv.slice(2),pos=args.filter(a=>!a.startsWith('--')),opt=Object.fromEntries(args.filter(a=>a.startsWith('--')).map(a=>{const[k,...v]=a.slice(2).split('=');return[k,v.length?v.join('='):true]}));
 const scene=pos[0]||'battle',seconds=+pos[1]||12,seed=+pos[2]||5,web=path.resolve(opt.web||path.join(__dirname,'../web'));
@@ -51,7 +51,7 @@ const PAINT=['paint','mat','light','draw','land','fx2','gore','hud','sound','ins
 const list=[...fs.readFileSync(path.join(web,'index.html'),'utf8').matchAll(/<script src="(.*?)\.js"/g)].map(m=>m[1]).filter(f=>!PAINT.includes(f));
 const load=f=>vm.runInThisContext(fs.readFileSync(path.join(web,f+'.js'),'utf8'),{filename:path.join(web,f+'.js')});
 for(const f of list){
-  if(f==='main'){def('Paint',{has:n=>has.has(n),init:()=>false,MAXM:900,bones:new Float32Array(192*1200),put(){},frame(){},project:()=>[0,0]});def('Draw',{man(m,i){m.row=i},load(){}})}
+  if(f==='main'){def('Paint',{has:n=>has.has(n),init:()=>false,near:z=>z>55,MAXM:900,bones:new Float32Array(192*1200),put(){},frame(){},project:()=>[0,0]});def('Draw',{man(m,i){m.row=i},load(){}})}
   load(f)}
 vm.runInThisContext('globalThis.Fight=Fight;globalThis.Body=Body');
 const F=Fight,T=self.__t;

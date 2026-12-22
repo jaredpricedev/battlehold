@@ -96,6 +96,7 @@
    back:[{hl:[.12,.42,1.26],sn:[.36,.93,.06],hr:[.46,-.08,1.06],hip:[0,-.02,.85],lean:.10,twist:-.30},{hr:[.38,.34,1.00],wd:[.05,.16,.98],hl:[-.24,.36,1.20],hip:[0,-.02,.87],lean:.08,twist:-.22}],
    low:[{hl:[-.12,.36,.78],sn:[0,.95,-.18],hr:[.40,-.02,1.06],hip:[0,-.03,.76],lean:.28,hp:-.12},{hr:[.16,.42,1.04],wd:[-.15,.40,-.90],hl:[-.26,.34,1.06],hip:[0,-.03,.78],lean:.20,hp:-.08}]};
  function follow(on){/* the camera goes with him, close enough to see his hands */
+   const g=self.Camp?.Battle?._t?.gl;if(g&&on){g.cam.mode='fight';g.cam.zu=0}
    const t=self.__t;if(!t||!t.cam||!t.S)return;
    if(on){t.S.me=captain;t.cam.follow=true;t.cam.z=Math.max(t.cam.z,72)}else if(t.S.me===captain)t.S.me=null;
  }
