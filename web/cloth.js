@@ -69,8 +69,8 @@ function caps(m,I,f1){const M=m.M,k=m.k||1,bk=m.bk||1;let o=0;const put=(ax,ay,a
   put(f1[9]-f1[6]*.14,f1[10]-f1[7]*.14,f1[11]-f1[8]*.14,f1[9]+f1[6]*.33,f1[10]+f1[7]*.33,f1[11]+f1[8]*.33,.158*k*bk);
   const tr=SK[I.st].tr*k;put(M[93],M[94],M[95],M[105],M[106],M[107],tr);put(M[129],M[130],M[131],M[141],M[142],M[143],tr);put(M[105],M[106],M[107],M[117],M[118],M[119],.066*k);put(M[141],M[142],M[143],M[153],M[154],M[155],.066*k);
   /* his own arms, and the legs, arms and trunks of men close enough to touch his cloth */
-  const arms=(M,k)=>{for(let q=36;q<=60;q+=24){const h=q+12;put(M[q+9],M[q+10],M[q+11],M[h+9],M[h+10],M[h+11],.055*k);put(M[h+9],M[h+10],M[h+11],M[h+9]+M[h+6]*.27,M[h+10]+M[h+7]*.27,M[h+11]+M[h+8]*.27,.05*k)}};arms(M,k);CN=9;
-  if(m.dead)return;for(const e of F.men){if(e===m||CN>=22)continue;const x=e.x-m.x,y=e.y-m.y;if(x*x+y*y>1||e.dead)continue;const N=e.M,j=e.k||1;for(let q=84;q<=120;q+=36){put(N[q+9],N[q+10],N[q+11],N[q+21],N[q+22],N[q+23],.085*j);put(N[q+21],N[q+22],N[q+23],N[q+33],N[q+34],N[q+35],.06*j)}arms(N,j);CN+=8}}
+  const arms=(M,k,z)=>{for(let q=36;q<=60;q+=24){const h=q+12;put(M[q+9],M[q+10],M[q+11],M[h+9],M[h+10],M[h+11],z[0]*.9*k);put(M[h+9],M[h+10],M[h+11],M[h+9]+M[h+6]*.27,M[h+10]+M[h+7]*.27,M[h+11]+M[h+8]*.27,z[1]*k)}};arms(M,k,Body.SZ[I.st]);CN=9;
+  if(m.dead)return;for(const e of F.men){if(e===m||CN>=22)continue;const x=e.x-m.x,y=e.y-m.y;if(x*x+y*y>1||e.dead)continue;const N=e.M,j=e.k||1,z=Body.SZ[e.st];for(let q=84;q<=120;q+=36){put(N[q+9],N[q+10],N[q+11],N[q+21],N[q+22],N[q+23],z[2]*j);put(N[q+21],N[q+22],N[q+23],N[q+33],N[q+34],N[q+35],z[3]*j)}arms(N,j,z);CN+=8}}
 /* Corners can all be outside while a knee comes through the middle of the square between them. So the middles of the edges and of the squares
    are kept out as well, and what they are pushed by is shared among their corners (ThreadFit, github.com/ycwdjb599-hub/ThreadFit, names the
    same trap; the way of doing it here is our own). f: the frame that says which way is out of the clothes: away from the pelvis for a skirt,
@@ -189,7 +189,7 @@ function dress(S,I){const u8=S.u8,setv=(v,mat,ao,bone)=>{const o=v*28;u8[o+6]=ma
   for(let i=0;i<24;i++){setv(OFF.tb+i,3,i%12<3?185:228,0);setv(OFF.tb+24+i,3,120,0)}I.dirty=0}
 const Ai=new Float32Array(12),tN=new Float32Array(3);
 /* inverse of the skin matrix of bone b on row r: world -> bind */
-function inv(row,b){const B=Paint.bones,o=row*192+b*12,a=B[o],c=B[o+1],d=B[o+2],e=B[o+4],f=B[o+5],g=B[o+6],h=B[o+8],i=B[o+9],j=B[o+10];
+function inv(row,b){const B=Paint.bones,o=row*Body.RW+b*12,a=B[o],c=B[o+1],d=B[o+2],e=B[o+4],f=B[o+5],g=B[o+6],h=B[o+8],i=B[o+9],j=B[o+10];
   const A=f*j-g*i,Bc=-(e*j-g*h),C=e*i-f*h,det=a*A+c*Bc+d*C;if(!(Math.abs(det)>1e-9))return false;const k=1/det;
   Ai[0]=A*k;Ai[1]=-(c*j-d*i)*k;Ai[2]=(c*g-d*f)*k;Ai[3]=Bc*k;Ai[4]=(a*j-d*h)*k;Ai[5]=-(a*g-d*e)*k;Ai[6]=C*k;Ai[7]=-(a*i-c*h)*k;Ai[8]=(a*f-c*e)*k;Ai[9]=B[o+3];Ai[10]=B[o+7];Ai[11]=B[o+11];return true}
 const cl16=v=>v>32767?32767:v<-32767?-32767:v;

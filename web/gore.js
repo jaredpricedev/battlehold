@@ -35,6 +35,8 @@ const gore=()=>F.gore==null?2:F.gore,clock=()=>performance.now();
 const lodNear=near=>{if(!near)return false;const V=F.view;return!V||!V.ppm||V.ppm/(V.dpr||1)>=K.lod};
 /* ---------------- the skeleton ---------------- */
 const PAR=[-1,0,1,1,3,1,5,0,7,8,0,10,11,4,6,1],CUTS=[2,3,4,5,6,7,8,10,11],NEXT={2:2,3:4,4:13,5:6,6:14,7:8,8:9,10:11,11:12};
+/* the joints only the drawing has (body.js extra()): each with the joints it lies between */
+const RW=Body.RW,BTW=[[16,1,1],[17,1,1],[18,1,1],[19,4,4],[20,6,6],[21,4,4],[22,6,6],[23,4,4],[24,6,6],[25,3,4],[26,5,6],[27,3,3],[28,5,5],[29,3,3],[30,5,5],[31,7,8],[32,10,11]];
 const KIDS={2:[2],3:[3,4,13],4:[4,13],5:[5,6,14],6:[6,14],7:[7,8,9],8:[8,9],10:[10,11,12],11:[11,12]},KB={};for(const j in KIDS)KB[j]=KIDS[j].reduce((a,b)=>a|1<<b,0);
 const COMP=j=>j===3||j===5?K.shoulder:j===7||j===10?K.hip:0;/* share of the upper arm (thigh) left on the body after a cut at the shoulder (hip): a stub, not a dot */
 const rootOf=(b,L)=>{while(PAR[b]>=0&&(L>>PAR[b]&1))b=PAR[b];return b};
@@ -103,9 +105,15 @@ function cutPoint(m,r,out){/* world point a lost root collapses to (stub end for
   out[0]=M[o+9]+M[o+6]*h;out[1]=M[o+10]+M[o+7]*h;out[2]=M[o+11]+M[o+8]*h;return out}
 function squeeze(R,o,st,b,s,pivotH){/* squeeze row b (at offset o) along its bind axis by s, about the bind point at height pivotH */const B=Body.BI[st],q=b*12,a0=B[q+6],a1=B[q+7],a2=B[q+8],ac=a0*B[q+9]+a1*B[q+10]+a2*B[q+11]+pivotH;
   for(let k=0;k<3;k++){const r=o+k*4,La=R[r]*a0+R[r+1]*a1+R[r+2]*a2;R[r]+=(s-1)*La*a0;R[r+1]+=(s-1)*La*a1;R[r+2]+=(s-1)*La*a2;R[r+3]+=(1-s)*La*ac}}
+/* they stay with whichever neighbour is left, are squeezed with a stub, and vanish with what is gone. has(b): joint b is there; cut(b): where it went; sq: [joint, share, pivot] of the stub */
+function between(R,base,st,has,cut,sq){for(const[h,a,b]of BTW){const o=base+h*12,A=has(a),B=has(b);if(A&&B){if(sq&&sq[0]===a&&a===b)squeeze(R,o,st,a,sq[1],sq[2]);continue}
+    if(A||B){const f=base+(A?a:b)*12;for(let i=0;i<12;i++)R[o+i]=R[f+i];continue}const p=cut(b);for(let k=0;k<3;k++){R[o+k*4]=R[o+k*4+1]=R[o+k*4+2]=0;R[o+k*4+3]=p[k]}}}
 function hide(m,R,base,L){const cp=[];for(let b=0;b<16;b++){if(!(L>>b&1))continue;const r=rootOf(b,L),o=base+b*12;
     if(r===b&&COMP(b)){squeeze(R,o,m.st,b,COMP(b),0);continue}
-    const p=cp[r]||(cp[r]=cutPoint(m,r,[0,0,0]));for(let k=0;k<3;k++){R[o+k*4]=R[o+k*4+1]=R[o+k*4+2]=0;R[o+k*4+3]=p[k]}}}
+    const p=cp[r]||(cp[r]=cutPoint(m,r,[0,0,0]));for(let k=0;k<3;k++){R[o+k*4]=R[o+k*4+1]=R[o+k*4+2]=0;R[o+k*4+3]=p[k]}}
+  /* a stub at the shoulder or the hip is still there, down to its end */
+  const at=b=>{const r=rootOf(b,L);return cp[r]||(cp[r]=cutPoint(m,r,[0,0,0]))},stub=b=>rootOf(b,L)===b&&COMP(b)>0;
+  between(R,base,m.st,b=>!(L>>b&1),b=>at(b),null);for(const b of[3,5])if(L>>b&1&&stub(b))for(const h of b===3?[27,29]:[28,30]){const o=base+h*12,f=base+b*12;for(let i=0;i<12;i++)R[o+i]=R[f+i]}}
 const code=m=>{const L=m.look||{};return(L.pat||0)+8*(L.shd||0)+(L.war?64:0)};
 function stumpsOf(m,row,L,q){for(const j of CUTS)if(L>>j&1&&!(L>>PAR[j]&1))Paint.put(`x_gb${m.st}_${j}${q}`,row,m.seed,code(m),m.scars,m.t,m.hue,m.grey,m.dents)}
 api.pieceEnd=P=>{/* world point and outward direction of a cut piece's raw end (for drips and spurts) */const Q=P.Q,g=P.g0,c=P.cp,o=P.j*12,S=P.MS,x=c[0]-g[0],y=c[1]-g[1],z=c[2]-g[2],l=Math.hypot(S[o+6],S[o+7],S[o+8])||1,ax=-S[o+6]/l,ay=-S[o+7]/l,az=-S[o+8]/l;
@@ -116,24 +124,24 @@ const SIG=[0,2,9,12,13,14];
 function sig(m,out){const M=m.M;let i=0;for(const b of SIG){const o=b*12+9;out[i++]=M[o];out[i++]=M[o+1];out[i++]=M[o+2]}return out}
 function sigDiff(m,a){const M=m.M;let i=0,d=0;for(const b of SIG){const o=b*12+9;for(let k=0;k<3;k++){const e=Math.abs(M[o+k]-a[i++]);if(e>d)d=e}}return d}
 const G0=()=>({dt:0,fz:0,row:null,lost:-1,sg:new Float32Array(18),still:0,tl:-1,key:[0,0,0,0,0],sink:0,seen:0,cold:0});
-let CM=null,CR=null,SOLVE=null;const copySolve=(m,row,out)=>{if(m===CM&&out&&row>=0){out.set(CR,row*192);return}return SOLVE(m,row,out)};
+let CM=null,CR=null,SOLVE=null;const copySolve=(m,row,out)=>{if(m===CM&&out&&row>=0){out.set(CR,row*RW);return}return SOLVE(m,row,out)};
 {const oMan=Draw.man;Draw.man=(m,i,near)=>{const t0=prof?clock():0,L=gore()>=2&&K.on?(m.lost||0):0,q=near?'_near':'_far',R=Paint.bones;let r;
   const g=m.dead?(m._g||(m._g=G0())):null;
   if(g&&g.fz&&g.lost===L){/* settled corpse: no solve, lighter meshes */const nr=lodNear(near);CM=m;CR=g.row;SOLVE=Body.solve;Body.solve=copySolve;try{r=oMan(m,i,nr)}finally{Body.solve=SOLVE;CM=null;CR=null}if(L)stumpsOf(m,i,L,nr?'_near':'_far');if(prof){drT+=clock()-t0;drN++}return r}
   let sh;if(L&(1<<5|1<<6)&&m.shaft){sh=m.shaft;m.shaft=null}
   try{r=oMan(m,i,near)}finally{if(sh)m.shaft=sh}
-  if(L){hide(m,R,i*192,L);stumpsOf(m,i,L,q)}
-  if(g&&g.fz&&i>=0){/* the gore level changed: the cache follows */g.row.set(R.subarray(i*192,i*192+192));g.lost=L}
+  if(L){hide(m,R,i*RW,L);stumpsOf(m,i,L,q)}
+  if(g&&g.fz&&i>=0){/* the gore level changed: the cache follows */g.row.set(R.subarray(i*RW,i*RW+RW));g.lost=L}
   if(prof){drT+=clock()-t0;drN++}return r}}
-const ROW=new Float32Array(192);
+const ROW=new Float32Array(RW);
 function settle(m,g,T){/* in the step, from the frames fight.js solved: a corpse that has stopped moving gets a cached row */const d=g.tl<0?1:sigDiff(m,g.sg);
   if(g.fz){if(d>2e-3){g.fz=0;g.still=0}}
-  else if(d<2e-4){g.still+=Math.max(0,T-g.tl);if(g.still>K.settle&&T-m.t0>1.2&&!g.sink){const L=gore()>=2&&K.on?(m.lost||0):0;Body.solve(m,0,ROW);if(L)hide(m,ROW,0,L);(g.row||(g.row=new Float32Array(192))).set(ROW);g.fz=1;g.lost=L;g.key=[m.x,m.y,m.z||0,m.h,m.fall]}}
+  else if(d<2e-4){g.still+=Math.max(0,T-g.tl);if(g.still>K.settle&&T-m.t0>1.2&&!g.sink){const L=gore()>=2&&K.on?(m.lost||0):0;Body.solve(m,0,ROW);if(L)hide(m,ROW,0,L);(g.row||(g.row=new Float32Array(RW))).set(ROW);g.fz=1;g.lost=L;g.key=[m.x,m.y,m.z||0,m.h,m.fall]}}
   else g.still=0;
   if(!g.fz)sig(m,g.sg);g.tl=T}
 /* ---------------- cut pieces ---------------- */
 const LAUNCH={2:[1.8,3.4,1.7,2.8,8,15],3:[1.3,2.5,1.1,2.0,6,11],4:[1.7,3.0,1.3,2.4,8,14],7:[.4,1.0,.3,.8,2,5],8:[.7,1.5,.5,1.1,3,7]};LAUNCH[5]=LAUNCH[3];LAUNCH[6]=LAUNCH[4];LAUNCH[10]=LAUNCH[7];LAUNCH[11]=LAUNCH[8];
-const TMP=new Float32Array(192);
+const TMP=new Float32Array(RW);
 function contacts(m,j,kept){/* world contact spheres of the cut part: [x,y,z,r]... */const W=(b,x,y,z)=>Body.world(m,b,x,y,z),c=[],add=(p,r)=>c.push(p[0],p[1],p[2],r),k=m.k||1,L=m.look||{};
   const has=b=>kept>>b&1,cut=cutPoint(m,j,[0,0,0]);
   if(j===2){const hr=(L.helm&&L.helm!=='none'?.135:.115)*k;add(W(2,0,.02,.13),hr);add(W(2,0,.01,0),.055*k);add(W(2,0,.08,.06),.06*k);return c}
@@ -148,6 +156,7 @@ function newPiece(m,j,bits,dir){if(!SEG[m.st][j]&&j!==2)return null;
   /* every joint not kept collapses: below an earlier cut, to that cut; elsewhere, to this cut */
   for(let b=0;b<16;b++){if(bits>>b&1)continue;const o=b*12;let p=cp;if(prev>>b&1){const r=rootOf(b,prev);if(bits>>PAR[r]&1)p=cutPoint(m,r,[0,0,0])}for(let k=0;k<3;k++){S[o+k*4]=S[o+k*4+1]=S[o+k*4+2]=0;S[o+k*4+3]=p[k]}}
   if(c){const s=SEG[m.st][j];squeeze(S,j*12,m.st,j,1-c,s?s.len:.3)}
+  {const s=SEG[m.st][j];between(S,0,m.st,b=>bits>>b&1,()=>cp,c?[j,1-c,s?s.len:.3]:null)}
   const C=contacts(m,j,bits),n=C.length/4,g0=[0,0,0];for(let i=0;i<n;i++)for(let k=0;k<3;k++)g0[k]+=C[i*4+k]/n;
   const Lp=new Float32Array(n*4);let I=0;for(let i=0;i<n;i++){for(let k=0;k<3;k++)Lp[i*4+k]=C[i*4+k]-g0[k];Lp[i*4+3]=C[i*4+3];I+=Lp[i*4]**2+Lp[i*4+1]**2+Lp[i*4+2]**2}I=Math.max(.006,I/n+.004);
   const lv=LAUNCH[j],down=m.dead||(m.clip&&m.clip.down)||m.maim?.6:1,sp=Math.max(j===2?.9:.4,rr(lv[0],lv[1])*down),d=dir+rr(-.35,.35),up=rr(lv[2],lv[3])*(m.dead?.6:1);
@@ -192,9 +201,9 @@ function flop(P,dt){P.fl=Math.min(1,P.fl+dt/.32);const u=P.fl*P.fl*(3-2*P.fl),Q=
 function ortho(Q){/* rows of Q */let l=Math.hypot(Q[0],Q[1],Q[2]);Q[0]/=l;Q[1]/=l;Q[2]/=l;let d=Q[0]*Q[3]+Q[1]*Q[4]+Q[2]*Q[5];Q[3]-=d*Q[0];Q[4]-=d*Q[1];Q[5]-=d*Q[2];l=Math.hypot(Q[3],Q[4],Q[5]);Q[3]/=l;Q[4]/=l;Q[5]/=l;
   Q[6]=Q[1]*Q[5]-Q[2]*Q[4];Q[7]=Q[2]*Q[3]-Q[0]*Q[5];Q[8]=Q[0]*Q[4]-Q[1]*Q[3]}
 function rest(P){/* lie on the ground: lowest sphere touching, no float */let lo=1e9;const L=P.Lp,Q=P.Q;for(let i=0;i<P.n;i++){const z=P.p[2]+Q[6]*L[i*4]+Q[7]*L[i*4+1]+Q[8]*L[i*4+2]-L[i*4+3];if(z<lo)lo=z}if(lo<1e8)P.p[2]-=lo-.004;
-  P.v.fill(0);P.w.fill(0);P.R2=new Float32Array(192);pieceRow(P,P.R2,0,true);if(P.px)proxy(P)}
+  P.v.fill(0);P.w.fill(0);P.R2=new Float32Array(RW);pieceRow(P,P.R2,0,true);if(P.px)proxy(P)}
 function pieceRow(P,out,o,force){if(P.R2&&!force){out.set(P.R2,o);return}const S=P.S,Q=P.Q,g=P.g0,p=P.p;
-  for(let b=0;b<16;b++){const s=b*12,d=o+s,tx=S[s+3]-g[0],ty=S[s+7]-g[1],tz=S[s+11]-g[2];
+  for(let b=0;b<Body.NB;b++){const s=b*12,d=o+s,tx=S[s+3]-g[0],ty=S[s+7]-g[1],tz=S[s+11]-g[2];
     for(let k=0;k<3;k++){const q0=Q[k*3],q1=Q[k*3+1],q2=Q[k*3+2];out[d+k*4]=q0*S[s]+q1*S[s+4]+q2*S[s+8];out[d+k*4+1]=q0*S[s+1]+q1*S[s+5]+q2*S[s+9];out[d+k*4+2]=q0*S[s+2]+q1*S[s+6]+q2*S[s+10];out[d+k*4+3]=q0*tx+q1*ty+q2*tz+p[k]}}}
 function proxy(P){/* world joint frames of the piece, for arrows stuck in it (Body.world reads m.M) */const M=P.px.M,S=P.MS,Q=P.Q,g=P.g0,p=P.p;
   for(let b=0;b<16;b++){if(!(P.bits>>b&1))continue;const o=b*12;for(let a=0;a<3;a++){const x=S[o+a*3],y=S[o+a*3+1],z=S[o+a*3+2];for(let k=0;k<3;k++)M[o+a*3+k]=Q[k*3]*x+Q[k*3+1]*y+Q[k*3+2]*z}
@@ -208,7 +217,7 @@ function dropPiece(P){if(P.px){const st=F.stuck;for(let i=st.length;i--;)if(st[i
 {const oD=Marks.draw;Marks.draw=(n,near,vis)=>{extra.length=0;
   if(gore()>=2&&K.on&&pieces.length){const t0=prof?clock():0,q=lodNear(near)?'_near':'_far',R=Paint.bones,MX=Paint.MAXM;
     for(let i=pieces.length-1;i>=0&&n<MX;i--){const P=pieces[i];if(vis&&!vis(P.x,P.y,1.5)){if(P.px)P.px.row=-1;continue}
-      pieceRow(P,R,n*192);const a=P.a;Paint.put('man'+P.st+q,n,a[0],a[1],a[2],a[3],a[4],a[5],a[6]);for(const x of P.nm)Paint.put(x+q,n,a[0],a[1],a[2],a[3],a[4],a[5],a[6]);
+      pieceRow(P,R,n*RW);const a=P.a;Paint.put('man'+P.st+q,n,a[0],a[1],a[2],a[3],a[4],a[5],a[6]);for(const x of P.nm)Paint.put(x+q,n,a[0],a[1],a[2],a[3],a[4],a[5],a[6]);
       for(const x of P.gear)Paint.put(x+q,n,a[0],a[1],0,a[3],a[4],0,a[6]);for(const x of P.stp)Paint.put(x+q,n,a[0],a[1],a[2],a[3],a[4],a[5],a[6]);
       P.row=n;if(P.px)P.px.row=n;extra.push([n,P.m]);n++}
     if(prof){drT+=clock()-t0}}

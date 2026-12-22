@@ -124,11 +124,11 @@ function stepPiece(p,dt){if(p.rest)return;p.age+=dt;const R=p.R,w=p.w,wl=hyp(w[0
     if(!p.al&&hyp(p.v[0],p.v[1],p.v[2])<.12&&hyp(w[0],w[1],w[2])<.5){if(p.hp<3){p.hp=3;p.al=align(p)}if(!p.al){p.rest=true;p.v[0]=p.v[1]=p.v[2]=0;w[0]=w[1]=w[2]=0;p.cache=null}}}
   if(p.age>9&&!p.rest){p.rest=true;p.al=null;p.c[2]=GZ-minZ(p)}}
 /* the 3x4 of this piece into the bones texture row `row`, at bone p.bone */
-function frame(p,out,row){const t=row*192+p.bone*12;if(p.rest&&p.cache){for(let i=0;i<12;i++)out[t+i]=p.cache[i];return}
+function frame(p,out,row){const t=row*Body.RW+p.bone*12;if(p.rest&&p.cache){for(let i=0;i<12;i++)out[t+i]=p.cache[i];return}
   const R=p.R,X=mulv(R,p.X),Y=mulv(R,p.Y),Z=mulv(R,p.Z),l=p.lc,b=[0,1,2].map(i=>p.c[i]-(X[i]*l[0]+Y[i]*l[1]+Z[i]*l[2]));
   const a=p.rest?(p.cache=new Float32Array(12)):null;for(let i=0;i<3;i++){const v=[X[i],Y[i],Z[i],b[i]];for(let k=0;k<4;k++){out[t+i*4+k]=v[k];if(a)a[i*4+k]=v[k]}}}
 /* ---------------------------------------------------------------- making pieces out of events */
-const tmp=GL?new Float32Array(192*2):null;
+const tmp=GL?new Float32Array(Body.RW*2):null;
 const gearFrame=(m,j)=>{const M=m.M,o=j*12;return[M[o],M[o+3],M[o+6],M[o+9],M[o+1],M[o+4],M[o+7],M[o+10],M[o+2],M[o+5],M[o+8],M[o+11]]};
 function fling(p,dir,sp,up,spin){p.v=[Math.cos(dir)*sp*rg(.6,1.2)+rg(-.8,.8),Math.sin(dir)*sp*rg(.6,1.2)+rg(-.8,.8),up*rg(.7,1.2)];const a=nrm([rg(-1,1),rg(-1,1),rg(-1,1)]),s=spin*rg(.6,1.2);p.w=[a[0]*s,a[1]*s,a[2]*s]}
 function spawnShield(m,name,dir,C){if(!GL)return;const base=name.replace(/_(near|far)$/,'');const sh=SHD[base];if(!sh)return;

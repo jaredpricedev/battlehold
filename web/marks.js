@@ -113,7 +113,7 @@ function itemFrame(it,T,out,row){/* writes the 3x4 of the gear bone into the bon
   if(u>=1){if(!it.fin){it.fin=[it.e[0],it.e[1],it.e[2],it.e[3]]}[X,Y,Z,O]=it.fin}
   else{const s=it.s,e=it.e,v=u<0?0:u;let a=[0,1,2].map(i=>s[0][i]+(e[0][i]-s[0][i])*v),b=[0,1,2].map(i=>s[1][i]+(e[1][i]-s[1][i])*v);a=nrm(a);const d=a[0]*b[0]+a[1]*b[1]+a[2]*b[2];b=nrm([b[0]-a[0]*d,b[1]-a[1]*d,b[2]-a[2]*d]);X=a;Y=b;Z=crs(a,b);
     const q=1-(1-v)*(1-v),w=v*v;O=[s[3][0]+(e[3][0]-s[3][0])*q,s[3][1]+(e[3][1]-s[3][1])*q,s[3][2]*(1-w)+e[3][2]*w]}
-  const k=it.k,t=row*192+it.b*12;for(let i=0;i<3;i++){out[t+i*4]=X[i]*k;out[t+i*4+1]=Y[i]*k;out[t+i*4+2]=Z[i]*k;out[t+i*4+3]=O[i]}}
+  const k=it.k,t=row*Body.RW+it.b*12;for(let i=0;i<3;i++){out[t+i*4]=X[i]*k;out[t+i*4+1]=Y[i]*k;out[t+i*4+2]=Z[i]*k;out[t+i*4+3]=O[i]}}
 /* called by main.js draw() before Paint.frame: flush the stamps, then add the dropped gear as instances after the men's rows */
 function draw(n,near,vis){if(!on)return n;flush();if(!items.length)return n;const q=near?'_near':'_far',T=F.T,out=Paint.bones;
   for(let i=items.length-1;i>=0&&n<Paint.MAXM;i--){const it=items[i];if(vis&&!vis(it.x,it.y,2))continue;if(!Paint.has(it.n+q))continue;itemFrame(it,T,out,n);Paint.put(it.n+q,n,it.seed,it.code,0,it.t,it.hue,0,0);n++}

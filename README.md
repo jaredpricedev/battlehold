@@ -100,6 +100,13 @@ PLUG.x = (...a) => { /* ... */ return old ? old(...a) : undefined };
 
 See `docs/helper-briefs/1-engine-notes.md` and `docs/helper-briefs/3-movement-and-impact.md` for the pose numbers, the hooks and the measures every change must pass.
 
+## The men's skeleton
+
+The fight works with 16 joints (`m.M`, from `Body.solve`). The drawn man has 33: a waist, collarbones, wrists, forearms that turn with the hand, and joints between the bones at shoulder, elbow and knee. `extra()` in `web/body.js` works those out from the 16 when he is drawn, so moves and rules need not know of them. `web/rig.js` shares each mesh point among the joints as the meshes load; `men.json` is not changed by it.
+
+- `Body.SZ` holds how thick arms and legs are on each build, measured on the meshes. `solid.js` and `cloth.js` keep things apart by it. Measure again if the meshes change.
+- Add `?oldrig` to the address, or set `OLDRIG=1` for the tools, to see the skeleton as it was before.
+
 ## Rebuilding the meshes
 
 `tools/models/` holds a C++ signed-distance field builder (`model.cpp`), with Python wrapped around it for marching cubes and simplification. It needs numpy, scikit-image and fast-simplification.

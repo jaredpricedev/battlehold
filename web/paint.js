@@ -127,7 +127,7 @@ void main(){vec2 e=1./uR;vec3 c=texture(uC,u).rgb;float d=D(u);vec4 x=texture(uX
  /*POST1*/
  o=vec4(c,1);}`;
 let gl,prog={},mesh={},tex={},fb={},W=1,H=1,ms=0,style=1;/*lead: 1 modern, 0 painted (the old look)*/const MAXM=900;/*marks patch: room for dropped gear rows*/
-const bones=new Float32Array(MAXM*48*4);
+const RW=Body.RW,BW=RW/4,bones=new Float32Array(MAXM*RW);/* a row per man, three texels per joint (body.js) */
 function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o)+s.split('\n').slice(0,3).join('|'));return o}
 function pr(v,f){const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,v));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,f));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return{p,u:names(p)}}
 function names(p){const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const a=gl.getActiveUniform(p,i),k=a.name.replace('[0]','');u[k]=gl.getUniformLocation(p,a.name)}return u}
@@ -175,7 +175,7 @@ let grd,tuf,srcM='';
 function init(cv){gl=cv.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:false});if(!gl)return false;
   const LD=(k,x)=>self.Land?Land.inj(k,x):x;/*land patch*/const LT=(k,x)=>self.Light?Light.inj(k,x):x;/*light patch: modern lighting and post chunks*/const FMM=FM.replace('/*MAT0*/',()=>(self.Mat?Mat.F0:'')).replace('/*MAT1*/',()=>self.Mat?Mat.F1:'')/*mat patch: modern materials*/;prog.m=pr(VM,srcM=LT('m',LD('m',self.Blood&&Blood.FS?FMM.replace('/*BL0*/',Blood.FS).replace('/*BL1*/','c=Bld(c,M,vO,seed);'):FMM)));/*blood patch: wound texture + blood in the man shader*/prog.ms=pr(VM,FS);prog.g=pr(VG,LT('g',LD('g',self.Marks?FG.replace('/*MK0*/',Marks.GR).replace('/*MK1*/','if(uMkOn>.5)c=Mk(c,vW.xy);'):FG)));prog.t=pr(LD('vt',self.Marks?VT.replace('/*MKV*/',Marks.VTD).replace('/*MKH*/','h*=MkT(iA.xy);'):VT),LT('t',LD('t',FT)));/*marks patch: decal buffer sampled by ground and tufts*/prog.p=pr(VQ,LT('p',FP));if(self.Light)Light.init(gl,{pr});/*light patch*/plainStart();
   if(self.Blood&&Blood.FS){tex.w=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex.w);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,Blood.WW,MAXM,0,gl.RGBA,gl.FLOAT,null);for(const k of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST)}/*blood patch*/
-  tex.b=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex.b);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,48,MAXM,0,gl.RGBA,gl.FLOAT,null);for(const k of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);
+  tex.b=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex.b);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,BW,MAXM,0,gl.RGBA,gl.FLOAT,null);for(const k of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);
   ms=2048;tex.s=rt(ms,ms,gl.DEPTH_COMPONENT24,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT);fb.s=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb.s);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,tex.s,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
   grd={a:gl.createVertexArray()};gl.bindVertexArray(grd.a);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-110,-135,110,-135,-110,85,110,85]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
   const q=[];for(let b=0;b<3;b++)q.push(b-.499,0,b+.499,0,b-.499,1,b+.499,0,b+.499,1,b-.499,1);tuf={a:gl.createVertexArray(),n:18};gl.bindVertexArray(tuf.a);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(q),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);tuf.i=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,tuf.i);gl.enableVertexAttribArray(6);gl.vertexAttribPointer(6,4,gl.FLOAT,false,0,0);gl.vertexAttribDivisor(6,1);gl.bindVertexArray(null);return true}
@@ -198,7 +198,7 @@ function seen(x,y,z,r){const w=vw,dx=x-w.x,dy=y-w.y,sx=dx*w.C-dy*w.S,g=(dx*w.S+d
 function gather(){let o=0;act.sort((a,b)=>a.i-b.i);st.inst=st.cut=0;
   for(const m of act){const d=m.data,c=m.c,need=o+c*8;if(need>all.length){const e=new Float32Array(need*2);e.set(all);all=e}if(c*8>tmp.length)tmp=new Float32Array(c*16);
     m.o=o;m.bite=false;let sN=0;for(let i=0;i<c;i++){const q=i*8;let f=2;if(d[q+7]>=64&&(d[q+7]>>6&7)&&m.mode===0)m.bite=true;
-      if(m.live||m.big);else if(m.mode===0){const b=(d[q]*16+m.cb)*12,x=m.cx,y=m.cy,z=m.cz;f=seen(bones[b]*x+bones[b+1]*y+bones[b+2]*z+bones[b+3],bones[b+4]*x+bones[b+5]*y+bones[b+6]*z+bones[b+7],bones[b+8]*x+bones[b+9]*y+bones[b+10]*z+bones[b+11],m.r)}
+      if(m.live||m.big);else if(m.mode===0){const b=d[q]*RW+m.cb*12,x=m.cx,y=m.cy,z=m.cz;f=seen(bones[b]*x+bones[b+1]*y+bones[b+2]*z+bones[b+3],bones[b+4]*x+bones[b+5]*y+bones[b+6]*z+bones[b+7],bones[b+8]*x+bones[b+9]*y+bones[b+10]*z+bones[b+11],m.r)}
       else if(m.mode===1)f=seen(d[q],d[q+1],m.cz*d[q+3],m.r*d[q+3]);else f=seen(d[q],d[q+1],d[q+2],m.r*Math.max(1,d[q+3]));
       if(f===2)for(let k=0;k<8;k++)all[o++]=d[q+k];else if(f===1){for(let k=0;k<8;k++)tmp[sN+k]=d[q+k];sN+=8}else st.cut++}
     m.cm=(o-m.o)>>3;for(let k=0;k<sN;k++)all[o++]=tmp[k];m.c=(o-m.o)>>3;st.inst+=m.c}
@@ -221,7 +221,7 @@ const SX=nrm(cross([0,0,1],sun)),SY=cross(sun,SX),Lm=new Float32Array(16);
 /* view: {yaw,pitch,x,y,z,ppm(device px per metre),w,h,ss,dpr} */
 function frame(V,nMen,t){size(V.w,V.h,V.ss);clockOn();const C=Math.cos(V.yaw),S=Math.sin(V.yaw),se=Math.sin(V.pitch),ce=Math.cos(V.pitch),K=V.ppm*V.ss;
   {const w=vw,l=1/sun[2];w.C=C;w.S=S;w.se=se;w.ce=ce;w.x=V.x;w.y=V.y;w.z=V.z;w.hw=W/K/2;w.hh=H/K/2;w.ax=-(sun[0]*C-sun[1]*S)*l;w.ay=-(sun[0]*S+sun[1]*C)*se*l-ce;st.calls=st.tris=st.sTris=0;gather()}
-  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex.b);if(nMen)gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,48,nMen,gl.RGBA,gl.FLOAT,bones);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex.b);if(nMen)gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,BW,nMen,gl.RGBA,gl.FLOAT,bones);
   if(tex.w&&Blood.rows&&nMen){gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,tex.w);wounds(Blood.rows,Blood.WW*4,nMen);gl.activeTexture(gl.TEXTURE0)}/*blood patch*/
   /* sun's view */
   const R=Math.min(62,Math.max(W/K,H/K/se)*.56+2.5),ux=SX,uy=SY;const tx=2*R/ms,c0=[V.x,V.y,0],a=Math.round((c0[0]*ux[0]+c0[1]*ux[1])/tx)*tx,b=Math.round((c0[0]*uy[0]+c0[1]*uy[1]+c0[2]*uy[2])/tx)*tx,dz=70;

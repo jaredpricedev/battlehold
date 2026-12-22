@@ -13,11 +13,12 @@ const{HL,HR,WD,SN,ROLL}=B,K={on:true,rounds:3,keep:9,quick:4,soft:60,men:true,ne
 const EXT={w_spear:[-1,1.35],w_sword:[-.15,.87],w_long:[-.19,1.02],w_axe:[-.19,.65],w_mace:[-.19,.70],w_great:[-.37,1.22],w_pole:[-.70,1.36],w_maul:[-.42,1.07],w_knife:[-.13,.52],w_club:[-.13,.64],w_falch:[-.14,.74]};
 const BRD={sh_buck:[.18,.18],sh_plank:[.26,.26],sh_round:[.35,.35],sh_kite:[.29,.48],sh_heat:[.26,.46],sh_tower:[.27,.52]};
 /* half width and half depth of the trunk by build, bare */
-const TX=[.150,.170,.190],TY=[.120,.138,.156],HEAD=.112;
+const TX=[.150,.170,.190],TY=[.120,.138,.156],HEAD=.112,FL=.035;
 const ext=m=>m.w&&!m.shoots?EXT[m.w]||(F.W[m.w]?[-.14,F.W[m.w].L]:null):null;
 /* ---- shapes, in the man's own space ---- */
 const n3=new Float64Array(3);/* the way out, and pushOut's answer is how far */
-function outTrunk(f,st,x,y,z,r){const A=TX[st]+r,D=TY[st]+r,X=x-f[21],Y=y-f[22],Z=z-f[23],o=X*f[18]+Y*f[19]+Z*f[20];if(o<-.10-r||o>.50+r)return 0;
+function outTrunk(f,st,x,y,z,r){const X=x-f[21],Y=y-f[22],Z=z-f[23],o=X*f[18]+Y*f[19]+Z*f[20];if(o<-.10-r||o>.50+r)return 0;
+  const A=TX[st]+r+FL*sm((o-.24)/.16),D=TY[st]+r;/* wider at the shoulders */
   const u=X*f[12]+Y*f[13]+Z*f[14],v=X*f[15]+Y*f[16]+Z*f[17],e=sq(u*u/(A*A)+v*v/(D*D));if(e>=1)return 0;let gu=u/(A*A),gv=v/(D*D);if(e<.12)gv+=(.12-e)/D;const g=sq(gu*gu+gv*gv)||1,d=(1-e)*max(e,.12)/g*1.0;gu/=g;gv/=g;
   n3[0]=f[12]*gu+f[15]*gv;n3[1]=f[13]*gu+f[16]*gv;n3[2]=f[14]*gu+f[17]*gv;return min(d,D)*min(1,(o+.10+r)*10,(.50+r-o)*10)}
 let S0=0,T0=0;/* where on each of two segments they come nearest */
@@ -36,7 +37,7 @@ function grip(m){cw=cs=0;cr=-99;const c=m.clip;if(!c)return;for(let i=0;i<2;i++)
   /* crossed blades: his weapon is held where they cross, his other hand is his own; shield on shield: the other way about */
   const S=m.bs;if(m.lk||S&&c.locked){if(!S){cw=cs=1;cr=0}else if(S.kind===1){cs=1;cw=0}else{cw=1;cs=0;cr=m===S.a?S.ra||0:S.rb||0}}}
 /* the foot in the air goes round the standing leg */
-function legs(m,P){const a=m.feet[0].u<1,b=m.feet[1].u<1;if(a===b||m.rig)return;const f=B.frames(P,m.st,m.fl,m.fr,m.cl,m.sw||1,m.lh||0,null),l=near2(f[93],f[94],f[95],f[117],f[118],f[119],f[129],f[130],f[131],f[153],f[154],f[155]),l2=near2(f[105],f[106],f[107],f[117],f[118],f[119],f[141],f[142],f[143],f[153],f[154],f[155]),d=.125-min(l,l2);if(d<=0)return;
+function legs(m,P){const a=m.feet[0].u<1,b=m.feet[1].u<1;if(a===b||m.rig)return;const f=B.frames(P,m.st,m.fl,m.fr,m.cl,m.sw||1,m.lh||0,null,B.kind(m)),l=near2(f[93],f[94],f[95],f[117],f[118],f[119],f[129],f[130],f[131],f[153],f[154],f[155]),l2=near2(f[105],f[106],f[107],f[117],f[118],f[119],f[141],f[142],f[143],f[153],f[154],f[155]),d=.125-min(l,l2);if(d<=0)return;
   const c=Math.cos(P[B.TWIST]*.35),n=Math.sin(P[B.TWIST]*.35),q=a?m.fl:m.fr,k=(a?-1:1)*min(d*1.6,.16);q[0]+=c*k;q[1]+=n*k}
 /* his legs against the legs of a man close to him: each foot is set down a little to its own side. Kept from step to step in m.sdL */
 /* joints in sdS: hip, knee, ankle of the left leg 6 7 8, of the right 9 10 11 */
@@ -51,10 +52,10 @@ function shins(m,P,near,dt){const D=m.sdL||(m.sdL=new Float32Array(4)),s=m.sdS;i
   m.fl[0]+=D[0];m.fl[1]+=D[1];m.fr[0]+=D[2];m.fr[1]+=D[3]}
 /* ---- one man against himself ---- */
 function own(m,P,rounds){const st=m.st,e=ext(m),two=!!(m.lh&&e),br=BRD[m.sh],piv=cw>.5&&cr>0?cr:-99;let moved=0;
-  for(let n=0;n<rounds;n++){let any=0;const f=B.frames(P,st,m.fl,m.fr,m.cl,m.sw||1,m.lh||0,null);
+  for(let n=0;n<rounds;n++){let any=0;const f=B.frames(P,st,m.fl,m.fr,m.cl,m.sw||1,m.lh||0,null,B.kind(m));
     /* hands and forearms out of the trunk and off the face */
     for(let i=0;i<2;i++){const o=i?72:48,hung=two&&piv>0,free=hung?1:i||two?1-cw:1-cs;/* both hands on a haft that is held at the crossing: they swing about it */if(free<.05)continue;/* the reached hand is the forearm's end */
-      const ax=f[o+9],ay=f[o+10],az=f[o+11],hx=ax+f[o+6]*.28,hy=ay+f[o+7]*.28,hz=az+f[o+8]*.28;
+      const w=i?177:165,ax=f[o+9],ay=f[o+10],az=f[o+11],hx=f[w],hy=f[w+1],hz=f[w+2];
       for(let q=0;q<3;q++){const t=1-q*.3,x=ax+(hx-ax)*t,y=ay+(hy-ay)*t,z=az+(hz-az)*t;let d=outTrunk(f,st,x,y,z,.045);
         if(d<.002){const X=x-f[33]-f[30]*.10-f[27]*.01,Y=y-f[34]-f[31]*.10-f[28]*.01,Z=z-f[35]-f[32]*.10-f[29]*.01,l=sq(X*X+Y*Y+Z*Z)||1;d=HEAD+.045-l;if(d<.002)continue;n3[0]=X/l;n3[1]=Y/l;n3[2]=Z/l}
         any=1;d*=free/max(.5,t);const a=n3[0]*d,b=n3[1]*d,c=n3[2]*d;if(hung)shaft(P,i?0:m.lh,a,b,c,piv);else if(i||two){P[HR]+=a;P[HR+1]+=b;P[HR+2]+=c}else{P[HL]+=a;P[HL+1]+=b;P[HL+2]+=c}break}}
@@ -88,8 +89,8 @@ function board(f,o,br,ax,ay,az,ex,ey,ez,lo,L){const fx=f[o+9]+f[o+3]*.07,fy=f[o+
   else{const s=(tip?-Math.sign(b):-Math.sign(a))*back;bS=tip?lo+L:lo;bX=nx*s;bY=ny*s;bZ=nz*s}return 1}
 /* ---- one man against the others ---- */
 /* his shapes in the world: hips, chest, head, limbs' joints, the shaft's ends, the board's frame */
-const SH=64,JT=[9,33,45,57,69,81,93,105,117,129,141,153],LB=[[2,3,.05],[4,5,.05],[6,7,.08],[7,8,.06],[9,10,.08],[10,11,.06]];
-function shape(m,P){const o=m.sdS||(m.sdS=new Float64Array(SH)),f=B.frames(P,m.st,m.fl,m.fr,m.cl,m.sw||1,m.lh||0,m.rig),k=m.k||1,a=m.h-Math.PI/2,c=Math.cos(a)*k,s=Math.sin(a)*k,z=(m.z||0)+(m.air||0),e=ext(m);
+const SH=64,JT=[9,33,45,57,69,81,93,105,117,129,141,153],LB=[[2,3,0],[4,5,0],[6,7,2],[7,8,3],[9,10,2],[10,11,3]];/* from joint, to joint, which size of Body.SZ */
+function shape(m,P){const o=m.sdS||(m.sdS=new Float64Array(SH)),f=B.frames(P,m.st,m.fl,m.fr,m.cl,m.sw||1,m.lh||0,m.rig,B.kind(m)),k=m.k||1,a=m.h-Math.PI/2,c=Math.cos(a)*k,s=Math.sin(a)*k,z=(m.z||0)+(m.air||0),e=ext(m);
   const put=(i,x,y,w)=>{o[i]=m.x+c*x-s*y;o[i+1]=m.y+s*x+c*y;o[i+2]=w*k+z},dir=(i,x,y,w)=>{const q=1/k;o[i]=(c*x-s*y)*q;o[i+1]=(s*x+c*y)*q;o[i+2]=w};
   for(let i=0;i<12;i++){const j=JT[i];put(i*3,f[j],f[j+1],f[j+2])}
   for(let i=0;i<2;i++){const j=i?72:48;put((i?5:3)*3,f[j+9]+f[j+6]*.25,f[j+10]+f[j+7]*.25,f[j+11]+f[j+8]*.25)}
@@ -117,10 +118,10 @@ function others(m,P,near){const e=ext(m),br=BRD[m.sh];if(!e&&!br)return 0;let mo
       if(e&&by_){const L=e[1]-e[0];let bd=.006,bs=0,bx=0,by=0,bz=0;const ob=BRD[o.sh];
         if(ob&&board(w,48,ob,s[42],s[43],s[44],s[45],s[46],s[47],e[0]*k,L*k)){toMan(m,bX,bY,bZ);any=1;shaft(P,bS/k,lv[0],lv[1],lv[2],piv)}
         else if(!wound){const t=(a,b,r)=>{const l=near2(s[42],s[43],s[44],s[45],s[46],s[47],w[a],w[a+1],w[a+2],w[b],w[b+1],w[b+2]);if(r-l>bd&&l>1e-4){bd=r-l;bs=e[0]+S0*L;bx=v3[0]/l;by=v3[1]/l;bz=v3[2]/l}};
-          const q=o.k||1;t(0,36,(TX[o.st]-.01)*q);t(39,39,(HEAD+.01)*q);for(const c of LB)t(c[0]*3,c[1]*3,c[2]*q);
+          const q=o.k||1;t(0,36,(TX[o.st]-.01)*q);t(39,39,(HEAD+.01)*q);for(const c of LB)t(c[0]*3,c[1]*3,B.SZ[o.st][c[2]]*q);
           if(bd>.006){any=1;bd=min(bd,.25);toMan(m,bx*bd,by*bd,bz*bd);shaft(P,bs,lv[0],lv[1],lv[2],piv)}}}
       if(br&&cs<.95&&(s[57]-cx)*(s[57]-cx)+(s[58]-cy)*(s[58]-cy)<R*R){let bd=.006,bx=0,by=0,bz=0;const q=o.k||1;for(let i=0;i<9;i++){const a=i*.7853981634,X=i<8?Math.cos(a)*br[0]*.92*k:0,Z=i<8?Math.sin(a)*br[1]*.92*k:0,x=s[57]+s[48]*X+s[51]*.06+s[54]*Z,y=s[58]+s[49]*X+s[52]*.06+s[55]*Z,z=s[59]+s[50]*X+s[53]*.06+s[56]*Z;
-          for(let j=0;j<8;j++){const c=j>1?LB[j-2]:null,a_=c?c[0]*3:j?39:0,b_=c?c[1]*3:j?39:36,r=(c?c[2]:j?HEAD:TX[o.st]-.01)*q,l=near2(x,y,z,x,y,z,w[a_],w[a_+1],w[a_+2],w[b_],w[b_+1],w[b_+2]);if(r-l>bd&&l>1e-4){bd=r-l;bx=v3[0]/l;by=v3[1]/l;bz=v3[2]/l}}}
+          for(let j=0;j<8;j++){const c=j>1?LB[j-2]:null,a_=c?c[0]*3:j?39:0,b_=c?c[1]*3:j?39:36,r=(c?B.SZ[o.st][c[2]]:j?HEAD:TX[o.st]-.01)*q,l=near2(x,y,z,x,y,z,w[a_],w[a_+1],w[a_+2],w[b_],w[b_+1],w[b_+2]);if(r-l>bd&&l>1e-4){bd=r-l;bx=v3[0]/l;by=v3[1]/l;bz=v3[2]/l}}}
         if(bd>.006){any=1;bd=min(bd,.2)*(1-cs);toMan(m,bx*bd,by*bd,bz*bd);P[HL]+=lv[0];P[HL+1]+=lv[1];P[HL+2]+=lv[2]}}}
     if(!any)break;moved=1}
   return moved}
@@ -153,7 +154,7 @@ function tick(men,dt,lod,eye){if(!K.on||!(dt>0))return;stamp++;const L=[];for(co
     /* what must be met is met exactly, and only the slant differs */
     if(cw>.2&&cr>0){/* the slant gives way only as far as a wrist turns and the arm still reaches */
       let x=P[WD]-P0[6],y=P[WD+1]-P0[7],z=P[WD+2]-P0[8];const l=sq(x*x+y*y+z*z),most=.42+(1-cw)*1.2;if(l>most){const k=most/l;x*=k;y*=k;z*=k}
-      if(l>.01){const f=B.frames(P,m.st,m.fl,m.fr,m.cl,m.sw||1,m.lh||0,null),sx=f[69],sy=f[70],sz=f[71],at=k=>{const u=P0[3]-x*k*cr-sx,v=P0[4]-y*k*cr-sy,w=P0[5]-z*k*cr-sz;return u*u+v*v+w*w},lim=max(.572*.572,at(0));let k=1;for(let n=0;n<5&&at(k)>lim;n++)k-=.2;if(k<.05)k=0;P[WD]=P0[6]+x*k;P[WD+1]=P0[7]+y*k;P[WD+2]=P0[8]+z*k;unit(P,WD)}}
+      if(l>.01){const f=B.frames(P,m.st,m.fl,m.fr,m.cl,m.sw||1,m.lh||0,null,B.kind(m)),sx=f[69],sy=f[70],sz=f[71],at=k=>{const u=P0[3]-x*k*cr-sx,v=P0[4]-y*k*cr-sy,w=P0[5]-z*k*cr-sz;return u*u+v*v+w*w},lim=max(.572*.572,at(0));let k=1;for(let n=0;n<5&&at(k)>lim;n++)k-=.2;if(k<.05)k=0;P[WD]=P0[6]+x*k;P[WD+1]=P0[7]+y*k;P[WD+2]=P0[8]+z*k;unit(P,WD)}}
     if(cw>0){const w=cw,r=cr>0?cr:0;for(let i=0;i<3;i++){const t=P0[3+i]+(cr>0?(P0[6+i]-P[WD+i])*r:0);P[HR+i]+=(t-P[HR+i])*w}}if(cs>0)for(let i=0;i<3;i++)P[HL+i]+=(P0[i]-P[HL+i])*cs;
     if(!far){legs(m,P);if(full&&K.men&&NB.length||m.sdL)shins(m,P,full&&K.men?NB:[],dt)}
     const q0=K.quick*dt;for(let g=0;g<9;g+=3){const hold=g===0?cs:cw,q=q0*(1+hold*20);let x=P[CH[g]]-P0[g]-D[g],y=P[CH[g+1]]-P0[g+1]-D[g+1],z=P[CH[g+2]]-P0[g+2]-D[g+2];const l=sq(x*x+y*y+z*z),w=g===6?q*2.2:q;if(l>w){const k=w/l;for(let i=g;i<g+3;i++){const j=CH[i],t=(P[j]-P0[i]-D[i])*k;P[j]=P0[i]+D[i]+t}}const e=hold>=1?1:1-Math.exp(-dt*(K.soft+hold*160));for(let i=g;i<g+3;i++){const j=CH[i],t=P[j]-P0[i];D[i]+=(t-D[i])*e;P[j]=P0[i]+D[i]}}
