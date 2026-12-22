@@ -80,7 +80,7 @@ Run these from anywhere with Node 18 or newer:
 | Command | What it checks |
 |---|---|
 | `node tools/simx.js 30` | Duel stats by rank pair: length, contacts, blade error. It must print `bad 0`. |
-| `node tools/clip.js 12 4` | How often things pass through each other, by kind and depth; `--worst` lists the moves. It must print `bad 0`. |
+| `node tools/clip.js 12 4` | How often things pass through each other, by kind and depth: limbs, weapons, shields, cloaks, skirts, men in a grapple or falling; `--worst` lists the moves. It must print `bad 0`. |
 | `node tools/simr.js 20` | One man against many. It must print `bad 0`. |
 | `node tools/sim.js 200` | The original duel test |
 | `node tools/battle.js battle 12` | Milliseconds per step of any of the page's scenes, with a hash of the whole fight. A change that should only be faster must leave the hash alone; `--cam` adds the page's camera, and with it the saving on men seen small or not at all; `--vs=DIR` compares another checkout by turns |

@@ -18,7 +18,7 @@ function begin(a,b,kind,D,win){
   const s=win===a?1:-1,first=R()<.5?s:-s,three=D>1.15,sg=[[.16,first,.55+.2*R()]];
   if(three)sg.push([D*.42,-first,.35+.35*R()]);
   sg.push([D-(D>1?.44:.34),s,1]);
-  return{a,b,kind,D,win,t:0,ad:0,av:0,sg,i:-1,ph:R()*6,low:kind===0&&R()<.4?1:0,C:new Float64Array(3),K:(a.k+b.k)/2,T:-1,ux:1,uy:0,gap:2,slip:0,pin:0}}
+  return{a,b,kind,D,win,ra:0,rb:0,t:0,ad:0,av:0,sg,i:-1,ph:R()*6,low:kind===0&&R()<.4?1:0,C:new Float64Array(3),K:(a.k+b.k)/2,T:-1,ux:1,uy:0,gap:2,slip:0,pin:0}}
 const reachK=S=>S.K*(S.kind===2?.9:1);
 function advance(S,dt){
   S.t+=dt;const n=S.sg.length;
@@ -63,8 +63,8 @@ function wrestle(m,P,S){
     if(w>.5)lend(m,P,HL,-1);return}
   put(TWIST,.20+.20*up-.16*dn+.09*sin(t*2.7+ph)+.10*pu);put(HYAW,.05*sin(t*1.9+ph)+.24*dn);put(HPIT,.06*up-.20*dn);
   /* blades: the winner's leans over the other man, the loser's is folded back toward his own shoulder; each slides along the other */
-  let dx=cor?-.12:-.36-.06*up,dy=cor?.12:.40+.24*up-.46*dn,dz=cor?.98:.84-.10*up+.10*dn;const l=1/hyp(dx,dy,dz);dx*=l;dy*=l;dz*=l;
-  const L=W[m.w].L,r=cor?.12:clamp(L*(.36-.14*up+.13*dn+.025*sin(t*5.3+S.ph)),.12,.62);toLoc(m,C[0],C[1],C[2]);
+  let dx=cor?-.12:-.36-.06*up,dy=cor?.12:.40+.24*up-.46*dn,dz=cor?.98:.84-.10*up+.10*dn;const both=kindOf(m)==='two'||kindOf(m)==='spear';if(both){/* both hands well out in front, or his left arm lies across his own chest */dy-=.22;put(LEAN,(cor?.10:.22)+.22*up-.46*dn*(1-.35*sk)+.08*pu);put(TWIST,.02+.20*up-.10*dn+.09*sin(t*2.7+ph))}const l=1/hyp(dx,dy,dz);dx*=l;dy*=l;dz*=l;
+  const L=W[m.w].L,r=cor?.12:clamp(L*(.36-.14*up+.13*dn+.025*sin(t*5.3+S.ph)),.12,.62);if(isA)S.ra=r;else S.rb=r;/* solid.js turns the blade about this point only */toLoc(m,C[0],C[1],C[2]);
   put(HR,loc[0]-dx*r);put(HR+1,loc[1]-dy*r);put(HR+2,loc[2]-dz*r+tr);put(WD,dx);put(WD+1,dy);put(WD+2,dz);
   if(w>.5)lend(m,P,HR,1);
   const k=kindOf(m);if(k==='two'||k==='spear')return;

@@ -9,7 +9,7 @@
 const Cloth=(()=>{
 const F=Fight,PAGE=typeof Paint!=='undefined',TAU=Math.PI*2,sqrt=Math.sqrt,sin=Math.sin,cos=Math.cos;
 /* max: men simulated at once. ppm: css pixels per metre below which nobody is. sub/it: substeps and passes per engine step */
-const K={on:1,max:12,min:4,budget:.22,ppm:22,sub:2,it:1,ban:1,banMax:4,banPpm:30,wind:.9,keep:2.6};
+const K={on:1,max:12,min:4,budget:.30,ppm:22,sub:2,it:1,ban:1,banMax:4,banPpm:30,wind:.9,keep:2.6};
 const clock=typeof performance!=='undefined'?()=>performance.now():()=>Date.now();
 /* ---------------------------------------------------------------- shapes (bone-local, bind units, before the man's bulk) */
 /* skirt per body: material, waist and hem ellipses, hem height, how far in it may hang (0 waist .. 1 static hem), thigh radius */
@@ -56,7 +56,7 @@ const CLOAK=[0,1,2].map(cloakT).map(render),SKIRT=[0,1,2].map(skirtT).map(render
 const TABC=[[1,2,3],[6,7,8]];
 /* ---------------------------------------------------------------- per man */
 const ACT=[];let camV=null,stepN=0,simN=0,spent=0,spB=0,steps=0,ema=.02;
-const F0=new Float32Array(12),F1=new Float32Array(12),CAP=new Float32Array(7*5);
+const F0=new Float32Array(12),F1=new Float32Array(12),CAP=new Float32Array(7*24);let CN=5;/* 0 trunk, 1-2 thighs, 3-4 shins, 5-8 arms, then whoever stands close */
 function frame12(m,b,o){const M=m.M,j=b*12;for(let i=0;i<12;i++)o[i]=M[j+i];return o}
 /* local (bind units) to world through bone frame f (its axes carry the man's size) */
 const toW=(f,x,y,z,o,i)=>{o[i]=f[9]+f[0]*x+f[3]*y+f[6]*z;o[i+1]=f[10]+f[1]*x+f[4]*y+f[7]*z;o[i+2]=f[11]+f[2]*x+f[5]*y+f[8]*z};
@@ -67,7 +67,50 @@ function inst(m){let I=m._cl;const k=keyOf(m);if(I&&I.key===k)return I;const st=
 /* collision capsules [a,b,r]: torso, left thigh, right thigh, left shin, right shin */
 function caps(m,I,f1){const M=m.M,k=m.k||1,bk=m.bk||1;let o=0;const put=(ax,ay,az,bx,by,bz,r)=>{CAP[o]=ax;CAP[o+1]=ay;CAP[o+2]=az;CAP[o+3]=bx;CAP[o+4]=by;CAP[o+5]=bz;CAP[o+6]=r;o+=7};
   put(f1[9]-f1[6]*.14,f1[10]-f1[7]*.14,f1[11]-f1[8]*.14,f1[9]+f1[6]*.33,f1[10]+f1[7]*.33,f1[11]+f1[8]*.33,.158*k*bk);
-  const tr=SK[I.st].tr*k;put(M[93],M[94],M[95],M[105],M[106],M[107],tr);put(M[129],M[130],M[131],M[141],M[142],M[143],tr);put(M[105],M[106],M[107],M[117],M[118],M[119],.066*k);put(M[141],M[142],M[143],M[153],M[154],M[155],.066*k)}
+  const tr=SK[I.st].tr*k;put(M[93],M[94],M[95],M[105],M[106],M[107],tr);put(M[129],M[130],M[131],M[141],M[142],M[143],tr);put(M[105],M[106],M[107],M[117],M[118],M[119],.066*k);put(M[141],M[142],M[143],M[153],M[154],M[155],.066*k);
+  /* his own arms, and the legs, arms and trunks of men close enough to touch his cloth */
+  const arms=(M,k)=>{for(let q=36;q<=60;q+=24){const h=q+12;put(M[q+9],M[q+10],M[q+11],M[h+9],M[h+10],M[h+11],.055*k);put(M[h+9],M[h+10],M[h+11],M[h+9]+M[h+6]*.27,M[h+10]+M[h+7]*.27,M[h+11]+M[h+8]*.27,.05*k)}};arms(M,k);CN=9;
+  if(m.dead)return;for(const e of F.men){if(e===m||CN>=22)continue;const x=e.x-m.x,y=e.y-m.y;if(x*x+y*y>1||e.dead)continue;const N=e.M,j=e.k||1;for(let q=84;q<=120;q+=36){put(N[q+9],N[q+10],N[q+11],N[q+21],N[q+22],N[q+23],.085*j);put(N[q+21],N[q+22],N[q+23],N[q+33],N[q+34],N[q+35],.06*j)}arms(N,j);CN+=8}}
+/* Corners can all be outside while a knee comes through the middle of the square between them. So the middles of the edges and of the squares
+   are kept out as well, and what they are pushed by is shared among their corners (ThreadFit, github.com/ycwdjb599-hub/ThreadFit, names the
+   same trap; the way of doing it here is our own). f: the frame that says which way is out of the clothes: away from the pelvis for a skirt,
+   back from the chest for a cloak. A limb that is through already is not pushed farther through: the sheet comes round to its outer side. */
+/* the list of middles for one cut of cloth: corners (repeated for an edge), and the share that makes the middle itself move all the way */
+function middles(T){const nc=T.nc,nr=T.nr,W=T.w,cw=T.wrap?nc:nc-1,L=[],G=[],add=(...q)=>{const w=q.reduce((s,i)=>s+W[i],0);if(!w)return;L.push(...(q.length===2?[q[0],q[1],q[0],q[1]]:q).map(i=>i*3));G.push(Math.min(1.7,q.length/w))};
+  for(let r=0;r<nr;r++)for(let c=0;c<nc;c++){const a=r*nc+c,b=r*nc+(c+1)%nc;if(r>0&&c<cw)add(a,b);if(r<nr-1){add(a,a+nc);if(c<cw)add(a,b,a+nc,b+nc)}}
+  T.ml=Int16Array.from(L);T.mg=Float32Array.from(G);T.mf=Uint8Array.from(L.map(j=>W[j/3]?1:0));return T.ml}
+const MID=new Float32Array(3*200),THI=0.088;
+function between(T,p,q0,sk,f){const ml=T.ml||middles(T),mg=T.mg,mf=T.mf,n=mg.length,fk=1/(f[0]*f[0]+f[1]*f[1]+f[2]*f[2]);
+  let lx=1e9,ly=1e9,lz=1e9,hx=-1e9,hy=-1e9,hz=-1e9;for(let i=0,j=0,a=0;i<n;i++,j+=4,a+=3){const A=ml[j],B=ml[j+1],C=ml[j+2],D=ml[j+3],x=(p[A]+p[B]+p[C]+p[D])*.25,y=(p[A+1]+p[B+1]+p[C+1]+p[D+1])*.25,z=(p[A+2]+p[B+2]+p[C+2]+p[D+2])*.25;MID[a]=x;MID[a+1]=y;MID[a+2]=z;if(x<lx)lx=x;if(x>hx)hx=x;if(y<ly)ly=y;if(y>hy)hy=y;if(z<lz)lz=z;if(z>hz)hz=z}
+  for(let q=sk?1:0;q<CN;q++){const o=q*7,ax=CAP[o],ay=CAP[o+1],az=CAP[o+2],bx=CAP[o+3],by=CAP[o+4],bz=CAP[o+5],R=q===1||q===2?Math.min(CAP[o+6],THI*sqrt(sqrt(1/fk))):CAP[o+6];/* the leg itself: the wider one of the corners would hold the whole skirt up */
+    const x0=(ax<bx?ax:bx)-R,x1=(ax>bx?ax:bx)+R,y0=(ay<by?ay:by)-R,y1=(ay>by?ay:by)+R,z0=(az<bz?az:bz)-R,z1=(az>bz?az:bz)+R;if(x0>hx||x1<lx||y0>hy||y1<ly||z0>hz||z1<lz)continue;
+    const dx=bx-ax,dy=by-ay,dz=bz-az,dd=1/(dx*dx+dy*dy+dz*dz+1e-9),mine=q<9;
+    for(let i=0;i<n;i++){const a=i*3;let x=MID[a],y=MID[a+1],z=MID[a+2];if(z<z0||z>z1||x<x0||x>x1||y<y0||y>y1)continue;
+      const j=i*4,A=ml[j],B=ml[j+1],C=ml[j+2],D=ml[j+3];x=(p[A]+p[B]+p[C]+p[D])*.25;y=(p[A+1]+p[B+1]+p[C+1]+p[D+1])*.25;z=(p[A+2]+p[B+2]+p[C+2]+p[D+2])*.25;/* its neighbours may have moved it already */
+      let t=((x-ax)*dx+(y-ay)*dy+(z-az)*dz)*dd;t=t<0?0:t>1?1:t;const X=ax+dx*t,Y=ay+dy*t,Z=az+dz*t,vx=x-X,vy=y-Y,vz=z-Z,l2=vx*vx+vy*vy+vz*vz;if(l2>=R*R)continue;
+      let ox,oy,oz;if(sk){const u=X-f[9],v=Y-f[10],e=Z-f[11],h=(u*f[6]+v*f[7]+e*f[8])*fk;ox=u-f[6]*h;oy=v-f[7]*h;oz=e-f[8]*h}else{ox=-f[3];oy=-f[4];oz=-f[5]}
+      const ol=sqrt(ox*ox+oy*oy+oz*oz),d=ol>1e-5?(vx*ox+vy*oy+vz*oz)/ol:1,l=sqrt(l2),w=mg[i];let gx,gy,gz;
+      if(mine&&d<0&&ol>.04){const e=Math.min(R,R*.35-d)/ol*w;gx=ox*e;gy=oy*e;gz=oz*e}else if(l>1e-5){const e=(R-l)/l*w;gx=vx*e;gy=vy*e;gz=vz*e}else continue;
+      if(sk){const h=(gx*f[6]+gy*f[7]+gz*f[8])*fk;if(h>0){gx-=f[6]*h*0;gy-=f[7]*h*0;gz-=f[8]*h*0}}/* out, not up: a knee does not carry the hem */
+      const e=ml[j]===ml[j+2]?2:4;for(let k=0;k<e;k++)if(mf[j+k]){const c=ml[j+k];p[c]+=gx;p[c+1]+=gy;p[c+2]+=gz;q0[c]+=gx*0.9;q0[c+1]+=gy*0.9;q0[c+2]+=gz*0.9}}}}
+function lie(T,p,f0,f1,sT,st,kk,bk){const ml=T.ml||middles(T),mg=T.mg,mf=T.mf;for(let i=0;i<mg.length;i++){const j=i*4,A=ml[j],B=ml[j+1],C=ml[j+2],D=ml[j+3],w=mg[i],e=A===C?2:4;for(let h=0;h<2;h++){const x=(p[A]+p[B]+p[C]+p[D])*.25,y=(p[A+1]+p[B+1]+p[C+1]+p[D+1])*.25,z=(p[A+2]+p[B+2]+p[C+2]+p[D+2])*.25;if(h?!sT||!over(x,y,z,f0,sT,kk,bk):!back(x,y,z,f1,st,kk,bk))continue;for(let k=0;k<e;k++)if(mf[j+k]){const c=ml[j+k];p[c]+=OV[0]*w;p[c+1]+=OV[1]*w;p[c+2]+=OV[2]*w}}}}
+/* a shaft that has gone through a cloak: the near side of the cloth is swept past it, as an arm and a spear sweep it back */
+const SHF=[];
+function shafts(m){SHF.length=0;const E=typeof Solid!=="undefined"?Solid.EXT:null;if(!E||m.dead)return;for(const e of F.men){if(e.dead||!E[e.w]||e.shoots)continue;const x=e.x-m.x,y=e.y-m.y;if(x*x+y*y>6)continue;const M=e.M,a=E[e.w];SHF.push([M[177]+M[171]*a[0],M[178]+M[172]*a[0],M[179]+M[173]*a[0],M[177]+M[171]*a[1],M[178]+M[172]*a[1],M[179]+M[173]*a[1]])}}
+/* a shaft across a skirt presses the cloth in, or lies on it: no cloth stays outside a shaft that is outside the legs */
+function press(P,f,k){const T=P.T,p=P.p,W=T.w,kk=1/(k*k);for(const s of SHF){const ux=s[0]-f[9],uy=s[1]-f[10],uz=s[2]-f[11],dx=s[3]-s[0],dy=s[4]-s[1],dz=s[5]-s[2];
+  const a=(ux*f[0]+uy*f[1]+uz*f[2])*kk,b=(ux*f[3]+uy*f[4]+uz*f[5])*kk,c=(ux*f[6]+uy*f[7]+uz*f[8])*kk,A=(dx*f[0]+dy*f[1]+dz*f[2])*kk,B=(dx*f[3]+dy*f[4]+dz*f[5])*kk,C=(dx*f[6]+dy*f[7]+dz*f[8])*kk,e=A*A+B*B;if(e<1e-6)continue;let t=-(a*A+b*B)/e;t=t<0?0:t>1?1:t;
+  const x=a+A*t,y=b+B*t,z=c+C*t,l=sqrt(x*x+y*y);if(l>.62||l<.10||z>.12||z<-.75)continue;const nx=x/l,ny=y/l;
+  for(let i=0;i<T.n;i++){if(!W[i])continue;const j=i*3,qx=p[j]-f[9],qy=p[j+1]-f[10],qz=p[j+2]-f[11],mx=(qx*f[0]+qy*f[1]+qz*f[2])*kk,my=(qx*f[3]+qy*f[4]+qz*f[5])*kk,mz=(qx*f[6]+qy*f[7]+qz*f[8])*kk,o=mx*nx+my*ny-l+.02;if(o<=0||o>.40)continue;
+    /* the place on the shaft beside this point */let v=((mx-a)*A+(my-b)*B+(mz-c)*C)/(e+C*C);if(v<-.05||v>1.05)continue;v=v<0?0:v>1?1:v;const h=Math.abs(mz-c-C*v);if(h>.24)continue;const g=-o*(h<.12?1:2-h/.12);p[j]+=(f[0]*nx+f[3]*ny)*g;p[j+1]+=(f[1]*nx+f[4]*ny)*g;p[j+2]+=(f[2]*nx+f[5]*ny)*g}}}
+function sweep(P,f,k){const T=P.T,p=P.p,W=T.w,nc=T.nc,nr=T.nr;for(const s of SHF){const dx=s[3]-s[0],dy=s[4]-s[1],dz=s[5]-s[2],L=sqrt(dx*dx+dy*dy+dz*dz);let hr=-1,hc=0,ht=0;
+  for(let r=0;r<nr-1&&hr<0;r++)for(let c=0;c<nc-1&&hr<0;c++)for(let h=0;h<2;h++){const A=(h?r*nc+c+1:r*nc+c)*3,B=(h?(r+1)*nc+c+1:r*nc+c+1)*3,C=((r+1)*nc+c)*3,ex=p[B]-p[A],ey=p[B+1]-p[A+1],ez=p[B+2]-p[A+2],gx=p[C]-p[A],gy=p[C+1]-p[A+1],gz=p[C+2]-p[A+2],qx=dy*gz-dz*gy,qy=dz*gx-dx*gz,qz=dx*gy-dy*gx,D=ex*qx+ey*qy+ez*qz;if(D<1e-9&&D>-1e-9)continue;
+    const sx=s[0]-p[A],sy=s[1]-p[A+1],sz=s[2]-p[A+2],u=(sx*qx+sy*qy+sz*qz)/D;if(u<0||u>1)continue;const wx=sy*ez-sz*ey,wy=sz*ex-sx*ez,wz=sx*ey-sy*ex,v=(dx*wx+dy*wy+dz*wz)/D;if(v<0||u+v>1)continue;const t=(gx*wx+gy*wy+gz*wz)/D;if(t<0||t>1)continue;hr=r;hc=c+(h?1-u*0-v:u);ht=t;break}
+  if(hr<0)continue;const end=Math.min(ht,1-ht)*L;
+  if(end<.28*k){/* only the tip or the pommel: the cloth lies over it */const g=(ht>.5?1:-1)*(end+.02)/L,c=Math.max(0,Math.min(nc-2,hc|0));for(let a=0;a<2;a++)for(let b=0;b<2;b++){const i=(hr+a)*nc+c+b;if(W[i]){p[i*3]+=dx*g;p[i*3+1]+=dy*g;p[i*3+2]+=dz*g}}continue}
+  /* the upright plane the shaft lies in: the cloth on its short side comes across */
+  let nx=dy*f[8]-dz*f[7],ny=dz*f[6]-dx*f[8],nz=dx*f[7]-dy*f[6];const nl=sqrt(nx*nx+ny*ny+nz*nz);if(nl<.15*L)continue;nx/=nl;ny/=nl;nz/=nl;const right=hc>(nc-1)/2;const at=i=>(p[i*3]-s[0])*nx+(p[i*3+1]-s[1])*ny+(p[i*3+2]-s[2])*nz,mid=at(hr*nc+(right?0:nc-1)),sg=mid<0?-1:1;
+  for(let r=1;r<nr;r++)for(let c=0;c<nc;c++){const i=r*nc+c,e=at(i)*sg-.02;if(e<0&&-e<.42*k){const j=i*3;p[j]-=nx*sg*e;p[j+1]-=ny*sg*e;p[j+2]-=nz*sg*e}}}}
 /* push point i out of capsules c0..c1-1 (0 torso, 1-2 thighs, 3-4 shins) */
 function capPush(p,i,c0,c1){for(let o=c0*7;o<c1*7;o+=7){const ax=CAP[o],ay=CAP[o+1],az=CAP[o+2],dx=CAP[o+3]-ax,dy=CAP[o+4]-ay,dz=CAP[o+5]-az,r=CAP[o+6];let px=p[i]-ax,py=p[i+1]-ay,pz=p[i+2]-az;const dd=dx*dx+dy*dy+dz*dz;let t=dd>1e-9?(px*dx+py*dy+pz*dz)/dd:0;t=t<0?0:t>1?1:t;px-=dx*t;py-=dy*t;pz-=dz*t;const l2=px*px+py*py+pz*pz;if(l2<r*r&&l2>1e-12){const s=r/sqrt(l2)-1;p[i]+=px*s;p[i+1]+=py*s;p[i+2]+=pz*s}}}
 /* wind: a light breeze that wanders, with gusts */
@@ -91,19 +134,30 @@ function sim(P,m,h,n,bk,sk,f0,f1){const sT=m._cl&&m._cl.skT,ih=1/h,cs=Math.min(.
         if(lz>ZTOP){const dz=lz-ZTOP;p[j]-=f0[6]*dz;p[j+1]-=f0[7]*dz;p[j+2]-=f0[8]*dz}}
       else{/* a cloak stays behind the chest and below the shoulders: it may swing out to the sides, not over them */const ox=p[j]-f1[9],oy=p[j+1]-f1[10],oz=p[j+2]-f1[11],lx=(ox*f1[0]+oy*f1[1]+oz*f1[2])*kk,ly=(ox*f1[3]+oy*f1[4]+oz*f1[5])*kk,lz=(ox*f1[6]+oy*f1[7]+oz*f1[8])*kk,ax=lx<0?-lx:lx,ym=-.05+.6*(ax>.2?ax-.2:0),dy=ly>ym?ym-ly:0,dz=lz>.46?.46-lz:0;
         if(dy||dz){p[j]+=f1[3]*dy+f1[6]*dz;p[j+1]+=f1[4]*dy+f1[7]*dz;p[j+2]+=f1[5]*dy+f1[8]*dz}
-        if(skOn&&sT){/* and over the skirt, however far it flares */const qx=p[j]-f0[9],qy=p[j+1]-f0[10],qz=p[j+2]-f0[11],mz=(qx*f0[6]+qy*f0[7]+qz*f0[8])*kk,z0=sT.R[2],z1=sT.R[(SR-1)*SC*3+2];
-          if(mz<z0&&mz>z1-.06){let t=(z0-mz)/(z0-z1)*(SR-1);t=t>SR-1?SR-1:t;const r=t|0,u=t-r,r2=r<SR-1?r+1:r,sc=(SKS[r]*(1-u)+SKS[r2]*u)*1.06+.02,ax=(sT.rmin[r*2]*(1-u)+sT.rmin[r2*2]*u)*sc*bk,ay=(sT.rmin[r*2+1]*(1-u)+sT.rmin[r2*2+1]*u)*sc*bk,mx=(qx*f0[0]+qy*f0[1]+qz*f0[2])*kk,my=(qx*f0[3]+qy*f0[4]+qz*f0[5])*kk,e2=mx*mx/(ax*ax)+my*my/(ay*ay);
-            if(e2<1&&e2>1e-8){const sc2=1/sqrt(e2)-1;p[j]+=(f0[0]*mx+f0[3]*my)*sc2;p[j+1]+=(f0[1]*mx+f0[4]*my)*sc2;p[j+2]+=(f0[2]*mx+f0[5]*my)*sc2}}}}
-      if(sk)capPush(p,j,1,3);else{const r=i/CC|0;capPush(p,j,0,r<2?1:r<4?3:5)}if(p[j+2]<.014){p[j+2]=.014;q[j]+=(p[j]-q[j])*.7;q[j+1]+=(p[j+1]-q[j+1])*.7;q[j+2]=p[j+2]}}}}
+        if(i>=CC&&back(p[j],p[j+1],p[j+2],f1,m.st,kk,bk)){p[j]+=OV[0];p[j+1]+=OV[1];p[j+2]+=OV[2]}
+        if(skOn&&sT&&over(p[j],p[j+1],p[j+2],f0,sT,kk,bk)){p[j]+=OV[0];p[j+1]+=OV[1];p[j+2]+=OV[2]}}
+      if(sk)capPush(p,j,1,3);else{const r=i/CC|0;capPush(p,j,0,r<2?1:r<4?3:5);capPush(p,j,5,CN)}if(p[j+2]<.014){p[j+2]=.014;q[j]+=(p[j]-q[j])*.7;q[j+1]+=(p[j+1]-q[j+1])*.7;q[j+2]=p[j+2]}}
+    if(!dead&&u===n-1){if(SHF.length&&!sk)sweep(P,f1,k);between(T,p,q,sk,sk?f0:f1);if(!sk)lie(T,p,f0,f1,skOn?sT:null,m.st,kk,bk);if(SHF.length&&sk){press(P,f0,k);for(let j=0;j<N*3;j+=3)if(W[j/3])capPush(p,j,1,3)}}}}
 /* pins from the posed bones (all points on a fresh start) */
 function pins(P,f,bk,all){const T=P.T,R=T.R,W=T.w;for(let i=0,j=0;i<T.n;i++,j+=3){if(W[i]===0){P.pp[j]=P.pc[j];P.pp[j+1]=P.pc[j+1];P.pp[j+2]=P.pc[j+2];toW(f,R[j]*bk,R[j+1]*bk,R[j+2],P.pc,j);if(all){P.pp[j]=P.p[j]=P.q[j]=P.pc[j];P.pp[j+1]=P.p[j+1]=P.q[j+1]=P.pc[j+1];P.pp[j+2]=P.p[j+2]=P.q[j+2]=P.pc[j+2]}}
   else if(all){toW(f,R[j]*bk,R[j+1]*bk,R[j+2],P.p,j);P.q[j]=P.p[j];P.q[j+1]=P.p[j+1];P.q[j+2]=P.p[j+2]}}}
 function bad(P){const p=P.p;for(let i=0;i<p.length;i++)if(!(Math.abs(p[i])<1e4))return true;return false}
 /* the skirt's current size per row, as a scale on its hanging ellipse, for the cloak to slide over */
-const SKS=new Float32Array(SR);let skOn=0;
-function measure(P,f0,k){const T=P.T,p=P.p,kk=1/(k*k);skOn=1;for(let r=1;r<SR;r++){let s=0;for(let c=0;c<SC;c++){const j=(r*SC+c)*3,ox=p[j]-f0[9],oy=p[j+1]-f0[10],oz=p[j+2]-f0[11],lx=(ox*f0[0]+oy*f0[1]+oz*f0[2])*kk,ly=(ox*f0[3]+oy*f0[4]+oz*f0[5])*kk,e=sqrt(lx*lx/(T.rmin[r*2]**2)+ly*ly/(T.rmin[r*2+1]**2));s+=e}SKS[r]=s/SC}SKS[0]=1}
+const SKS=new Float32Array(SR*SC);let skOn=0;
+function measure(P,f0,k){const T=P.T,p=P.p,kk=1/(k*k);skOn=1;for(let r=0;r<SR;r++)for(let c=0;c<SC;c++){const j=(r*SC+c)*3,ox=p[j]-f0[9],oy=p[j+1]-f0[10],oz=p[j+2]-f0[11],lx=(ox*f0[0]+oy*f0[1]+oz*f0[2])*kk/T.rmin[r*2],ly=(ox*f0[3]+oy*f0[4]+oz*f0[5])*kk/T.rmin[r*2+1];SKS[r*SC+c]=r?sqrt(lx*lx+ly*ly):1}
+  for(let c=0;c<SC;c++){let z=0;for(let r=SR-1;r<SR;r++){const j=(r*SC+c)*3;z=((p[j]-f0[9])*f0[6]+(p[j+1]-f0[10])*f0[7]+(p[j+2]-f0[11])*f0[8])*kk}SKH[c]=z}}
+/* a point of the cloak against his back: the same oval as in body.js, and the plates on it */
+const BKX=[.185,.205,.225],BKY=[.155,.175,.195];
+function back(x,y,z,f1,st,kk,bk){const qx=x-f1[9],qy=y-f1[10],qz=z-f1[11],mz=(qx*f1[6]+qy*f1[7]+qz*f1[8])*kk;if(mz<-.05||mz>.44)return false;const mx=(qx*f1[0]+qy*f1[1]+qz*f1[2])*kk,my=(qx*f1[3]+qy*f1[4]+qz*f1[5])*kk,g=mz>.34?1-(mz-.34)*3:1,ax=BKX[st]*bk*g,ay=(BKY[st]*bk+.02)*g,e2=mx*mx/(ax*ax)+my*my/(ay*ay);if(e2>=1||my>.02)return false;
+  /* straight back, never round the side */const w=1-mx*mx/(ax*ax),d=-ay*sqrt(w>0?w:0)-my;if(d>=0)return false;OV[0]=f1[3]*d;OV[1]=f1[4]*d;OV[2]=f1[5]*d;return true}
+/* a point of the cloak against the skirt under it, on that side of him and at that height: true if it must move, by OV */
+const OV=[0,0,0],SKH=new Float32Array(SC);
+function over(x,y,z,f0,sT,kk,bk){const qx=x-f0[9],qy=y-f0[10],qz=z-f0[11],mz=(qx*f0[6]+qy*f0[7]+qz*f0[8])*kk,z0=sT.R[2];if(mz>=z0)return false;
+  const mx=(qx*f0[0]+qy*f0[1]+qz*f0[2])*kk,my=(qx*f0[3]+qy*f0[4]+qz*f0[5])*kk,R=sT.rmin;let a=Math.atan2(my/R[2*SR-1],mx/R[2*SR-2])/TAU*SC-.5;if(a<0)a+=SC;const c=(a|0)%SC,d=(c+1)%SC,v=a-(a|0),h=SKH[c]*(1-v)+SKH[d]*v;/* the hem hangs here */
+  if(mz<h-.05)return false;let t=(z0-mz)/(z0-h)*(SR-1);t=t>SR-1?SR-1:t;const r=t|0,u=t-r,g=r<SR-1?r+1:r,s0=SKS[r*SC+c]*(1-v)+SKS[r*SC+d]*v,s1=SKS[g*SC+c]*(1-v)+SKS[g*SC+d]*v,s=s0*(1-u)+s1*u,ax=(R[r*2]*(1-u)+R[g*2]*u)*s+0.035,ay=(R[r*2+1]*(1-u)+R[g*2+1]*u)*s+0.035,e2=mx*mx/(ax*ax)+my*my/(ay*ay);
+  if(e2>=1||e2<1e-8)return false;const xx=mx/ax;if(xx<0.95&&xx>-0.95){const d=-ay*sqrt(1-xx*xx)-my;if(d>=0)return false;OV[0]=f0[3]*d;OV[1]=f0[4]*d;OV[2]=f0[5]*d;return true}/* straight back: a cloak never comes round to the front */const q=1/sqrt(e2)-1;OV[0]=(f0[0]*mx+f0[3]*my)*q;OV[1]=(f0[1]*mx+f0[4]*my)*q;OV[2]=(f0[2]*mx+f0[5]*my)*q;return true}
 function one(P,m,f,bk,sk,f0,f1,h,n){if(!P)return;const fresh=!P.go;pins(P,f,bk,fresh);P.go=1;if(!fresh){const dx=P.pc[0]-P.pp[0],dy=P.pc[1]-P.pp[1],dz=P.pc[2]-P.pp[2];if(dx*dx+dy*dy+dz*dz>1.4){pins(P,f,bk,1);return}}sim(P,m,h,n,bk,sk,f0,f1);if(bad(P)){P.go=0;pins(P,f,bk,1)}}
-function stepMan(I,h){const m=I.m,bk=m.bk||1,n=Math.max(1,Math.min(4,Math.round(h*60*K.sub)));frame12(m,0,F0);frame12(m,1,F1);caps(m,I,F1);skOn=0;one(I.sk,m,F0,bk,1,F0,F1,h,n);if(I.sk.go)measure(I.sk,F0,m.k||1);I.skT=I.sk.T;one(I.ck,m,F1,bk,0,F0,F1,h,n)}
+function stepMan(I,h){const m=I.m,bk=m.bk||1,n=Math.max(1,Math.min(4,Math.round(h*60*K.sub)));frame12(m,0,F0);frame12(m,1,F1);caps(m,I,F1);shafts(m);skOn=0;one(I.sk,m,F0,bk,1,F0,F1,h,n);if(I.sk.go)measure(I.sk,F0,m.k||1);I.skT=I.sk.T;one(I.ck,m,F1,bk,0,F0,F1,h,n)}
 /* ---------------------------------------------------------------- who gets cloth */
 const CND=[];
 function choose(){const men=F.men,on=new Set();CND.length=0;
